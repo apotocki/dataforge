@@ -83,6 +83,7 @@ public:
         for (auto ival : ivals) {
             push_element(ival);
         }
+        handle_input(); // as it comes, not at finish: the quadratic work goes along with the input
     }
 
     template <std::integral LEIT, typename ConsumerT>
@@ -98,8 +99,10 @@ public:
             }
         }
         push_element(ival);
+        handle_input();
     }
 
+    // the digits pushed so far multiplied into the value (output)
     void handle_input()
     {
         constexpr DblBufferElementT mask = (static_cast<DblBufferElementT>(1) << 8 * sizeof(BufferElementT)) - 1;
@@ -113,6 +116,7 @@ public:
                 output.push_back(v);
             }
         }
+        input.clear();
     }
 
     template <typename ConsumerT>
