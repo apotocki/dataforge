@@ -198,6 +198,7 @@ private:
     template <typename ErrorH>
     std::span<const unsigned char> check_pkcs(ErrorH const& errh);
 
+    static word_type increment_word(word_type val, bool reversed) noexcept;
     void increment_iv();
     void reversed_increment_iv();
 

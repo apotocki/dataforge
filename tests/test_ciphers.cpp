@@ -608,12 +608,15 @@ void magma_test()
     DATAFORGE_TEST(base16u | int8 / magma(key, cipher_mode_type::ECB, ""_bs, padding_type::none) | int8 | base16l, "4ee901e5c2d8ca3d"sv, "fedcba9876543210"sv);
     DATAFORGE_TEST(base16u | int8 | magma(key, cipher_mode_type::ECB, ""_bs, padding_type::none) / int8 | base16l, "92def06b3c130a59"sv, "2b073f0494f372a0"sv);
     DATAFORGE_TEST(base16u | int8 / magma(key, cipher_mode_type::ECB, ""_bs, padding_type::none) | int8 | base16l, "2b073f0494f372a0"sv, "92def06b3c130a59"sv);
+
+    // GOST R 34.13-2015 A.2.2: CTR, the counter is IV || 0^32, incremented as a big-endian number
+    const std::vector<unsigned char> ctr_iv{ 0x12, 0x34, 0x56, 0x78 };
+    const auto mpt = "92def06b3c130a59db54c704f8189d204a98fb2e67a8024c8912409b17b57e41"sv;
+    const auto mct = "4e98110c97b7b93c3e250d93d6e85d69136d868807b2dbef568eb680ab52a12d"sv;
+    DATAFORGE_TEST(base16l | int8 | magma(key, ctr(ctr_iv)) / int8 | base16l, mpt, mct);
+    DATAFORGE_TEST(base16l | int8 / magma(key, ctr(ctr_iv)) | int8 | base16l, mct, mpt);
 }
 
-//void kuznyechik_test()
-//{
-//
-//}
 
 namespace {
 
@@ -840,7 +843,11 @@ void gcm_test()
         [&key](auto mode) { return aes(128, key, mode); },
         "aes");
 
-    // kuznyechik is not checked: its algorithm is not implemented yet (detail/ciphers/kuznyechik.ipp)
+    auto kkey = from_hex("8899aabbccddeeff0011223344556677fedcba98765432100123456789abcdef");
+    gcm_generic_check(
+        [&kkey](auto mode) { return kuznyechik(kkey, mode); },
+        [&kkey](auto mode) { return kuznyechik(kkey, mode); },
+        "kuznyechik");
     auto key256 = from_hex("e9dee72c8f0c0fa62ddb49f46f73964706075316ed247a3739cba38303a98bf6");
     gcm_generic_check([&key256](auto mode) { return belt(key256, mode); }, nullptr, "belt"); // belt's CTR counts differently
     gcm_generic_check(
@@ -854,6 +861,48 @@ void gcm_test()
 }
 
 // RFC 9058, Appendix A.2: Magma
+// GOST R 34.12-2015 (RFC 7801) and GOST R 34.13-2015 examples; OFB, CBC, CFB with a 128-bit IV
+// (the standard's examples use a 256-bit IV register; these vectors come from gost-engine,
+// test_ciphers.c, generated with the TC26 reference implementation)
+void kuznyechik_test()
+{
+    auto key = from_hex("8899aabbccddeeff0011223344556677fedcba98765432100123456789abcdef");
+    const std::string_view pt =
+        "1122334455667700ffeeddccbbaa998800112233445566778899aabbcceeff0a"
+        "112233445566778899aabbcceeff0a002233445566778899aabbcceeff0a0011";
+    auto iv_ctr = from_hex("1234567890abcef0");
+    auto iv = from_hex("1234567890abcef0a1b2c3d4e5f00112");
+
+    struct mode_vector { cipher_mode_type cmt; std::vector<unsigned char> const* iv; std::string_view ct; };
+    const mode_vector vectors[] = {
+        { cipher_mode_type::ECB, nullptr,
+          "7f679d90bebc24305a468d42b9d4edcdb429912c6e0032f9285452d76718d08b"
+          "f0ca33549d247ceef3f5a5313bd4b157d0b09ccde830b9eb3a02c4c5aa8ada98" },
+        { cipher_mode_type::CTR, &iv_ctr,
+          "f195d8bec10ed1dbd57b5fa240bda1b885eee733f6a13e5df33ce4b33c45dee4"
+          "a5eae88be6356ed3d5e877f13564a3a5cb91fab1f20cbab6d1c6d15820bdba73" },
+        { cipher_mode_type::OFB, &iv,
+          "81800a59b1842b24ff1f795e897abd95779146db2d93a94ed93cf68b32397f19"
+          "e93c9e57441d870545f24036a58ceea3cf3f0061d56423545b960d864cc868da" },
+        { cipher_mode_type::CBC, &iv,
+          "689972d4a085fa4d90e52e3d6d7dcc27abf170b2b226c3010ccfa136d659cdaa"
+          "ca719272ab1d438e15507d521ecd5522e01108ff8d9d3a6d8ca2a533fa614e71" },
+        { cipher_mode_type::CFB, &iv,
+          "81800a59b1842b24ff1f795e897abd9568c1b99c4df59cc7951e3739b5b3cdbf"
+          "073f4dd2d6deb3cfb026545f7af1d8e8e1c852e9a8567162dbb5da7f66dea926" },
+    };
+    for (auto const& v : vectors) {
+        SCOPED_TRACE(static_cast<int>(v.cmt));
+        cbyte_span_t ivs = v.iv ? cbyte_span_t{ *v.iv } : cbyte_span_t{};
+        DATAFORGE_TEST(base16l | int8 | kuznyechik(key, v.cmt, ivs, padding_type::none) / int8 | base16l, pt, v.ct);
+        DATAFORGE_TEST(base16l | int8 / kuznyechik(key, v.cmt, ivs, padding_type::none) | int8 | base16l, v.ct, pt);
+    }
+
+    // a wrong key size
+    std::vector<unsigned char> short_key(16, 1);
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | kuznyechik(short_key, ecb()) / int8, from_hex(pt), 16), "kuznyechik: wrong key size");
+}
+
 void mgm_test()
 {
     struct mgm_vector { std::string_view key, nonce, aad, pt, ct, tag; };
@@ -943,6 +992,39 @@ void mgm_test()
         EXPECT_EQ((*pit).size(), 8u);
         pit.reset(in);
         EXPECT_THROW_PREFIX(*pit, "MGM: nonce reuse");
+    }
+
+    // RFC 9058 A.1: Kuznyechik
+    const mgm_vector kvectors[] = {
+        { "8899aabbccddeeff0011223344556677fedcba98765432100123456789abcdef", "1122334455667700ffeeddccbbaa9988",
+          "0202020202020202010101010101010104040404040404040303030303030303ea0505050505050505",
+          "1122334455667700ffeeddccbbaa998800112233445566778899aabbcceeff0a112233445566778899aabbcceeff0a002233445566778899aabbcceeff0a0011"
+          "aabbcc",
+          "a9757b8147956e9055b8a33de89f42fc8075d2212bf9fd5bd3f7069aadc16b39497ab15915a6ba85936b5d0ea9f6851cc60c14d4d3f883d0ab94420695c76deb"
+          "2c7552",
+          "cf5d656f40c34f5c46e8bb0e29fcdb4c" },
+        { "99aabbccddeeff0011223344556677fedcba98765432100123456789abcdef88", "1122334455667700ffeeddccbbaa9988",
+          "01010101010101010101010101010101", "", "", "7901e9ea2085cd247ed249695f9f8a85" },
+    };
+    for (auto const& v : kvectors) {
+        auto key = from_hex(v.key);
+        auto nonce = from_hex(v.nonce);
+        auto aad = from_hex(v.aad);
+        std::string ct_tag = std::string{ v.ct } + std::string{ v.tag };
+        SCOPED_TRACE(ct_tag);
+
+        DATAFORGE_TEST(base16l | int8 | kuznyechik(key, mgm(nonce, aad)) / int8 | base16l, v.pt, ct_tag);
+        DATAFORGE_TEST(base16l | int8 / kuznyechik(key, mgm(nonce, aad)) | int8 | base16l, ct_tag, v.pt);
+
+        auto pt = from_hex(v.pt);
+        auto ct = from_hex(ct_tag);
+        for (size_t chunk : { 1, 7, 15, 16, 17, 100 }) {
+            EXPECT_EQ(push_chunked(int8 | kuznyechik(key, mgm(nonce, aad)) / int8, pt, chunk), ct_tag) << "chunk " << chunk;
+            EXPECT_EQ(push_chunked(kuznyechik(key, mgm(nonce, aad)) | int8, ct, chunk), std::string{ v.pt }) << "chunk " << chunk;
+        }
+        std::vector<unsigned char> bad = ct;
+        bad.back() ^= 0x80;
+        CONV_PUSH_EXCEPTION_TEST(kuznyechik(key, mgm(nonce, aad)) | int8, bad, "authentication failed");
     }
 }
 
@@ -1284,6 +1366,7 @@ void cipher_mode_objects_test()
     same(rc6<32>(20, key128, cbc(iv)), rc6_qrk<32>(20, key128, cipher_mode_type::CBC, iv, padding_type::zero), "rc6 cbc");
     std::vector<unsigned char> mkey(32, 0x5a);
     same(magma(mkey, cbc(iv8)), magma(mkey, cipher_mode_type::CBC, iv8), "magma cbc");
+    same(kuznyechik(mkey, ctr(iv)), kuznyechik(mkey, cipher_mode_type::CTR, iv, padding_type::none), "kuznyechik ctr");
 }
 
 }

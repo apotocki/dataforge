@@ -273,7 +273,7 @@ void belt_aead_test();
 void belt_ext_test();
 void belt_fmt_test();
 void cipher_mode_objects_test();
-//void kuznyechik_test();
+void kuznyechik_test();
 
 void group_test();
 void deflate_test();

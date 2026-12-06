@@ -8,18 +8,24 @@
 #pragma once
 
 #include <new>
+#include <bit>
 #include <cstdint>
+#include <span>
 
 namespace dataforge {
 
+// Kuznyechik, GOST R 34.12-2015 (RFC 7801): 128-bit block, 256-bit key.
+// The block is handled as two 64-bit big-endian words: the first byte of the block is
+// a_15, the most significant byte of the standard's notation (the byte order of the
+// standard's hex examples).
 template <typename DerivedT>
 class kuznyechik_cipher
 {
 public:
-    inline static constexpr std::endian cipher_endianness() noexcept { return std::endian::little; };
-    inline static constexpr size_t block_wsize() noexcept { return 4; } // in words
-    inline static constexpr size_t word_size = 32; // in bits
-    using word_type = uint_least32_t;
+    inline static constexpr std::endian cipher_endianness() noexcept { return std::endian::big; };
+    inline static constexpr size_t block_wsize() noexcept { return 2; } // in words
+    inline static constexpr size_t word_size = 64; // in bits
+    using word_type = uint_least64_t;
 
     template <typename QrkT>
     explicit kuznyechik_cipher(QrkT const& q);
@@ -30,20 +36,12 @@ public:
 
     inline size_t calculate_size() const
     {
-        size_t algo_sz = (sizeof(DerivedT) + sizeof(word_type) - 1) & ~(sizeof(word_type) - 1);
-        //size_t ks_sz = sizeof(word_type) * 2 * block_wsize();
-        //return algo_sz + ks_sz;
-        return algo_sz;
+        return (sizeof(DerivedT) + sizeof(word_type) - 1) & ~(sizeof(word_type) - 1);
     }
 
 private:
-    /*
-    inline word_type* ks_begin() noexcept
-    {
-        static constexpr size_t aligned_sz = (sizeof(DerivedT) + sizeof(word_type) - 1) & ~(sizeof(word_type) - 1);
-        return reinterpret_cast<word_type*>(reinterpret_cast<char*>(this) + aligned_sz);
-    }
-    */
+    word_type ek_[10][2]; // K_1..K_10
+    word_type dk_[10][2]; // K_1, L^-1(K_2)..L^-1(K_9), K_10
 };
 
 struct kuznyechik_cipher_type_factory

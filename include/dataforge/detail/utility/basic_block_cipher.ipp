@@ -47,59 +47,44 @@ inline std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSz
     }
 }
 
+// The counter is the IV block taken as a number. The words of iv_begin() hold the values loaded
+// from the IV bytes in the cipher's endianness (xe_copy), so the byte order of a word's value
+// is the cipher's one, whatever the native endianness is.
+
+template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
+inline auto basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::increment_word(word_type val, bool reversed) noexcept -> word_type
+{
+    if (reversed) val = reverse_bytes<algo_t::word_size>(val);
+    if constexpr (sizeof(word_type) * CHAR_BIT == algo_t::word_size) {
+        ++val;
+    } else {
+        val = (val + 1) & ((word_type(1) << algo_t::word_size) - 1);
+    }
+    if (reversed) val = reverse_bytes<algo_t::word_size>(val);
+    return val;
+}
+
+// the IV bytes as a big-endian number: the last byte is the least significant one
 template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
 void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::increment_iv()
 {
+    const bool reversed = algo_t::cipher_endianness() != std::endian::big && algo_t::word_size > 8;
     for (size_t i = algo_t::block_wsize(); i > 0; --i) {
-        if constexpr (sizeof(word_type) * CHAR_BIT == algo_t::word_size) {
-            if constexpr (std::endian::native == std::endian::little && sizeof(word_type) > 1) {
-                word_type ival = reverse_bytes<algo_t::word_size>(iv_begin()[i - 1]);
-                ++ival;
-                iv_begin()[i - 1] = reverse_bytes<algo_t::word_size>(ival);
-                if (ival) break;
-            } else {
-                if (++(iv_begin()[i - 1])) break;
-            }
-        } else { // sizeof(word_type) * CHAR_BIT > algo_t::word_size
-            auto ival = iv_begin()[i - 1];
-            if constexpr (std::endian::native == std::endian::little) {
-                ival = reverse_bytes<algo_t::word_size>(ival);
-            }
-            word_type nextval = (ival + 1) & ((word_type(1) << algo_t::word_size) - 1);
-            if constexpr (std::endian::native == std::endian::little) {
-                nextval = reverse_bytes<algo_t::word_size>(nextval);
-            }
-            iv_begin()[i - 1] = nextval;
-            if (nextval) break;
-        }
+        word_type val = increment_word(iv_begin()[i - 1], reversed);
+        iv_begin()[i - 1] = val;
+        if (val) break;
     }
 }
 
+// the IV bytes as a little-endian number: the first byte is the least significant one
 template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
 void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::reversed_increment_iv()
 {
+    const bool reversed = algo_t::cipher_endianness() != std::endian::little && algo_t::word_size > 8;
     for (size_t i = 0; i < algo_t::block_wsize(); ++i) {
-        if constexpr (sizeof(word_type) * CHAR_BIT == algo_t::word_size) {
-            if constexpr (std::endian::native == std::endian::little && sizeof(word_type) > 1) {
-                if (++(iv_begin()[i])) break;
-            } else {
-                word_type ival = reverse_bytes<algo_t::word_size>(iv_begin()[i]);
-                ++ival;
-                iv_begin()[i] = reverse_bytes<algo_t::word_size>(ival);
-                if (ival) break;
-            }
-        } else { // sizeof(word_type) * CHAR_BIT > algo_t::word_size
-            auto ival = iv_begin()[i];
-            if constexpr (std::endian::native == std::endian::big) {
-                ival = reverse_bytes<algo_t::word_size>(ival);
-            }
-            word_type nextval = (ival + 1) & ((word_type(1) << algo_t::word_size) - 1);
-            if constexpr (std::endian::native == std::endian::big) {
-                nextval = reverse_bytes<algo_t::word_size>(nextval);
-            }
-            iv_begin()[i] = nextval;
-            if (nextval) break;
-        }
+        word_type val = increment_word(iv_begin()[i], reversed);
+        iv_begin()[i] = val;
+        if (val) break;
     }
 }
 

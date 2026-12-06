@@ -69,7 +69,7 @@ TEST(DataforgeTest, belt_aead) { belt_aead_test(); }
 TEST(DataforgeTest, belt_ext) { belt_ext_test(); }
 TEST(DataforgeTest, belt_fmt) { belt_fmt_test(); }
 TEST(DataforgeTest, cipher_mode_objects) { cipher_mode_objects_test(); }
-//TEST(DataforgeTest, kuznyechik) { kuznyechik_test(); }
+TEST(DataforgeTest, kuznyechik) { kuznyechik_test(); }
 
 TEST(DataforgeTest, group) { group_test(); }
 TEST(DataforgeTest, deflate) { deflate_test(); }
