@@ -1177,6 +1177,80 @@ void belt_ext_test()
     }
 }
 
+namespace {
+
+template <typename ChainT, typename ET>
+std::vector<ET> run_push(ChainT chain, std::vector<ET> const& in, size_t chunk)
+{
+    std::vector<ET> out;
+    quark_push_iterator it{ std::move(chain), std::back_inserter(out) };
+    for (size_t pos = 0; pos < in.size(); pos += chunk) {
+        it << std::span{ in.data() + pos, (std::min)(chunk, in.size() - pos) };
+    }
+    it.finish();
+    return out;
+}
+
+}
+
+// STB 34.101.31-2020, belt-fmt (A.26): key H[128..159], IV H[192..207], digits 0, 1, 2, ...
+void belt_fmt_test()
+{
+    std::vector<unsigned char> key(belt_detail::H + 128, belt_detail::H + 160);
+    std::vector<unsigned char> iv(belt_detail::H + 192, belt_detail::H + 208);
+    auto digits = [](size_t n, uint_least32_t mod) {
+        std::vector<uint16_t> r(n);
+        for (size_t i = 0; i < n; ++i) r[i] = static_cast<uint16_t>(i % mod);
+        return r;
+    };
+
+    struct fmt_vector { uint_least32_t mod; size_t count; std::vector<uint16_t> expected; };
+    const fmt_vector vectors[] = {
+        { 10, 10, { 6, 9, 3, 4, 7, 7, 0, 3, 5, 2 } },
+        { 58, 21, { 7, 4, 6, 21, 49, 55, 24, 23, 22, 50, 27, 39, 24, 24, 17, 32, 57, 43, 26, 5, 29 } },
+        { 65536, 17, { 14290, 31359, 58054, 51842, 44653, 34762, 28652, 48929, 6541, 13788, 7784, 46182, 61098, 43056, 3564, 21568, 63878 } },
+    };
+    for (auto const& v : vectors) {
+        SCOPED_TRACE(v.mod);
+        auto in = digits(v.count, v.mod);
+        DATAFORGE_TEST(int16 | belt(key, fmt(v.mod, iv)) / int16, in, v.expected);
+        DATAFORGE_TEST(int16 / belt(key, fmt(v.mod, iv)) | int16, v.expected, in);
+    }
+
+    // round trips: every B case (1, 2, wbl) and odd/even lengths
+    for (uint_least32_t mod : { 2u, 9u, 10u, 11u, 256u, 257u, 49667u, 65536u }) {
+        for (size_t n : { 2, 3, 7, 10, 11, 16, 17, 33, 64, 101, 300, 599, 600 }) {
+            auto in = digits(n, mod);
+            for (size_t i = 0; i < n; ++i) in[i] = static_cast<uint16_t>((i * 7919 + n) % mod);
+            auto enc = run_push(int16 | belt(key, fmt(mod, iv)) / int16, in, 7);
+            ASSERT_EQ(enc.size(), n);
+            for (auto d : enc) ASSERT_LT(d, mod);
+            EXPECT_EQ(run_push(int16 / belt(key, fmt(mod, iv)) | int16, enc, 5), in) << "mod " << mod << ", n " << n;
+            if (n == 11) {
+                // the IV and the key matter
+                EXPECT_NE(run_push(int16 | belt(key, fmt(mod)) / int16, in, n), enc) << "mod " << mod;
+            }
+        }
+    }
+
+    // digits as bytes
+    {
+        std::vector<unsigned char> in8 = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        std::vector<unsigned char> expected8 = { 6, 9, 3, 4, 7, 7, 0, 3, 5, 2 };
+        DATAFORGE_TEST(int8 | belt(key, fmt(10, iv)) / int8, in8, expected8);
+        DATAFORGE_TEST(int8 / belt(key, fmt(10, iv)) | int8, expected8, in8);
+    }
+
+    // errors
+    CONV_EXCEPTION_TEST(int16 | belt(key, fmt(10, iv)) / int16, std::vector<uint16_t>{ 1 }, "belt-fmt: the string must have from 2 to 600 digits");
+    CONV_PUSH_EXCEPTION_TEST(int16 | belt(key, fmt(10, iv)) / int16, digits(601, 10), "belt-fmt: the string must have from 2 to 600 digits");
+    CONV_EXCEPTION_TEST(int16 | belt(key, fmt(10, iv)) / int16, (std::vector<uint16_t>{ 1, 10 }), "belt-fmt: a digit is out of range");
+    CONV_EXCEPTION_TEST(int16 | belt(key, fmt(1)) / int16, digits(4, 2), "belt-fmt: mod must be from 2 to 65536");
+    CONV_EXCEPTION_TEST(int16 | belt(key, fmt(65537)) / int16, digits(4, 2), "belt-fmt: mod must be from 2 to 65536");
+    CONV_EXCEPTION_TEST(int8 | belt(key, fmt(257)) / int8, (std::vector<unsigned char>{ 1, 2 }), "belt-fmt: mod does not fit the element type");
+    CONV_EXCEPTION_TEST(int16 | belt(key, fmt(10, std::vector<unsigned char>(8))) / int16, digits(4, 10), "belt-fmt: wrong IV size");
+}
+
 // the mode objects build the same quarks as the old (cipher_mode_type, iv, padding) arguments
 void cipher_mode_objects_test()
 {

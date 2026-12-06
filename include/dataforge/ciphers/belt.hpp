@@ -17,8 +17,8 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct belt_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, dwp_mode, che_mode, wbl_mode, kwp_mode, sde_mode, bde_mode, gcm_mode>,
-        "belt: unsupported mode (supported: block modes, DWP, CHE, WBL, KWP, SDE, BDE, GCM)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, dwp_mode, che_mode, wbl_mode, kwp_mode, sde_mode, bde_mode, fmt_mode, gcm_mode>,
+        "belt: unsupported mode (supported: block modes, DWP, CHE, WBL, KWP, SDE, BDE, FMT, GCM)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -90,6 +90,7 @@ auto belt_mac(KT&& key)
 #include "../detail/ciphers/belt_dwp.hpp"
 #include "../detail/ciphers/belt_mac.hpp"
 #include "../detail/ciphers/belt_wide.hpp"
+#include "../detail/ciphers/belt_fmt.hpp"
 
 namespace dataforge {
 
@@ -177,6 +178,31 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<belt_qrk<ErrorHandlerT, bde_mode>, DestQrkT>
 {
     using type = belt_bde_converter<ErrorHandlerT, true>;
+};
+
+// belt-fmt: digits as int8 (mod <= 256) or int16 elements
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, belt_qrk<ErrorHandlerT, fmt_mode>>
+{
+    using type = belt_fmt_converter<ErrorHandlerT, unsigned char, false>;
+};
+
+template <IntegralBasedQuark<16> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, belt_qrk<ErrorHandlerT, fmt_mode>>
+{
+    using type = belt_fmt_converter<ErrorHandlerT, uint_least16_t, false>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<belt_qrk<ErrorHandlerT, fmt_mode>, DestQrkT>
+{
+    using type = belt_fmt_converter<ErrorHandlerT, unsigned char, true>;
+};
+
+template <IntegralBasedQuark<16> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<belt_qrk<ErrorHandlerT, fmt_mode>, DestQrkT>
+{
+    using type = belt_fmt_converter<ErrorHandlerT, uint_least16_t, true>;
 };
 
 // belt-krp, STB 34.101.31: key re-preparation (diversification). From the key (16, 24 or 32

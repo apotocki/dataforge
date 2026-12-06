@@ -114,6 +114,16 @@ struct bde_mode
     cbyte_span_t iv;
 };
 
+// belt-fmt, STB 34.101.31-2020: format preserving encryption. The input is a string of 2 to 600
+// digits 0 <= d < mod (2 <= mod <= 65536), one digit per element (int16, or int8 for mod <= 256);
+// the output is a string of the same length and alphabet. The IV is 16 bytes, empty means zeros.
+// The whole string is buffered and transformed at the end.
+struct fmt_mode
+{
+    uint_least32_t mod;
+    cbyte_span_t iv;
+};
+
 template <typename T> struct is_cipher_mode : std::false_type {};
 template <> struct is_cipher_mode<block_cipher_mode> : std::true_type {};
 template <> struct is_cipher_mode<gcm_mode> : std::true_type {};
@@ -124,6 +134,7 @@ template <> struct is_cipher_mode<wbl_mode> : std::true_type {};
 template <> struct is_cipher_mode<kwp_mode> : std::true_type {};
 template <> struct is_cipher_mode<sde_mode> : std::true_type {};
 template <> struct is_cipher_mode<bde_mode> : std::true_type {};
+template <> struct is_cipher_mode<fmt_mode> : std::true_type {};
 
 template <typename T>
 concept CipherMode = is_cipher_mode<std::remove_cvref_t<T>>::value;
@@ -237,6 +248,12 @@ template <SpanConvertible IVT>
 bde_mode bde(IVT&& iv)
 {
     return { cipher_detail::as_byte_span(std::forward<IVT>(iv)) };
+}
+
+template <SpanConvertible IVT = cbyte_span_t>
+fmt_mode fmt(uint_least32_t mod, IVT&& iv = {})
+{
+    return { mod, cipher_detail::as_byte_span(std::forward<IVT>(iv)) };
 }
 
 }

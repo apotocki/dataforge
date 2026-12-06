@@ -82,6 +82,7 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt_mac.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt_wide.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt_encrypt.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ciphers\belt_fmt.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\blowfish.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\blowfish.ipp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\des.hpp" />
