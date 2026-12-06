@@ -11,6 +11,7 @@
 
 #include "dataforge/ciphers/sm4.hpp"
 #include "dataforge/ciphers/camellia.hpp"
+#include "dataforge/ciphers/aria.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -207,6 +208,99 @@ void camellia_test()
     }
 
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | camellia(from_hex("0102"), ecb()) / int8, from_hex("00"), 1), "camellia: wrong key size");
+}
+
+
+// ARIA: RFC 5794 Appendix A (128, 192, 256-bit keys), RFC 8269 ARIA-CTR and ARIA-GCM
+void aria_test()
+{
+    struct ecb_vector { std::string_view key, pt, ct; };
+    const ecb_vector ecb_vectors[] = {
+        { "000102030405060708090a0b0c0d0e0f", "00112233445566778899aabbccddeeff", "d718fbd6ab644c739da95f3be6451778" },
+        { "000102030405060708090a0b0c0d0e0f1011121314151617", "00112233445566778899aabbccddeeff", "26449c1805dbe7aa25a468ce263a9e79" },
+        { "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "00112233445566778899aabbccddeeff", "f92bd7c79fb72e2f2b8f80c1972d24fc" },
+    };
+    for (auto const& v : ecb_vectors) {
+        SCOPED_TRACE(v.key);
+        auto key = from_hex(v.key);
+        DATAFORGE_TEST(base16l | int8 | aria(key, ecb(padding_type::none)) / int8 | base16l, v.pt, v.ct);
+        DATAFORGE_TEST(base16l | int8 / aria(key, ecb(padding_type::none)) | int8 | base16l, v.ct, v.pt);
+    }
+
+    // RFC 8269 A.1: ARIA-CTR (SRTP), the IV is the whole initial counter block
+    {
+        auto iv = from_hex("cd3a7c42e69915ed7a2a263985640000");
+        auto pt = "f57af5fd4ae19562976ec57a5a7ad55a5af5c5e5c5fdf5c55ad57a4a7272d57262e9729566ed66e97ac54a4a5a7ad5e1"
+                  "5ae5fdd5fd5ac5d56ae56ad5c572d54ae54ac55a956afd6aed5a4ac562957a9516991691d572fd14e97ae962ed7a9f4a"
+                  "955af572e162f57a956666e17ae1f54a95f566d54a66e16e4afd6a9f7ae1c5c55ae5d56afde916c5e94a6ec56695e14a"
+                  "fde1148416e94ad57ac5146ed59d1cc5"sv;
+        const std::string_view ctr_vectors[][2] = {
+            { "0c5ffd37a11edc42c325287fc0604f2e",
+              "1bf753f412e6f35058cc398dc851aae3a6ccdcb463fbed9cfb3de2fb76fdffa9e481f5efb64c92487f59dabbc7cc72da"
+              "092485f3fbad87888820b86037311fa44330e18a59a1e1338ba2c21458493a57463475c54691f91cec785429119e0dfc"
+              "d9048f90e07fecd50b528e8c62ee6e71445de5d7f659405135aff3604c2ca4ff4aaca40809cb9eee42cc4ad232307570"
+              "81ca289f2851d3315e9568b501fdce6d" },
+            { "0c5ffd37a11edc42c325287fc0604f2e3e8cd5671a00fe3216aa5eb105783b54",
+              "c424c59fd5696305e5b13d8e8ca7656617ccd7471088af9debf07b55c750f804a5ac2b737be48140958a9b420524112a"
+              "e72e4da5bca59d2b1019ddd7dbdc30b43d5f046152ced40947d62d2c93e7b8e50f02db2b6b61b010e4c1566884de1fa9"
+              "702cdf8157e8aedfe3dd77c76bb50c25ae4d624615c15acfdeeb5f79482aaa01d3e4c05eb601eca2bd10518e9d46b021"
+              "16359232e9eac0fabd05235dd09e6dea" },
+        };
+        for (auto const& v : ctr_vectors) {
+            SCOPED_TRACE(v[0]);
+            auto key = from_hex(v[0]);
+            DATAFORGE_TEST(base16l | int8 | aria(key, ctr(iv)) / int8 | base16l, pt, v[1]);
+            DATAFORGE_TEST(base16l | int8 / aria(key, ctr(iv)) | int8 | base16l, v[1], pt);
+        }
+    }
+
+    // RFC 8269 A.2: ARIA-GCM (SRTP AEAD), the RTP header is the associated data
+    {
+        auto iv = from_hex("000020e8f5eb00000000315e");
+        auto aad = from_hex("8008315ebf2e6fe020e8f5eb");
+        auto pt = "f57af5fd4ae19562976ec57a5a7ad55a5af5c5e5c5fdf5c55ad57a4a7272d57262e9729566ed66e97ac54a4a5a7ad5e1"
+                  "5ae5fdd5fd5ac5d56ae56ad5c572d54ae54ac55a956afd6aed5a4ac562957a9516991691d572fd14e97ae962ed7a9f4a"
+                  "955af572e162f57a956666e17ae1f54a95f566d54a66e16e4afd6a9f7ae1c5c55ae5d56afde916c5e94a6ec56695e14a"
+                  "fde1148416e94ad57ac5146ed59d1cc5"sv;
+        const std::string_view gcm_vectors[][2] = {
+            { "e91e5e75da65554a48181f3846349562",
+              "4d8a9a0675550c704b17d8c9ddc81a5cd6f7da34f2fe1b3db7cb3dfb9697102ea0f3c1fc2dbc873d44bceeae8e444297"
+              "4ba21ff6789d3272613fb9631a7cf3f14bacbeb421633a90ffbe58c2fa6bdca534f10d0de0502ce1d531b6336e588782"
+              "78531e5c22bc6c85bbd784d78d9e680aa19031aaf89101d669d7a3965c1f7e16229d7463e0535f4e253f5d18187d40b8"
+              "ae0f564bd970b5e7e2adfb211e89a9535abace3f37f5a736f4be984bbffbedc1" },
+            { "0c5ffd37a11edc42c325287fc0604f2e3e8cd5671a00fe3216aa5eb105783b54",
+              "6f9e4bcbc8c85fc0128fb1e4a0a20cb9932ff74581f54fc013dd054b19f99371425b352d97d3f337b90b63d1b082adee"
+              "ea9d2d7391897d591b985e55fb50cb5350cf7d38dc27dda127c078a149c8eb98083d66363a46e3726af217d3a00275ad"
+              "5bf772c7610ea4c23006878f0ee69a8397703169a419303f40b72e4573714d19e2697df61e7c7252e5abc6bade876ac4"
+              "961bfac4d5e867afca351a48aed52822e210d6ced2cf430ff841472915e7ef48" },
+        };
+        for (auto const& v : gcm_vectors) {
+            SCOPED_TRACE(v[0]);
+            auto key = from_hex(v[0]);
+            DATAFORGE_TEST(base16l | int8 | aria(key, gcm(iv, aad)) / int8 | base16l, pt, v[1]);
+            DATAFORGE_TEST(base16l | int8 / aria(key, gcm(iv, aad)) | int8 | base16l, v[1], pt);
+            auto bad = from_hex(v[1]);
+            bad[3] ^= 0x10;
+            CONV_PUSH_EXCEPTION_TEST(aria(key, gcm(iv, aad)) | int8, bad, "authentication failed");
+        }
+    }
+
+    // round trips through the other modes and GCM
+    for (auto const& v : ecb_vectors) {
+        auto key = from_hex(v.key);
+        auto iv = from_hex("000102030405060708090a0b0c0d0e0f");
+        std::vector<unsigned char> pt(53);
+        for (size_t i = 0; i < pt.size(); ++i) pt[i] = static_cast<unsigned char>(i * 29 + 3);
+        for (auto mode : { cbc(iv, padding_type::pkcs), cbc(iv, padding_type::none), ecb(padding_type::none), pcbc(iv, padding_type::pkcs), cfb(iv), ofb(iv) }) {
+            auto ct = from_hex(push_chunked(int8 | aria(key, mode) / int8, pt, 5));
+            EXPECT_EQ(push_chunked(aria(key, mode) | int8, ct, 7), to_hex(pt)) << static_cast<int>(mode.cmt);
+        }
+        auto gct = from_hex(push_chunked(int8 | aria(key, gcm(iv, pt)) / int8, pt, 9));
+        EXPECT_EQ(gct.size(), pt.size() + 16);
+        EXPECT_EQ(push_chunked(aria(key, gcm(iv, pt)) | int8, gct, 4), to_hex(pt));
+    }
+
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | aria(from_hex("0102"), ecb()) / int8, from_hex("00"), 1), "aria: wrong key size");
 }
 
 }

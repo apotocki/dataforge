@@ -126,6 +126,9 @@
     <ClInclude Include="..\include\dataforge\ciphers\aes.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\aria.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\belt.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -502,6 +505,9 @@
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\aes.ipp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\aria.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt.hpp">

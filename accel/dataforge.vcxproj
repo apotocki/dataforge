@@ -34,6 +34,7 @@
     <ClInclude Include="..\include\dataforge\checksum\bsd.hpp" />
     <ClInclude Include="..\include\dataforge\checksum\crc.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\aes.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\aria.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\belt.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\chacha.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\blowfish.hpp" />
@@ -81,6 +82,7 @@
     <ClInclude Include="..\include\dataforge\detail\bsd_checksum\bytes_to_bsd_checksum_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\aes.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\aes.ipp" />
+    <ClInclude Include="..\include\dataforge\detail\ciphers\aria.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt.ipp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt_dwp.hpp" />
