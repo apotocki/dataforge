@@ -9,36 +9,45 @@
 
 #include "../detail/quarks.hpp"
 
-#include "defs.hpp"
+#include "modes.hpp"
 
 namespace dataforge {
 
-template <typename ErrorHandlerT = throw_error_handler>
+template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block_cipher_mode>
 struct belt_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
+    static_assert(!std::is_same_v<ModeT, mgm_mode>, "MGM is defined for Magma and Kuznyechik only");
 
     cbyte_span_t key;
-    cbyte_span_t iv;
-    padding_type pt;
-    cipher_mode_type cmt;
+    ModeT mode;
 
     struct reversed_ctr_flag {};
 
+    template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
+    belt_qrk(KT key_val, ModeT mode_val, EHArgTs&& ... ehargs)
+        : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
+        , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
+        , mode{ mode_val }
+    {}
+
     template <SpanOfIntegrals<8> KT, SpanOfIntegrals<8> IVT = cbyte_span_t, typename ... EHArgTs>
+    requires std::is_same_v<ModeT, block_cipher_mode>
     belt_qrk(
         KT key_val,
         cipher_mode_type cmt_val = cipher_mode_type::ECB,
         IVT iv_val = {},
         padding_type pt_val = padding_type::zero,
         EHArgTs&& ... ehargs)
-            : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
-            , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
-            , iv{ reinterpret_cast<const unsigned char*>(iv_val.data()), iv_val.size() }
-            , pt{ pt_val }
-            , cmt{ cmt_val }
+            : belt_qrk{ key_val, block_cipher_mode{ cmt_val, cipher_detail::as_byte_span(iv_val), pt_val }, std::forward<EHArgTs>(ehargs) ... }
     {}
 };
+
+template <SpanConvertible KT, CipherMode ModeT>
+auto belt(KT&& key, ModeT mode)
+{
+    return belt_qrk<throw_error_handler, ModeT>{ std::span{ key }, mode };
+}
 
 template <SpanConvertible KT, SpanConvertible IVT = cbyte_span_t>
 auto belt(
@@ -54,6 +63,7 @@ auto belt(
 
 #include "../detail/ciphers/belt.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/gcm_policy.hpp"
 
 namespace dataforge {
 
@@ -67,6 +77,18 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<belt_qrk<ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<belt_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, belt_qrk<ErrorHandlerT, gcm_mode>>
+{
+    using type = aead_encrypter<shared_algorithm<gcm_block_cipher<belt_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<belt_qrk<ErrorHandlerT, gcm_mode>, DestQrkT>
+{
+    using type = aead_decrypter<shared_algorithm<gcm_block_cipher<belt_cipher_type_factory>>, ErrorHandlerT>;
 };
 
 }

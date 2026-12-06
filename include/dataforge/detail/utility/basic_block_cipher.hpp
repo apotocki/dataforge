@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <bit>
 
-#include "dataforge/ciphers/defs.hpp"
+#include "dataforge/ciphers/modes.hpp"
 
 #include "concepts.hpp"
 
@@ -46,16 +46,16 @@ class basic_block_cipher
     basic_block_cipher(QrkT const& q, AllocatorT alloc, size_t osz)
         : algo_t{ q }, AllocatorT{ alloc }
         , object_size{ osz }
-        , bytes_in_buf{ 0 }, cipher_mode_{ (uint_least8_t)q.cmt }
+        , bytes_in_buf{ 0 }, cipher_mode_{ (uint_least8_t)q.mode.cmt }
         , oblock_ready { 0 }, finalization_stage { 0 }
-        , reversed_ctr_flag { 0 }, pt{ q.pt }
+        , reversed_ctr_flag { 0 }, pt{ q.mode.pt }
     {
         algo_t::expand_key(q.key);
 
         std::fill(iv_begin(), iv_begin() + algo_t::block_wsize(), 0);
         std::fill(iblock_begin(), iblock_begin() + algo_t::block_wsize(), 0);
-        size_t cnt = (std::min)(q.iv.size(), algo_t::block_wsize() * algo_t::word_size / 8);
-        xe_copy<8, algo_t::word_size>(q.iv.data(), cnt, iv_begin());
+        size_t cnt = (std::min)(q.mode.iv.size(), algo_t::block_wsize() * algo_t::word_size / 8);
+        xe_copy<8, algo_t::word_size>(q.mode.iv.data(), cnt, iv_begin());
 
         if constexpr (requires { typename QrkT::reversed_ctr_flag; }) {
             reversed_ctr_flag = 1;

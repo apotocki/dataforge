@@ -9,7 +9,7 @@
 
 #include "../detail/quarks.hpp"
 
-#include "defs.hpp"
+#include "modes.hpp"
 
 namespace dataforge {
 
@@ -20,26 +20,33 @@ struct rc2_qrk : cvt_qrk<ErrorHandlerT>
 
     static_assert(MaxEffectiveKeyLengthV > 0);
     static constexpr size_t max_effective_keylength = MaxEffectiveKeyLengthV;
-
     size_t effective_keylength;
     cbyte_span_t key;
-    cbyte_span_t iv;
-    padding_type pt;
-    cipher_mode_type cmt;
-    
-    template <SpanOfIntegrals<8> KT, SpanOfIntegrals<8> IVT, typename ... EHArgTs>
-    rc2_qrk(KT key_val, size_t t1_val, cipher_mode_type cmt_val, IVT iv_val, padding_type pt_val, EHArgTs&& ... ehargs)
+    block_cipher_mode mode;
+
+    template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
+    rc2_qrk(KT key_val, size_t t1_val, block_cipher_mode mode_val, EHArgTs&& ... ehargs)
         : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
         , effective_keylength{ t1_val }
         , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
-        , iv{ reinterpret_cast<const unsigned char*>(iv_val.data()), iv_val.size() }
-        , pt { pt_val }
-        , cmt { cmt_val }
+        , mode{ mode_val }
     {
         assert(t1_val <= MaxEffectiveKeyLengthV);
         assert(key.size() <= (MaxEffectiveKeyLengthV + 7) / 8);
     }
+
+    template <SpanOfIntegrals<8> KT, SpanOfIntegrals<8> IVT, typename ... EHArgTs>
+    rc2_qrk(KT key_val, size_t t1_val, cipher_mode_type cmt_val, IVT iv_val, padding_type pt_val, EHArgTs&& ... ehargs)
+        : rc2_qrk{ key_val, t1_val, block_cipher_mode{ cmt_val, cipher_detail::as_byte_span(iv_val), pt_val }, std::forward<EHArgTs>(ehargs) ... }
+    {}
 };
+
+// rc2(key, cbc(iv, padding_type::pkcs))
+template <SpanConvertible KeyT>
+auto rc2(KeyT&& key, block_cipher_mode mode)
+{
+    return rc2_qrk<>{ std::span{ key }, std::size(key) * 8, mode };
+}
 
 template <SpanConvertible KeyT, SpanConvertible IVT = cbyte_span_t>
 auto rc2(

@@ -9,7 +9,7 @@
 
 #include "../detail/quarks.hpp"
 
-#include "defs.hpp"
+#include "modes.hpp"
 
 namespace dataforge {
 
@@ -19,21 +19,22 @@ struct des_qrk : cvt_qrk<ErrorHandlerT>
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
 
     std::span<const unsigned char> key;
-    std::span<const unsigned char> iv;
-    padding_type pt;
-    cipher_mode_type cmt;
+    block_cipher_mode mode;
     int levels;
     bool ed_mode;
 
-    template <Integral<8> KET, size_t EV, Integral<8> IVET, size_t EV2, typename ... EHArgTs>
-    des_qrk(int levels_val, std::span<KET, EV> key_val, cipher_mode_type cmt_val, std::span<IVET, EV2> iv_val, padding_type pt_val, bool ed_val, EHArgTs&& ... ehargs)
+    template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
+    des_qrk(int levels_val, KT key_val, block_cipher_mode mode_val, bool ed_val = true, EHArgTs&& ... ehargs)
         : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
         , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
-        , iv{ reinterpret_cast<const unsigned char*>(iv_val.data()), iv_val.size() }
-        , pt { pt_val }
-        , cmt { cmt_val }
-        , levels { levels_val }
+        , mode{ mode_val }
+        , levels{ levels_val }
         , ed_mode{ ed_val }
+    {}
+
+    template <Integral<8> KET, size_t EV, Integral<8> IVET, size_t EV2, typename ... EHArgTs>
+    des_qrk(int levels_val, std::span<KET, EV> key_val, cipher_mode_type cmt_val, std::span<IVET, EV2> iv_val, padding_type pt_val, bool ed_val, EHArgTs&& ... ehargs)
+        : des_qrk{ levels_val, key_val, block_cipher_mode{ cmt_val, cipher_detail::as_byte_span(iv_val), pt_val }, ed_val, std::forward<EHArgTs>(ehargs) ... }
     {}
 
     des_qrk(
@@ -43,14 +44,16 @@ struct des_qrk : cvt_qrk<ErrorHandlerT>
         std::span<const unsigned char> iv_val = {},
         padding_type pt_val = padding_type::zero,
         bool ed_val = true)
-            : key{ key_val }
-            , iv{ iv_val }
-            , pt{ pt_val }
-            , cmt{ cmt_val }
-            , levels{ levels_val }
-            , ed_mode{ ed_val }
+            : des_qrk{ levels_val, key_val, block_cipher_mode{ cmt_val, iv_val, pt_val }, ed_val }
     {}
 };
+
+// des(1, key, cbc(iv, padding_type::pkcs)); levels: 1 - DES, 2 or 3 - Triple DES with 2 or 3 keys
+template <SpanConvertible KT>
+auto des(int levels, KT&& key, block_cipher_mode mode = ecb(), bool ed_mode = true)
+{
+    return des_qrk<>{ levels, std::span{ key }, mode, ed_mode };
+}
 
 }
 

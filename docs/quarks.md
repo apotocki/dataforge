@@ -29,7 +29,8 @@ int32 | le | base32
 Created with constructors when parameters are required:
 
 ```cpp
-aes(key, iv, cipher_mode::cbc)
+aes(128, key, cbc(iv, padding_type::pkcs))
+aes(128, key, gcm(iv, aad))
 ```
 
 ---

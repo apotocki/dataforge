@@ -1,0 +1,150 @@
+/*=============================================================================
+    Copyright (c) 2026 Alexander Pototskiy
+
+    Use, modification and distribution is subject to the Boost Software
+    License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
+    http://www.boost.org/LICENSE_1_0.txt)
+==============================================================================*/
+#pragma once
+
+#include <type_traits>
+
+#include "../detail/quarks.hpp"
+
+// Block cipher modes as values that carry their own parameters:
+//
+//     aes(128, key, cbc(iv, padding_type::pkcs))
+//     aes(128, key, gcm(iv, aad))
+//     magma(key, mgm(nonce, aad))
+//
+// The type of the mode object is part of the cipher quark type, so the converter
+// that implements the mode is chosen at compile time (see cvt_resolver specializations
+// in the cipher headers). A cipher that does not support a mode does not compile with it.
+
+namespace dataforge {
+
+enum class padding_type : uint_least8_t
+{
+    none,
+    zero,
+    pkcs
+};
+
+// 1st bit signals the no need for a padding
+enum class cipher_mode_type : uint_least8_t
+{
+    ECB = 0,
+    CBC = 2,
+    CFB = 3,
+    OFB = 5,
+    CTR = 7,
+    PCBC = 8
+};
+
+// ECB, CBC, CFB, OFB, CTR, PCBC: the mode is chosen at run time, the engine is basic_block_cipher.
+struct block_cipher_mode
+{
+    cipher_mode_type cmt = cipher_mode_type::ECB;
+    cbyte_span_t iv;
+    padding_type pt = padding_type::zero;
+};
+
+// Galois/Counter Mode, NIST SP 800-38D. Defined for 128-bit block ciphers only.
+// Encryption appends the authentication tag (tag_size bytes) to the ciphertext;
+// decryption expects it at the end of the input and checks it in finish().
+struct gcm_mode
+{
+    cbyte_span_t iv;
+    cbyte_span_t aad; // additional authenticated data
+    uint_least8_t tag_size = 16; // in bytes: 16, 15, 14, 13, 12, 8 or 4
+};
+
+// Multilinear Galois Mode, RFC 9058 (Ð 1323565.1.026-2019), for Magma and Kuznyechik.
+// The nonce is one block long (8 or 16 bytes) and its most significant bit must be zero.
+// Encryption appends the tag to the ciphertext; decryption checks it in finish().
+// The message and the associated data must not both be empty.
+struct mgm_mode
+{
+    cbyte_span_t nonce;
+    cbyte_span_t aad; // additional authenticated data
+    uint_least8_t tag_size = 0; // in bytes, from 4 to the block size; 0 means the block size
+};
+
+template <typename T> struct is_cipher_mode : std::false_type {};
+template <> struct is_cipher_mode<block_cipher_mode> : std::true_type {};
+template <> struct is_cipher_mode<gcm_mode> : std::true_type {};
+template <> struct is_cipher_mode<mgm_mode> : std::true_type {};
+
+template <typename T>
+concept CipherMode = is_cipher_mode<std::remove_cvref_t<T>>::value;
+
+namespace cipher_detail {
+
+// the result refers to the caller's data, it must outlive the quark (as with keys and IVs)
+template <SpanConvertible T>
+cbyte_span_t as_byte_span(T&& v)
+{
+    auto sp = std::span{ v };
+    static_assert(sizeof(typename decltype(sp)::element_type) == 1, "a span of bytes is expected");
+    return { reinterpret_cast<const unsigned char*>(sp.data()), sp.size() };
+}
+
+}
+
+inline block_cipher_mode ecb(padding_type pt = padding_type::zero)
+{
+    return { cipher_mode_type::ECB, {}, pt };
+}
+
+template <SpanConvertible IVT>
+block_cipher_mode cbc(IVT&& iv, padding_type pt = padding_type::zero)
+{
+    return { cipher_mode_type::CBC, cipher_detail::as_byte_span(std::forward<IVT>(iv)), pt };
+}
+
+template <SpanConvertible IVT>
+block_cipher_mode pcbc(IVT&& iv, padding_type pt = padding_type::zero)
+{
+    return { cipher_mode_type::PCBC, cipher_detail::as_byte_span(std::forward<IVT>(iv)), pt };
+}
+
+// stream-like modes do not need padding, so it is off by default
+template <SpanConvertible IVT>
+block_cipher_mode cfb(IVT&& iv, padding_type pt = padding_type::none)
+{
+    return { cipher_mode_type::CFB, cipher_detail::as_byte_span(std::forward<IVT>(iv)), pt };
+}
+
+template <SpanConvertible IVT>
+block_cipher_mode ofb(IVT&& iv, padding_type pt = padding_type::none)
+{
+    return { cipher_mode_type::OFB, cipher_detail::as_byte_span(std::forward<IVT>(iv)), pt };
+}
+
+template <SpanConvertible IVT>
+block_cipher_mode ctr(IVT&& iv, padding_type pt = padding_type::none)
+{
+    return { cipher_mode_type::CTR, cipher_detail::as_byte_span(std::forward<IVT>(iv)), pt };
+}
+
+template <SpanConvertible IVT, SpanConvertible AadT = cbyte_span_t>
+gcm_mode gcm(IVT&& iv, AadT&& aad = {}, size_t tag_size = 16)
+{
+    return {
+        cipher_detail::as_byte_span(std::forward<IVT>(iv)),
+        cipher_detail::as_byte_span(std::forward<AadT>(aad)),
+        static_cast<uint_least8_t>(tag_size <= 16 ? tag_size : 0) // 0 is rejected when the cipher is created
+    };
+}
+
+template <SpanConvertible NonceT, SpanConvertible AadT = cbyte_span_t>
+mgm_mode mgm(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = 0)
+{
+    return {
+        cipher_detail::as_byte_span(std::forward<NonceT>(nonce)),
+        cipher_detail::as_byte_span(std::forward<AadT>(aad)),
+        static_cast<uint_least8_t>(tag_size <= 16 ? tag_size : 1) // 1 is rejected when the cipher is created
+    };
+}
+
+}

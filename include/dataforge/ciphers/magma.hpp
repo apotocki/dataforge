@@ -9,7 +9,7 @@
 
 #include "../detail/quarks.hpp"
 
-#include "defs.hpp"
+#include "modes.hpp"
 
 namespace dataforge {
 
@@ -116,18 +116,30 @@ inline const unsigned char magma_sbox_cental_bank_rf[8][16] =
 };
 
 // Endianness: big for ГОСТ 34.12-2018, little for ГОСТ 28147-89
-template <std::endian Endianness, typename ErrorHandlerT = throw_error_handler>
+template <std::endian Endianness, typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block_cipher_mode>
 struct magma_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
+    static_assert(!std::is_same_v<ModeT, gcm_mode>, "GCM requires a 128-bit block cipher, use MGM (mgm(...)) with Magma");
 
     cbyte_span_t key;
-    cbyte_span_t iv;
-    padding_type pt;
-    cipher_mode_type cmt;
+    ModeT mode;
     const unsigned char (&sbox)[8][16];
 
+    template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
+    magma_qrk(
+        KT key_val,
+        ModeT mode_val,
+        const unsigned char (&sbox_val)[8][16] = magma_default_sbox,
+        EHArgTs&& ... ehargs)
+            : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
+            , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
+            , mode{ mode_val }
+            , sbox{ sbox_val }
+    {}
+
     template <SpanOfIntegrals<8> KT, SpanOfIntegrals<8> IVT = cbyte_span_t, typename ... EHArgTs>
+    requires std::is_same_v<ModeT, block_cipher_mode>
     magma_qrk(
         KT key_val,
         cipher_mode_type cmt_val = cipher_mode_type::ECB,
@@ -135,14 +147,16 @@ struct magma_qrk : cvt_qrk<ErrorHandlerT>
         padding_type pt_val = padding_type::zero,
         const unsigned char (&sbox_val)[8][16] = magma_default_sbox,
         EHArgTs&& ... ehargs)
-            : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
-            , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
-            , iv{ reinterpret_cast<const unsigned char*>(iv_val.data()), iv_val.size() }
-            , pt{ pt_val }
-            , cmt{ cmt_val }
-            , sbox{ sbox_val }
+            : magma_qrk{ key_val, block_cipher_mode{ cmt_val, cipher_detail::as_byte_span(iv_val), pt_val }, sbox_val, std::forward<EHArgTs>(ehargs) ... }
     {}
 };
+
+// magma(key, cbc(iv, padding_type::pkcs)), magma(key, mgm(nonce, aad))
+template <SpanConvertible KT, CipherMode ModeT>
+auto magma(KT&& key, ModeT mode, const unsigned char(&sbox)[8][16] = magma_default_sbox)
+{
+    return magma_qrk<std::endian::big, throw_error_handler, ModeT>{ std::span{ key }, mode, sbox };
+}
 
 template <SpanConvertible KT, SpanConvertible IVT = cbyte_span_t>
 auto magma(
@@ -159,6 +173,7 @@ auto magma(
 
 #include "../detail/ciphers/magma.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/mgm_policy.hpp"
 
 namespace dataforge {
 
@@ -172,6 +187,18 @@ template <IntegralBasedQuark<8> DestQrkT, std::endian Endianness, typename Error
 struct cvt_resolver<magma_qrk<Endianness, ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<magma_cipher_type_factory<Endianness>>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, std::endian Endianness, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, magma_qrk<Endianness, ErrorHandlerT, mgm_mode>>
+{
+    using type = aead_encrypter<shared_algorithm<mgm_block_cipher<magma_cipher_type_factory<Endianness>, 8>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, std::endian Endianness, typename ErrorHandlerT>
+struct cvt_resolver<magma_qrk<Endianness, ErrorHandlerT, mgm_mode>, DestQrkT>
+{
+    using type = aead_decrypter<shared_algorithm<mgm_block_cipher<magma_cipher_type_factory<Endianness>, 8>>, ErrorHandlerT>;
 };
 
 }

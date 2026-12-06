@@ -615,6 +615,372 @@ void magma_test()
 //
 //}
 
+namespace {
+
+std::vector<unsigned char> from_hex(std::string_view hex)
+{
+    std::vector<unsigned char> r;
+    (quark_push_iterator{ base16l | int8, std::back_inserter(r) } << hex).finish();
+    return r;
+}
+
+std::string to_hex(std::span<const unsigned char> data)
+{
+    std::string r;
+    (quark_push_iterator{ int8 | base16l, std::back_inserter(r) } << data).finish();
+    return r;
+}
+
+// pushes input in pieces of `chunk` bytes, returns the output as hex
+template <typename ChainT>
+std::string push_chunked(ChainT chain, std::span<const unsigned char> input, size_t chunk)
+{
+    std::vector<unsigned char> out;
+    quark_push_iterator it{ std::move(chain), std::back_inserter(out) };
+    for (size_t pos = 0; pos < input.size(); pos += chunk) {
+        it << input.subspan(pos, (std::min)(chunk, input.size() - pos));
+    }
+    it.finish();
+    return to_hex(out);
+}
+
+// pulls the whole output, expects an exception with a message starting with `msg`
+template <typename ChainT>
+void pull_expect_error(ChainT chain, std::span<const unsigned char> input, std::string_view msg)
+{
+    try {
+        quark_pull_iterator it{ std::move(chain), input };
+        for (auto sp = *it; !sp.empty(); sp = *it) ++it;
+        ADD_FAILURE() << "the exception '" << msg << "' was expected";
+    } catch (std::exception const& e) {
+        EXPECT_TRUE(std::string_view{ e.what() }.starts_with(msg)) << "wrong exception: " << e.what();
+    }
+}
+
+#define EXPECT_THROW_PREFIX(stmt, prefix)     try { stmt; ADD_FAILURE() << "exception '" << (prefix) << "' expected: " #stmt; }     catch (std::exception const& e) { EXPECT_TRUE(std::string_view{ e.what() }.starts_with(prefix)) << "wrong exception: " << e.what(); }
+
+struct gcm_vector
+{
+    std::string_view key, iv, aad, pt, ct, tag;
+};
+
+// The Galois/Counter Mode of Operation (GCM), McGrew & Viega, Appendix B: test cases 1-6, 7, 8, 13, 14, 16
+const gcm_vector aes_gcm_vectors[] = {
+    { "00000000000000000000000000000000", "000000000000000000000000", "", "", "", "58e2fccefa7e3061367f1d57a4e7455a" },
+    { "00000000000000000000000000000000", "000000000000000000000000", "",
+      "00000000000000000000000000000000", "0388dace60b6a392f328c2b971b2fe78", "ab6e47d42cec13bdf53a67b21257bddf" },
+    { "feffe9928665731c6d6a8f9467308308", "cafebabefacedbaddecaf888", "",
+      "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255",
+      "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091473f5985",
+      "4d5c2af327cd64a62cf35abd2ba6fab4" },
+    { "feffe9928665731c6d6a8f9467308308", "cafebabefacedbaddecaf888", "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091",
+      "5bc94fbc3221a5db94fae95ae7121a47" },
+    { "feffe9928665731c6d6a8f9467308308", "cafebabefacedbad", "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "61353b4c2806934a777ff51fa22a4755699b2a714fcdc6f83766e5f97b6c742373806900e49f24b22b097544d4896b424989b5e1ebac0f07c23f4598",
+      "3612d2e79e3b0785561be14aaca2fccb" },
+    { "feffe9928665731c6d6a8f9467308308",
+      "9313225df88406e555909c5aff5269aa6a7a9538534f7da1e4c303d2a318a728c3c0c95156809539fcf0e2429a6b525416aedbf5a0de6a57a637b39b",
+      "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "8ce24998625615b603a033aca13fb894be9112a5c3a211a8ba262a3cca7e2ca701e4a9a4fba43c90ccdcb281d48c7c6fd62875d2aca417034c34aee5",
+      "619cc5aefffe0bfa462af43c1699d050" },
+    { "000000000000000000000000000000000000000000000000", "000000000000000000000000", "", "", "", "cd33b28ac773f74ba00ed1f312572435" },
+    { "000000000000000000000000000000000000000000000000", "000000000000000000000000", "",
+      "00000000000000000000000000000000", "98e7247c07f0fe411c267e4384b0f600", "2ff58d80033927ab8ef4d4587514f0fb" },
+    { "0000000000000000000000000000000000000000000000000000000000000000", "000000000000000000000000", "", "", "", "530f8afbc74536b9a963b4f1c4cb738b" },
+    { "0000000000000000000000000000000000000000000000000000000000000000", "000000000000000000000000", "",
+      "00000000000000000000000000000000", "cea7403d4d606b6e074ec5d3baf39d18", "d0d1c8a799996bf0265b98b5d48ab919" },
+    { "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308", "cafebabefacedbaddecaf888", "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662",
+      "76fc6ece0f4e1768cddf8853bb2d551b" },
+};
+
+// GCM of any 128-bit block cipher: round trip, chunked input, CTR cross-check, tampering
+// make_ctr: a cipher with the same key in CTR mode whose counter is a big-endian 128-bit number
+// (as GCM's inc32 for short messages), or nullptr to skip the cross-check
+template <typename MakeT, typename MakeCtrT>
+void gcm_generic_check(MakeT make, MakeCtrT make_ctr, std::string const& name)
+{
+    SCOPED_TRACE(name);
+    std::vector<unsigned char> iv = from_hex("cafebabefacedbaddecaf888");
+    std::vector<unsigned char> aad = from_hex("feedfacedeadbeef");
+    std::vector<unsigned char> pt(77);
+    for (size_t i = 0; i < pt.size(); ++i) pt[i] = static_cast<unsigned char>(i * 7 + 1);
+
+    std::string expected = push_chunked(int8 | make(gcm(iv, aad)) / int8, pt, pt.size());
+    ASSERT_EQ(expected.size(), (pt.size() + 16) * 2);
+
+    if constexpr (!std::is_null_pointer_v<MakeCtrT>) {
+        // GCM ciphertext is CTR with the counter starting at IV || 00000002
+        std::vector<unsigned char> ctr_iv = iv;
+        ctr_iv.insert(ctr_iv.end(), { 0, 0, 0, 2 });
+        EXPECT_EQ(push_chunked(int8 | make_ctr(ctr(ctr_iv)) / int8, pt, pt.size()), expected.substr(0, pt.size() * 2));
+    }
+
+    std::vector<unsigned char> ct = from_hex(expected);
+    for (size_t chunk : { 1, 3, 15, 16, 17, 31, 32, 33, 100 }) {
+        EXPECT_EQ(push_chunked(int8 | make(gcm(iv, aad)) / int8, pt, chunk), expected) << "chunk " << chunk;
+        EXPECT_EQ(push_chunked(make(gcm(iv, aad)) | int8, ct, chunk), to_hex(pt)) << "chunk " << chunk;
+    }
+
+    // pull: a block at a time
+    {
+        std::vector<unsigned char> out;
+        quark_pull_iterator it{ make(gcm(iv, aad)) | int8, ct };
+        for (auto sp = *it; !sp.empty(); sp = *it) {
+            out.insert(out.end(), sp.begin(), sp.end());
+            ++it;
+        }
+        EXPECT_EQ(to_hex(out), to_hex(pt));
+    }
+
+    std::vector<unsigned char> bad = ct;
+    bad[5] ^= 1; // ciphertext
+    CONV_PUSH_EXCEPTION_TEST(make(gcm(iv, aad)) | int8, bad, "authentication failed");
+    pull_expect_error(make(gcm(iv, aad)) | int8, bad, "authentication failed");
+    bad = ct;
+    bad.back() ^= 0x80; // tag
+    CONV_PUSH_EXCEPTION_TEST(make(gcm(iv, aad)) | int8, bad, "authentication failed");
+    pull_expect_error(make(gcm(iv, aad)) | int8, bad, "authentication failed");
+    std::vector<unsigned char> other_aad = aad;
+    other_aad[0] ^= 1;
+    CONV_PUSH_EXCEPTION_TEST(make(gcm(iv, other_aad)) | int8, ct, "authentication failed");
+    pull_expect_error(make(gcm(iv, other_aad)) | int8, ct, "authentication failed");
+    std::vector<unsigned char> other_iv = iv;
+    other_iv[0] ^= 1;
+    CONV_PUSH_EXCEPTION_TEST(make(gcm(other_iv, aad)) | int8, ct, "authentication failed");
+}
+
+}
+
+void gcm_test()
+{
+    for (auto const& v : aes_gcm_vectors) {
+        auto key = from_hex(v.key);
+        auto iv = from_hex(v.iv);
+        auto aad = from_hex(v.aad);
+        std::string ct_tag = std::string{ v.ct } + std::string{ v.tag };
+        SCOPED_TRACE(ct_tag);
+
+        DATAFORGE_TEST(base16l | int8 | aes(128, key, gcm(iv, aad)) / int8 | base16l, v.pt, ct_tag);
+        DATAFORGE_TEST(base16l | int8 / aes(128, key, gcm(iv, aad)) | int8 | base16l, ct_tag, v.pt);
+
+        // truncated tags
+        for (size_t tsz : { 12, 8, 4 }) {
+            std::string ct_short_tag = std::string{ v.ct } + std::string{ v.tag.substr(0, tsz * 2) };
+            DATAFORGE_TEST(base16l | int8 | aes(128, key, gcm(iv, aad, tsz)) / int8 | base16l, v.pt, ct_short_tag);
+            DATAFORGE_TEST(base16l | int8 / aes(128, key, gcm(iv, aad, tsz)) | int8 | base16l, ct_short_tag, v.pt);
+        }
+    }
+
+    auto key = from_hex("feffe9928665731c6d6a8f9467308308");
+    auto iv = from_hex("cafebabefacedbaddecaf888");
+
+    // the input must contain at least the tag
+    CONV_EXCEPTION_TEST(aes(128, key, gcm(iv)) | int8, ""sv, "insufficient input data");
+    CONV_EXCEPTION_TEST(aes(128, key, gcm(iv)) | int8, from_hex("4d5c2af327cd64a62cf35abd2ba6fa"), "insufficient input data");
+    CONV_EXCEPTION_TEST(aes(128, key, gcm(iv, ""_bs, 12)) | int8, from_hex("4d5c2af327cd64a62cf35a"), "insufficient input data");
+
+    // wrong parameters
+    CONV_EXCEPTION_TEST(int8 | aes(192, from_hex("000102030405060708090a0b0c0d0e0f"), gcm(iv)) / int8, ""sv, "GCM requires a 128-bit block cipher");
+    CONV_EXCEPTION_TEST(int8 | aes(128, key, gcm(iv, ""_bs, 10)) / int8, ""sv, "GCM: wrong tag size");
+    CONV_EXCEPTION_TEST(int8 | aes(128, key, gcm(""_bs)) / int8, ""sv, "GCM: empty IV");
+
+    // one encrypter - one message
+    {
+        auto pt = from_hex("d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72");
+        auto ct = from_hex(push_chunked(int8 | aes(128, key, gcm(iv)) / int8, pt, pt.size()));
+
+        std::vector<unsigned char> out;
+        quark_push_iterator it{ int8 | aes(128, key, gcm(iv)) / int8, std::back_inserter(out) };
+        it << std::span{ pt };
+        it.finish();
+        EXPECT_THROW_PREFIX(it << std::span{ pt }, "GCM: IV reuse");
+        EXPECT_THROW_PREFIX(it.finish(), "GCM: IV reuse");
+
+        // an empty message uses the IV as well
+        quark_push_iterator it_empty{ int8 | aes(128, key, gcm(iv)) / int8, std::back_inserter(out) };
+        it_empty.finish();
+        EXPECT_THROW_PREFIX(it_empty.finish(), "GCM: IV reuse");
+
+        // pull: reset after the whole message
+        std::span<const unsigned char> in{ pt };
+        quark_pull_iterator pit{ int8 | aes(128, key, gcm(iv)) / int8, in };
+        for (auto sp = *pit; !sp.empty(); sp = *pit) ++pit;
+        pit.reset(in);
+        EXPECT_THROW_PREFIX(*pit, "GCM: IV reuse");
+
+        // pull: reset after a part of the message (a key stream block is already out)
+        quark_pull_iterator pit2{ int8 | aes(128, key, gcm(iv)) / int8, in };
+        EXPECT_EQ((*pit2).size(), 16u);
+        pit2.reset(in);
+        EXPECT_THROW_PREFIX(*pit2, "GCM: IV reuse");
+
+        // decrypters can be reused
+        std::vector<unsigned char> dec;
+        std::span<const unsigned char> cin{ ct };
+        quark_pull_iterator dit{ aes(128, key, gcm(iv)) | int8, cin };
+        for (int round = 0; round < 2; ++round) {
+            dec.clear();
+            for (auto sp = *dit; !sp.empty(); sp = *dit) {
+                dec.insert(dec.end(), sp.begin(), sp.end());
+                ++dit;
+            }
+            EXPECT_EQ(to_hex(dec), to_hex(pt)) << "round " << round;
+            dit.reset(cin);
+        }
+    }
+
+    gcm_generic_check(
+        [&key](auto mode) { return aes(128, key, mode); },
+        [&key](auto mode) { return aes(128, key, mode); },
+        "aes");
+
+    // kuznyechik is not checked: its algorithm is not implemented yet (detail/ciphers/kuznyechik.ipp)
+    auto key256 = from_hex("e9dee72c8f0c0fa62ddb49f46f73964706075316ed247a3739cba38303a98bf6");
+    gcm_generic_check([&key256](auto mode) { return belt(key256, mode); }, nullptr, "belt"); // belt's CTR counts differently
+    gcm_generic_check(
+        [&key](auto mode) { return rc6<32>(20, key, mode); },
+        [&key](auto mode) { return rc6<32>(20, key, mode); },
+        "rc6<32>");
+    gcm_generic_check(
+        [&key](auto mode) { return rc5<64>(16, key, mode); },
+        [&key](auto mode) { return rc5<64>(16, key, mode); },
+        "rc5<64>");
+}
+
+// RFC 9058, Appendix A.2: Magma
+void mgm_test()
+{
+    struct mgm_vector { std::string_view key, nonce, aad, pt, ct, tag; };
+    const mgm_vector vectors[] = {
+        { "ffeeddccbbaa99887766554433221100f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff", "12def06b3c130a59",
+          "01010101010101010202020202020202030303030303030304040404040404040505050505050505ea",
+          "ffeeddccbbaa998811223344556677008899aabbcceeff0a001122334455667799aabbcceeff0a001122334455667788aabbcceeff0a001122334455667788"
+          "99aabbcc",
+          "c795066c5f9ea03b85113342459185ae1f2e00d6bf2b785d940470b8bb9c8e7d9a5dd3731f7ddc70ec27cb0ace6fa57670f65c646abb75d547aa37c3bcb5c34e"
+          "03bb9c",
+          "a7928069aa10fd10" },
+        { "99aabbccddeeff0011223344556677fedcba98765432100123456789abcdef88", "0077665544332211", "",
+          "22334455667700ff", "6a95e1426b259d4e", "334ee270450bec9e" },
+    };
+
+    for (auto const& v : vectors) {
+        auto key = from_hex(v.key);
+        auto nonce = from_hex(v.nonce);
+        auto aad = from_hex(v.aad);
+        std::string ct_tag = std::string{ v.ct } + std::string{ v.tag };
+        SCOPED_TRACE(ct_tag);
+
+        DATAFORGE_TEST(base16l | int8 | magma(key, mgm(nonce, aad)) / int8 | base16l, v.pt, ct_tag);
+        DATAFORGE_TEST(base16l | int8 / magma(key, mgm(nonce, aad)) | int8 | base16l, ct_tag, v.pt);
+
+        // truncated tag
+        std::string ct_short_tag = std::string{ v.ct } + std::string{ v.tag.substr(0, 8) };
+        DATAFORGE_TEST(base16l | int8 | magma(key, mgm(nonce, aad, 4)) / int8 | base16l, v.pt, ct_short_tag);
+        DATAFORGE_TEST(base16l | int8 / magma(key, mgm(nonce, aad, 4)) | int8 | base16l, ct_short_tag, v.pt);
+
+        auto pt = from_hex(v.pt);
+        auto ct = from_hex(ct_tag);
+        for (size_t chunk : { 1, 3, 7, 8, 9, 15, 16, 17, 100 }) {
+            EXPECT_EQ(push_chunked(int8 | magma(key, mgm(nonce, aad)) / int8, pt, chunk), ct_tag) << "chunk " << chunk;
+            EXPECT_EQ(push_chunked(magma(key, mgm(nonce, aad)) | int8, ct, chunk), std::string{ v.pt }) << "chunk " << chunk;
+        }
+
+        std::vector<unsigned char> bad = ct;
+        bad.front() ^= 1; // ciphertext
+        CONV_PUSH_EXCEPTION_TEST(magma(key, mgm(nonce, aad)) | int8, bad, "authentication failed");
+        pull_expect_error(magma(key, mgm(nonce, aad)) | int8, bad, "authentication failed");
+        bad = ct;
+        bad.back() ^= 0x80; // tag
+        CONV_PUSH_EXCEPTION_TEST(magma(key, mgm(nonce, aad)) | int8, bad, "authentication failed");
+        pull_expect_error(magma(key, mgm(nonce, aad)) | int8, bad, "authentication failed");
+        std::vector<unsigned char> other_nonce = nonce;
+        other_nonce.back() ^= 1;
+        CONV_PUSH_EXCEPTION_TEST(magma(key, mgm(other_nonce, aad)) | int8, ct, "authentication failed");
+        std::vector<unsigned char> other_aad = aad;
+        other_aad.push_back(0);
+        CONV_PUSH_EXCEPTION_TEST(magma(key, mgm(nonce, other_aad)) | int8, ct, "authentication failed");
+    }
+
+    auto key = from_hex("ffeeddccbbaa99887766554433221100f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff");
+    auto nonce = from_hex("12def06b3c130a59");
+
+    // wrong parameters
+    CONV_EXCEPTION_TEST(int8 | magma(key, mgm(from_hex("92def06b3c130a59"))) / int8, "a"sv, "MGM: the most significant bit of the nonce must be zero");
+    CONV_EXCEPTION_TEST(int8 | magma(key, mgm(from_hex("12def06b3c130a"))) / int8, "a"sv, "MGM: wrong nonce size");
+    CONV_EXCEPTION_TEST(int8 | magma(key, mgm(nonce, ""_bs, 3)) / int8, "a"sv, "MGM: wrong tag size");
+    CONV_EXCEPTION_TEST(int8 | magma(key, mgm(nonce, ""_bs, 9)) / int8, "a"sv, "MGM: wrong tag size");
+
+    // the message and the associated data must not both be empty
+    CONV_EXCEPTION_TEST(int8 | magma(key, mgm(nonce)) / int8, ""sv, "MGM: empty message and empty associated data");
+    CONV_EXCEPTION_TEST(magma(key, mgm(nonce)) | int8, from_hex("a7928069aa10fd10"), "MGM: empty message and empty associated data");
+    // ... but either may be empty
+    auto aad = from_hex("0101");
+    std::string tag_only = push_chunked(int8 | magma(key, mgm(nonce, aad)) / int8, {}, 1);
+    EXPECT_EQ(tag_only.size(), 16u);
+    EXPECT_EQ(push_chunked(magma(key, mgm(nonce, aad)) | int8, from_hex(tag_only), 3), "");
+
+    // the input must contain at least the tag
+    CONV_EXCEPTION_TEST(magma(key, mgm(nonce)) | int8, from_hex("a7928069aa10fd"), "insufficient input data");
+
+    // one encrypter - one message
+    {
+        auto pt = from_hex("ffeeddccbbaa99881122");
+        std::vector<unsigned char> out;
+        quark_push_iterator it{ int8 | magma(key, mgm(nonce)) / int8, std::back_inserter(out) };
+        it << std::span{ pt };
+        it.finish();
+        EXPECT_THROW_PREFIX(it << std::span{ pt }, "MGM: nonce reuse");
+        EXPECT_THROW_PREFIX(it.finish(), "MGM: nonce reuse");
+
+        std::span<const unsigned char> in{ pt };
+        quark_pull_iterator pit{ int8 | magma(key, mgm(nonce)) / int8, in };
+        EXPECT_EQ((*pit).size(), 8u);
+        pit.reset(in);
+        EXPECT_THROW_PREFIX(*pit, "MGM: nonce reuse");
+    }
+}
+
+// the mode objects build the same quarks as the old (cipher_mode_type, iv, padding) arguments
+void cipher_mode_objects_test()
+{
+    auto example0 = "The quick brown fox jumps over the lazy dog."sv;
+    auto key128 = "123456789abcdef0"_bs;
+    std::vector<uint8_t> iv(16, 0x31);
+
+    DATAFORGE_TEST(int8 | aes(128, key128, ecb(padding_type::pkcs)) / int8 | base16u, example0,
+        "375CC68B56C49292847046AC5BAA10BE0B6DBA6C6E934BC7758ECAD6FB365070835D737344930915348D143F036B0B7A"sv);
+    DATAFORGE_TEST(int8 | aes(128, key128, cbc(iv, padding_type::pkcs)) / int8 | base16u, example0,
+        "A5D4B09435E308DF4CDEE63AC7A8E66FFEB0A3573A2B031C8F9584ED55DE42006CC8682F65EF603F96502B44B2119886"sv);
+    DATAFORGE_TEST(base16u | int8 / aes(128, key128, cbc(iv, padding_type::pkcs)) | int8,
+        "A5D4B09435E308DF4CDEE63AC7A8E66FFEB0A3573A2B031C8F9584ED55DE42006CC8682F65EF603F96502B44B2119886"sv, example0);
+
+    // the same result for both forms, every mode, several ciphers
+    auto key64 = "12345678"_bs;
+    std::vector<uint8_t> iv8(8, 0x31);
+    auto same = [&](auto const& a, auto const& b, std::string const& descr) {
+        auto in = std::span{ reinterpret_cast<const unsigned char*>(example0.data()), example0.size() };
+        EXPECT_EQ(push_chunked(int8 | a / int8, in, 5), push_chunked(int8 | b / int8, in, 7)) << descr;
+    };
+    same(aes(128, key128, pcbc(iv, padding_type::pkcs)), aes(128, key128, cipher_mode_type::PCBC, iv, padding_type::pkcs), "aes pcbc");
+    same(aes(128, key128, cfb(iv)), aes(128, key128, cipher_mode_type::CFB, iv, padding_type::none), "aes cfb");
+    same(aes(128, key128, ofb(iv)), aes(128, key128, cipher_mode_type::OFB, iv, padding_type::none), "aes ofb");
+    same(aes(128, key128, ctr(iv)), aes(128, key128, cipher_mode_type::CTR, iv, padding_type::none), "aes ctr");
+    same(belt(key128, ctr(iv)), belt(key128, cipher_mode_type::CTR, iv, padding_type::none), "belt ctr");
+    same(blowfish(true, key64, cbc(iv8)), blowfish(true, key64, cipher_mode_type::CBC, iv8), "blowfish cbc");
+    same(rc2(key64, cbc(iv8)), rc2(key64, cipher_mode_type::CBC, iv8), "rc2 cbc");
+    same(des(1, key64, cbc(iv8)), des_qrk(1, key64, cipher_mode_type::CBC, iv8), "des cbc");
+    same(rc5<32>(12, key64, cbc(iv8)), rc5_qrk<32>(12, key64, cipher_mode_type::CBC, iv8, padding_type::zero), "rc5 cbc");
+    same(rc6<32>(20, key128, cbc(iv)), rc6_qrk<32>(20, key128, cipher_mode_type::CBC, iv, padding_type::zero), "rc6 cbc");
+    std::vector<unsigned char> mkey(32, 0x5a);
+    same(magma(mkey, cbc(iv8)), magma(mkey, cipher_mode_type::CBC, iv8), "magma cbc");
+}
+
 }
 
 #endif // DATAFORGE_TEST_FULL_SUITE

@@ -9,7 +9,7 @@
 
 #include "../detail/quarks.hpp"
 
-#include "defs.hpp"
+#include "modes.hpp"
 
 #include "../detail/ciphers/blowfish.hpp"
 
@@ -21,10 +21,16 @@ struct blowfish_qrk : cvt_qrk<ErrorHandlerT>
     using cvt_quark_t = cvt_qrk<ErrorHandlerT>;
 
     cbyte_span_t key;
-    cbyte_span_t iv;
-    padding_type pt;
-    cipher_mode_type cmt;
+    block_cipher_mode mode;
     bool compat_mode;
+
+    template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
+    blowfish_qrk(bool cm_val, KT key_val, block_cipher_mode mode_val, EHArgTs&& ... ehargs)
+        : cvt_quark_t{ std::forward<EHArgTs>(ehargs) ... }
+        , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
+        , mode{ mode_val }
+        , compat_mode{ cm_val }
+    {}
 
     template <SpanOfIntegrals<8> KT, SpanOfIntegrals<8> IVT = cbyte_span_t, typename ... EHArgTs>
     blowfish_qrk(
@@ -34,14 +40,16 @@ struct blowfish_qrk : cvt_qrk<ErrorHandlerT>
         IVT iv_val = {},
         padding_type pt_val = padding_type::zero,
         EHArgTs&& ... ehargs)
-            : cvt_quark_t{ std::forward<EHArgTs>(ehargs) ... }
-            , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
-            , iv{ reinterpret_cast<const unsigned char*>(iv_val.data()), iv_val.size() }
-            , pt{ pt_val }
-            , cmt{ cmt_val }
-            , compat_mode{ cm_val }
+            : blowfish_qrk{ cm_val, key_val, block_cipher_mode{ cmt_val, cipher_detail::as_byte_span(iv_val), pt_val }, std::forward<EHArgTs>(ehargs) ... }
     {}
 };
+
+// blowfish(cm, key, cbc(iv, padding_type::pkcs))
+template <SpanConvertible KT>
+auto blowfish(bool cm, KT&& key, block_cipher_mode mode)
+{
+    return blowfish_qrk<>{ cm, std::span{ key }, mode };
+}
 
 template <SpanConvertible KT, SpanConvertible IVT = cbyte_span_t>
 auto blowfish(

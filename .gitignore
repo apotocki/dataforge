@@ -7,3 +7,12 @@
 # this machine's working trees for dev builds (otok.dev.toml), never committed
 /otok.dev.toml
 /build
+
+/docs/*
+*.cmd
+*.yml
+*.c*
+*.md
+
+!FUNDING.yml
+!README.md

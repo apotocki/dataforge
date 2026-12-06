@@ -132,9 +132,6 @@
     <ClInclude Include="..\include\dataforge\ciphers\blowfish.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\dataforge\ciphers\defs.hpp">
-      <Filter>dataforge\ciphers</Filter>
-    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\des.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -429,6 +426,15 @@
     <ClInclude Include="..\include\dataforge\detail\utility\basic_block_cipher.ipp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\aead_block_cipher.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\gcm_policy.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\mgm_policy.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
@@ -593,6 +599,9 @@
     </ClInclude>
     <ClInclude Include="..\include\dataforge\unicode\utf.hpp">
       <Filter>dataforge\unicode</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\modes.hpp">
+      <Filter>dataforge\ciphers</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

@@ -36,10 +36,10 @@
     <ClInclude Include="..\include\dataforge\ciphers\aes.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\belt.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\blowfish.hpp" />
-    <ClInclude Include="..\include\dataforge\ciphers\defs.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\des.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\kuznyechik.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\magma.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\modes.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\rc2.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\rc4.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\rc5.hpp" />
@@ -170,6 +170,9 @@
     <ClInclude Include="..\include\dataforge\detail\unicode\utf8_to_utf32.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\basic_block_cipher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\basic_block_cipher.ipp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\aead_block_cipher.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\gcm_policy.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\mgm_policy.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\concepts.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\data_ops.hpp" />

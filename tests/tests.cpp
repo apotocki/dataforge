@@ -63,6 +63,9 @@ TEST(DataforgeTest, aes) { aes_test(); }
 TEST(DataforgeTest, blowfish) { blowfish_test(); }
 TEST(DataforgeTest, belt) { belt_test(); }
 TEST(DataforgeTest, magma) { magma_test(); }
+TEST(DataforgeTest, gcm) { gcm_test(); }
+TEST(DataforgeTest, mgm) { mgm_test(); }
+TEST(DataforgeTest, cipher_mode_objects) { cipher_mode_objects_test(); }
 //TEST(DataforgeTest, kuznyechik) { kuznyechik_test(); }
 
 TEST(DataforgeTest, group) { group_test(); }

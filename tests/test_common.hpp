@@ -267,6 +267,9 @@ void des_test();
 void aes_test();
 void belt_test();
 void magma_test();
+void gcm_test();
+void mgm_test();
+void cipher_mode_objects_test();
 //void kuznyechik_test();
 
 void group_test();

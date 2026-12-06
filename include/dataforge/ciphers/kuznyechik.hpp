@@ -9,34 +9,42 @@
 
 #include "../detail/quarks.hpp"
 
-#include "defs.hpp"
+#include "modes.hpp"
 
 namespace dataforge {
 
-template <typename ErrorHandlerT = throw_error_handler>
+template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block_cipher_mode>
 struct kuznyechik_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
 
     cbyte_span_t key;
-    cbyte_span_t iv;
-    padding_type pt;
-    cipher_mode_type cmt;
+    ModeT mode;
+
+    template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
+    kuznyechik_qrk(KT key_val, ModeT mode_val, EHArgTs&& ... ehargs)
+        : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
+        , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
+        , mode{ mode_val }
+    {}
 
     template <SpanOfIntegrals<8> KT, SpanOfIntegrals<8> IVT = cbyte_span_t, typename ... EHArgTs>
+    requires std::is_same_v<ModeT, block_cipher_mode>
     kuznyechik_qrk(
         KT key_val,
         cipher_mode_type cmt_val = cipher_mode_type::ECB,
         IVT iv_val = {},
         padding_type pt_val = padding_type::zero,
         EHArgTs&& ... ehargs)
-            : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
-            , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
-            , iv{ reinterpret_cast<const unsigned char*>(iv_val.data()), iv_val.size() }
-            , pt{ pt_val }
-            , cmt{ cmt_val }
+            : kuznyechik_qrk{ key_val, block_cipher_mode{ cmt_val, cipher_detail::as_byte_span(iv_val), pt_val }, std::forward<EHArgTs>(ehargs) ... }
     {}
 };
+
+template <SpanConvertible KT, CipherMode ModeT>
+auto kuznyechik(KT&& key, ModeT mode)
+{
+    return kuznyechik_qrk<throw_error_handler, ModeT>{ std::span{ key }, mode };
+}
 
 template <SpanConvertible KT, SpanConvertible IVT = cbyte_span_t>
 auto kuznyechik(
@@ -52,6 +60,8 @@ auto kuznyechik(
 
 #include "../detail/ciphers/kuznyechik.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/gcm_policy.hpp"
+#include "../detail/utility/mgm_policy.hpp"
 
 namespace dataforge {
 
@@ -65,6 +75,30 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<kuznyechik_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, kuznyechik_qrk<ErrorHandlerT, gcm_mode>>
+{
+    using type = aead_encrypter<shared_algorithm<gcm_block_cipher<kuznyechik_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT, gcm_mode>, DestQrkT>
+{
+    using type = aead_decrypter<shared_algorithm<gcm_block_cipher<kuznyechik_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, kuznyechik_qrk<ErrorHandlerT, mgm_mode>>
+{
+    using type = aead_encrypter<shared_algorithm<mgm_block_cipher<kuznyechik_cipher_type_factory, 16>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT, mgm_mode>, DestQrkT>
+{
+    using type = aead_decrypter<shared_algorithm<mgm_block_cipher<kuznyechik_cipher_type_factory, 16>>, ErrorHandlerT>;
 };
 
 }

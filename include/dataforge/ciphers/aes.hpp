@@ -9,31 +9,41 @@
 
 #include "../detail/quarks.hpp"
 
-#include "defs.hpp"
+#include "modes.hpp"
 
 namespace dataforge {
 
-template <typename ErrorHandlerT = throw_error_handler>
+template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block_cipher_mode>
 struct aes_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
+    static_assert(!std::is_same_v<ModeT, mgm_mode>, "MGM is defined for Magma and Kuznyechik only");
 
     cbyte_span_t key;
-    cbyte_span_t iv;
     int blocksize_in_bits;
-    padding_type pt;
-    cipher_mode_type cmt;
+    ModeT mode;
 
-    template <SpanOfIntegrals<8> KT, SpanOfIntegrals<8> IVT, typename ... EHArgTs>
-    aes_qrk(int bit_sz_val, KT key_val, cipher_mode_type cmt_val, IVT iv_val, padding_type pt_val, EHArgTs&& ... ehargs)
+    template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
+    aes_qrk(int bit_sz_val, KT key_val, ModeT mode_val, EHArgTs&& ... ehargs)
         : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
         , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
-        , iv{ reinterpret_cast<const unsigned char*>(iv_val.data()), iv_val.size() }
         , blocksize_in_bits{ bit_sz_val }
-        , pt { pt_val }
-        , cmt { cmt_val }
+        , mode{ mode_val }
+    {}
+
+    template <SpanOfIntegrals<8> KT, SpanOfIntegrals<8> IVT, typename ... EHArgTs>
+    requires std::is_same_v<ModeT, block_cipher_mode>
+    aes_qrk(int bit_sz_val, KT key_val, cipher_mode_type cmt_val, IVT iv_val, padding_type pt_val, EHArgTs&& ... ehargs)
+        : aes_qrk{ bit_sz_val, key_val, block_cipher_mode{ cmt_val, cipher_detail::as_byte_span(iv_val), pt_val }, std::forward<EHArgTs>(ehargs) ... }
     {}
 };
+
+// aes(128, key, cbc(iv, padding_type::pkcs)), aes(128, key, gcm(iv, aad))
+template <SpanConvertible KeyT, CipherMode ModeT>
+auto aes(int bit_sz, KeyT&& key, ModeT mode)
+{
+    return aes_qrk<throw_error_handler, ModeT>{ bit_sz, std::span{ key }, mode };
+}
 
 template <SpanConvertible KeyT, SpanConvertible IVT = cbyte_span_t>
 auto aes(
@@ -43,13 +53,14 @@ auto aes(
     IVT&& iv = {},
     padding_type pt = padding_type::zero)
 {
-    return aes_qrk<>{ bit_sz, std::span{ std::forward<KeyT>(key) }, cmt, std::span{ std::forward<IVT>(iv) }, pt };
+    return aes_qrk<>{ bit_sz, std::span{ key }, cmt, std::span{ iv }, pt };
 }
 
 }
 
 #include "../detail/ciphers/aes.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/gcm_policy.hpp"
 
 namespace dataforge {
 
@@ -63,6 +74,19 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<aes_qrk<ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<aes_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+// GCM: only aes(128, ...), the block size is checked when the cipher is created
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, aes_qrk<ErrorHandlerT, gcm_mode>>
+{
+    using type = aead_encrypter<shared_algorithm<gcm_block_cipher<aes_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<aes_qrk<ErrorHandlerT, gcm_mode>, DestQrkT>
+{
+    using type = aead_decrypter<shared_algorithm<gcm_block_cipher<aes_cipher_type_factory>>, ErrorHandlerT>;
 };
 
 }
