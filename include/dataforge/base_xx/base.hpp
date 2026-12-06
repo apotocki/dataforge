@@ -19,6 +19,7 @@ template <typename ErrorHandlerT = void>
 struct base_qrk : int_qrk<8, ErrorHandlerT>
 {
     using cvt_quark_t = int_qrk<8, ErrorHandlerT>;
+    using bytes_encoding_tag = void; // a text encoding of bytes: `be | base` encodes the be bytes
 
     std::span<const char> alphabet;
     std::span<const unsigned char> matrix;

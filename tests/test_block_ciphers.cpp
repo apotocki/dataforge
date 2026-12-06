@@ -10,6 +10,7 @@
 #include "test_cipher_utils.hpp"
 
 #include "dataforge/ciphers/sm4.hpp"
+#include "dataforge/ciphers/camellia.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -128,6 +129,84 @@ void sm4_test()
     }
 
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | sm4(from_hex("0102"), ecb()) / int8, from_hex("00"), 1), "sm4: wrong key size");
+}
+
+// Camellia: RFC 3713 Appendix A (128, 192, 256-bit keys) and RFC 5528 Camellia-CTR (the counter
+// block is nonce || IV || 32-bit counter from 1)
+void camellia_test()
+{
+    struct ecb_vector { std::string_view key, pt, ct; };
+    const ecb_vector ecb_vectors[] = {
+        { "0123456789abcdeffedcba9876543210", "0123456789abcdeffedcba9876543210", "67673138549669730857065648eabe43" },
+        { "0123456789abcdeffedcba98765432100011223344556677", "0123456789abcdeffedcba9876543210", "b4993401b3e996f84ee5cee7d79b09b9" },
+        { "0123456789abcdeffedcba987654321000112233445566778899aabbccddeeff", "0123456789abcdeffedcba9876543210", "9acc237dff16d76c20ef7c919e3a7509" },
+    };
+    for (auto const& v : ecb_vectors) {
+        SCOPED_TRACE(v.key);
+        auto key = from_hex(v.key);
+        DATAFORGE_TEST(base16l | int8 | camellia(key, ecb(padding_type::none)) / int8 | base16l, v.pt, v.ct);
+        DATAFORGE_TEST(base16l | int8 / camellia(key, ecb(padding_type::none)) | int8 | base16l, v.ct, v.pt);
+    }
+
+    struct ctr_vector { std::string_view key, counter_block, pt, ct; };
+    const ctr_vector ctr_vectors[] = {
+        { "ae6852f8121067cc4bf7a5765577f39e", "00000030000000000000000000000001",
+          "53696e676c6520626c6f636b206d7367",
+          "d09dc29a8214619a20877c76db1f0b3f" },
+        { "7e24067817fae0d743d6ce1f32539163", "006cb6dbc0543b59da48d90b00000001",
+          "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "dbf3c78dc08396d4da7c907765bbcb442b8e8e0f31f0dca72c7417e35360e048" },
+        { "7691be035e5020a8ac6e618529f9a0dc", "00e0017b27777f3f4a1786f000000001",
+          "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223",
+          "b19d1fcdcb75eb882f849ce24d85cf739ce64b2b5c9d73f14f2d5d9dce9889cddf508696" },
+        { "16af5b145fc9f579c175f93e3bfb0eed863d06ccfdb78515", "0000004836733c147d6d93cb00000001",
+          "53696e676c6520626c6f636b206d7367",
+          "2379399e8a8d2b2b16702fc78b9e9696" },
+        { "7c5cb2401b3dc33c19e7340819e0f69c678c3db8e6f6a91a", "0096b03b020c6eadc2cb500d00000001",
+          "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "7def34f7a5d0e415674b7ffcae67c75dd018b86ff23051e056392a99f35a4ced" },
+        { "02bf391ee8ecb159b959617b0965279bf59b60a786d3e0fe", "0007bdfd5cbd60278dcc091200000001",
+          "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223",
+          "5710e556e1487a20b5ac0e73f19e4e7876f37fdc91b1ef4d4dade8e666a64d0ed557ab57" },
+        { "776beff2851db06f4c8a0542c8696f6c6a81af1eec96b4d37fc1d689e6c1c104", "00000060db5672c97aa8f0b200000001",
+          "53696e676c6520626c6f636b206d7367",
+          "3401f9c8247effcebd6994714c1bbb11" },
+        { "f6d66d6bd52d59bb0796365879eff886c66dd51a5b6a99744b50590c87a23884", "00faac24c1585ef15a43d87500000001",
+          "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "d6c30392246f7808a83c2b22a8839e45e51cd48a1cdf406ebc9cc2d3ab834108" },
+        { "ff7a617ce69148e4f1726e2f43581de2aa62d9f805532edff1eed687fb54153d", "001cc5b751a51d70a1c1114800000001",
+          "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223",
+          "a4da23fce6a5ffaa6d64ae9a0652a42cd161a34b65f9679f75c01f101f71276f15ef0d8d" },
+    };
+    for (auto const& v : ctr_vectors) {
+        SCOPED_TRACE(v.key);
+        auto key = from_hex(v.key);
+        auto iv = from_hex(v.counter_block);
+        DATAFORGE_TEST(base16l | int8 | camellia(key, ctr(iv)) / int8 | base16l, v.pt, v.ct);
+        DATAFORGE_TEST(base16l | int8 / camellia(key, ctr(iv)) | int8 | base16l, v.ct, v.pt);
+    }
+
+    // round trips through the other modes and GCM
+    for (auto const& v : ecb_vectors) {
+        auto key = from_hex(v.key);
+        auto iv = from_hex("000102030405060708090a0b0c0d0e0f");
+        std::vector<unsigned char> pt(53);
+        for (size_t i = 0; i < pt.size(); ++i) pt[i] = static_cast<unsigned char>(i * 31 + 7);
+        for (auto mode : { cbc(iv, padding_type::pkcs), cbc(iv, padding_type::none), ecb(padding_type::none), pcbc(iv, padding_type::pkcs), cfb(iv), ofb(iv) }) {
+            auto ct = from_hex(push_chunked(int8 | camellia(key, mode) / int8, pt, 5));
+            EXPECT_EQ(push_chunked(camellia(key, mode) | int8, ct, 7), to_hex(pt)) << static_cast<int>(mode.cmt);
+        }
+        auto gct = from_hex(push_chunked(int8 | camellia(key, gcm(iv, pt)) / int8, pt, 9));
+        EXPECT_EQ(gct.size(), pt.size() + 16);
+        EXPECT_EQ(push_chunked(camellia(key, gcm(iv, pt)) | int8, gct, 4), to_hex(pt));
+        // GCM encrypts with CTR from IV || 00000002 (a 12-byte IV)
+        auto iv12 = from_hex("000102030405060708090a0b");
+        auto ctr_block = from_hex("000102030405060708090a0b00000002");
+        EXPECT_EQ(push_chunked(int8 | camellia(key, gcm(iv12)) / int8, pt, 53).substr(0, pt.size() * 2),
+            push_chunked(int8 | camellia(key, ctr(ctr_block)) / int8, pt, 53));
+    }
+
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | camellia(from_hex("0102"), ecb()) / int8, from_hex("00"), 1), "camellia: wrong key size");
 }
 
 }

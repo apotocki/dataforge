@@ -32,6 +32,7 @@ TEST(DataforgeTest, base58) { base58_test(); }
 TEST(DataforgeTest, base64) { base64_test(); }
 TEST(DataforgeTest, ascii85) { ascii85_test(); }
 TEST(DataforgeTest, z85) { z85_test(); }
+TEST(DataforgeTest, endian_encoding) { endian_encoding_test(); }
 
 TEST(DataforgeTest, utf) { utf_test(); }
 TEST(DataforgeTest, graheme_break) { grapheme_break_test(); }
@@ -75,6 +76,7 @@ TEST(DataforgeTest, poly1305) { poly1305_test(); }
 TEST(DataforgeTest, chacha20_poly1305) { chacha20_poly1305_test(); }
 TEST(DataforgeTest, salsa20) { salsa20_test(); }
 TEST(DataforgeTest, sm4) { sm4_test(); }
+TEST(DataforgeTest, camellia) { camellia_test(); }
 
 TEST(DataforgeTest, group) { group_test(); }
 TEST(DataforgeTest, deflate) { deflate_test(); }

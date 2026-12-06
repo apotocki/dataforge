@@ -102,6 +102,14 @@ public:
     }
 };
 
+// `be | base64`: the bytes go to the encoder
+template <typename FromEHT, SomeIntegralBasedQuark ToQuarkT>
+requires BytesEncodingQuark<ToQuarkT>
+struct cvt_resolver<be_qrk<FromEHT>, ToQuarkT>
+{
+    using type = bytes_source_adapter<typename cvt_resolver<int_qrk<8, FromEHT>, ToQuarkT>::type>;
+};
+
 template <typename FromEHT, SomeIntegralBasedQuark ToQuarkT>
 struct cvt_resolver<be_qrk<FromEHT>, ToQuarkT>
 {

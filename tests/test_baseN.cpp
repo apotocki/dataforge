@@ -248,6 +248,53 @@ void z85_test()
     DATAFORGE_PUSH_TEST_SET(z85 | int8, z85_decode_test_set{});
 }
 
+// `be` / `le` followed by a text encoding of bytes: the encoding of the big / little-endian bytes
+void endian_encoding_test()
+{
+    const std::vector<uint16_t> v16 = { 1, 2, 3, 1000 };
+    DATAFORGE_TEST(int16 | be | base64, v16, std::string("AAEAAgADA+g="));
+    DATAFORGE_TEST(int16 | le | base64, v16, std::string("AQACAAMA6AM="));
+    DATAFORGE_TEST(base64 | be | int16, std::string("AAEAAgADA+g="), v16);
+    DATAFORGE_TEST(base64 | le | int16, std::string("AQACAAMA6AM="), v16);
+
+    const std::vector<uint32_t> v32 = { 0x01020304, 0xa0b0c0d0 };
+    DATAFORGE_TEST(int32 | be | base16u, v32, std::string("01020304A0B0C0D0"));
+    DATAFORGE_TEST(int32 | le | base16l, v32, std::string("04030201d0c0b0a0"));
+    DATAFORGE_TEST(base16l | le | int32, std::string("04030201d0c0b0a0"), v32);
+
+    // the same as the encoding of the bytes
+    const unsigned char be32[] = { 0x01, 0x02, 0x03, 0x04, 0xa0, 0xb0, 0xc0, 0xd0 };
+    const unsigned char le32[] = { 0x04, 0x03, 0x02, 0x01, 0xd0, 0xc0, 0xb0, 0xa0 };
+    auto encode = [](auto chain, auto const& input) {
+        std::string r;
+        quark_push_iterator it{ std::move(chain), std::back_inserter(r) };
+        it << std::span{ input };
+        it.finish();
+        return r;
+    };
+    EXPECT_EQ(encode(int32 | be | base32, v32), encode(int8 | base32, be32));
+    EXPECT_EQ(encode(int32 | le | base32hex, v32), encode(int8 | base32hex, le32));
+    EXPECT_EQ(encode(int32 | be | base58(base58_type::BITCOIN), v32), encode(int8 | base58(base58_type::BITCOIN), be32));
+    EXPECT_EQ(encode(int32 | be | ascii85, v32), encode(int8 | ascii85, be32));
+    EXPECT_EQ(encode(int32 | le | z85, v32), encode(int8 | z85, le32));
+
+    // and back
+    auto decode = [](auto chain, std::string const& text) {
+        std::vector<uint32_t> r;
+        quark_push_iterator it{ std::move(chain), std::back_inserter(r) };
+        it << text;
+        it.finish();
+        return r;
+    };
+    EXPECT_EQ(decode(base32 | be | int32, encode(int8 | base32, be32)), v32);
+    EXPECT_EQ(decode(base58(base58_type::BITCOIN) | be | int32, encode(int8 | base58(base58_type::BITCOIN), be32)), v32);
+    EXPECT_EQ(decode(ascii85 | be | int32, encode(int8 | ascii85, be32)), v32);
+    EXPECT_EQ(decode(z85 | le | int32, encode(int8 | z85, le32)), v32);
+
+    // `be | int8` stays the plain big-endian bytes
+    DATAFORGE_TEST(int16 | be | int8, v16, (std::vector<unsigned char>{ 0, 1, 0, 2, 0, 3, 3, 0xe8 }));
+}
+
 }
 
 #endif // DATAFORGE_TEST_FULL_SUITE

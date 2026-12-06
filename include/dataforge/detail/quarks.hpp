@@ -180,6 +180,32 @@ concept IntegralBasedQuark = is_int_qrk_v<typename T::int_qrk_t, BitSzV>;
 template <typename T>
 concept SomeIntegralBasedQuark = sizeof(typename T::int_qrk_t) > 0;
 
+// A text encoding of bytes (base16, base32, base58, base64, ascii85, z85, ...). Such quarks are
+// 8-bit integral quarks (their output is characters), but after `be` or `le` they take the bytes:
+// `int16 | be | base64` is the Base64 of the big-endian bytes.
+template <typename T>
+concept BytesEncodingQuark = SomeIntegralBasedQuark<T> && requires { typename T::bytes_encoding_tag; };
+
+// The converter of `int8 | ToQuarkT`, created with another source quark (`be`, `le`).
+template <typename CvtT>
+struct bytes_source_adapter : CvtT
+{
+    template <typename SrcQrkT, typename DestQrkT>
+    bytes_source_adapter(SrcQrkT const&, DestQrkT const& dest)
+        : CvtT{ int_qrk<8, void>{}, dest }
+    {}
+};
+
+// The converter of `FromQuarkT | int8`, created with another destination quark (`be`, `le`).
+template <typename CvtT>
+struct bytes_dest_adapter : CvtT
+{
+    template <typename SrcQrkT, typename DestQrkT>
+    bytes_dest_adapter(SrcQrkT const& src, DestQrkT const&)
+        : CvtT{ src, int_qrk<8, void>{} }
+    {}
+};
+
 template <typename ErrorHandlerT>
 class generic_pusher : protected ErrorHandlerT
 {

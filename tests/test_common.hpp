@@ -234,6 +234,7 @@ void base58_test();
 void base64_test();
 void ascii85_test();
 void z85_test();
+void endian_encoding_test();
 
 void utf_test();
 void grapheme_break_test();
@@ -279,6 +280,7 @@ void poly1305_test();
 void chacha20_poly1305_test();
 void salsa20_test();
 void sm4_test();
+void camellia_test();
 
 void group_test();
 void deflate_test();
