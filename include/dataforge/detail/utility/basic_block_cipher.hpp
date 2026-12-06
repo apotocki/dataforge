@@ -15,6 +15,7 @@
 #include "dataforge/ciphers/modes.hpp"
 
 #include "concepts.hpp"
+#include "data_ops.hpp"
 
 namespace dataforge {
 

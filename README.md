@@ -38,9 +38,11 @@ std::cout << "Decoded: " << decoded_result << std::endl;  // Output: Hello, Worl
 
 **More complex pipelines** can chain multiple transformations:
 ```cpp
-// Example: text → UTF-8 → compression → encryption → Base64
-auto pipeline = utf8 | deflated() | aes(128, key) | base64;
+// bytes → deflate → AES-CBC → Base64, and back
+auto seal = int8 | deflated() / int8 | aes(128, key, cbc(iv, padding_type::pkcs)) / int8 | base64;
+auto open = base64 | int8 / aes(128, key, cbc(iv, padding_type::pkcs)) | int8 | inflated();
 ```
+(`q / int8` keeps the output of `q` as bytes; see [Advanced Pipelines](docs/advanced/pipelines.md).)
 
 > 📁 **See the [examples/](examples/) folder for complete working examples** including MD5 hashing, AES encryption, and more advanced use cases.
 > 
@@ -89,9 +91,16 @@ DataForge combines multiple types of data transformations in one consistent fram
 - Belt, GOST, Streebog, Whirlpool, Blake
 
 ### 5. Encryption / Decryption
-- RC2, RC4, RC5, RC6
-- DES, AES, Blowfish
-- Belt, Magma
+- Block ciphers: AES (Rijndael), Belt (STB 34.101.31), Kuznyechik and Magma (GOST R 34.12-2015),
+  SM4, RC5, RC6, Blowfish, DES / Triple DES, RC2
+- Modes: ECB, CBC, PCBC, CFB, OFB, CTR; authenticated GCM and MGM; the Belt modes (DWP, CHE,
+  WBL, KWP, SDE, BDE, FMT)
+- Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, RC4
+- Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, AES-GCM and the other modes above
+- MACs and key derivation: Poly1305, belt-mac, belt-krp, HChaCha20, HSalsa20
+
+See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules
+(key and IV lifetime, tags, one message per encrypter).
 
 ### 6. Compression / Decompression
 - Deflate

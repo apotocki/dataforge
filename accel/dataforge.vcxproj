@@ -47,6 +47,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\rc5.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\rc6.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\salsa20.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\sm4.hpp" />
     <ClInclude Include="..\include\dataforge\compression\bzip2.hpp" />
     <ClInclude Include="..\include\dataforge\compression\deflate.hpp" />
     <ClInclude Include="..\include\dataforge\compression\lz4.hpp" />
@@ -105,6 +106,7 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\rc6.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\rc6.ipp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\salsa20.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ciphers\sm4.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\bzip2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\bzip2_compressor.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\bzip2_extractor.hpp" />

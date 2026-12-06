@@ -278,6 +278,7 @@ void chacha20_test();
 void poly1305_test();
 void chacha20_poly1305_test();
 void salsa20_test();
+void sm4_test();
 
 void group_test();
 void deflate_test();

@@ -1,0 +1,76 @@
+/*=============================================================================
+    Copyright (c) 2026 Alexander Pototskiy
+
+    Use, modification and distribution is subject to the Boost Software
+    License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
+    http://www.boost.org/LICENSE_1_0.txt)
+==============================================================================*/
+#pragma once
+
+// SM4 block cipher (GB/T 32907-2016): 128-bit block, 16-byte key.
+//
+//   int8 | sm4(key, cbc(iv, padding_type::pkcs)) / int8
+//   int8 | sm4(key, gcm(iv, aad)) / int8                   SM4-GCM (RFC 8998)
+
+#include "../detail/quarks.hpp"
+
+#include "modes.hpp"
+
+namespace dataforge {
+
+template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block_cipher_mode>
+struct sm4_qrk : cvt_qrk<ErrorHandlerT>
+{
+    using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode>, "sm4: unsupported mode (supported: block modes, GCM)");
+
+    cbyte_span_t key;
+    ModeT mode;
+
+    template <typename ... EHArgTs>
+    sm4_qrk(cbyte_span_t key_val, ModeT mode_val, EHArgTs&& ... ehargs)
+        : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
+        , key{ key_val }
+        , mode{ mode_val }
+    {}
+};
+
+template <SpanConvertible KT, CipherMode ModeT = block_cipher_mode>
+auto sm4(KT&& key, ModeT mode = ecb())
+{
+    return sm4_qrk<throw_error_handler, ModeT>{ cipher_detail::as_byte_span(std::forward<KT>(key)), mode };
+}
+
+}
+
+#include "../detail/ciphers/sm4.hpp"
+#include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/gcm_policy.hpp"
+
+namespace dataforge {
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, sm4_qrk<ErrorHandlerT>>
+{
+    using type = generic_block_encrypter<shared_algorithm<basic_block_cipher<sm4_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<sm4_qrk<ErrorHandlerT>, DestQrkT>
+{
+    using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<sm4_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, sm4_qrk<ErrorHandlerT, gcm_mode>>
+{
+    using type = aead_encrypter<shared_algorithm<gcm_block_cipher<sm4_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<sm4_qrk<ErrorHandlerT, gcm_mode>, DestQrkT>
+{
+    using type = aead_decrypter<shared_algorithm<gcm_block_cipher<sm4_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+}

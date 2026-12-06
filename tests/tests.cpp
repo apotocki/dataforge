@@ -74,6 +74,7 @@ TEST(DataforgeTest, chacha20) { chacha20_test(); }
 TEST(DataforgeTest, poly1305) { poly1305_test(); }
 TEST(DataforgeTest, chacha20_poly1305) { chacha20_poly1305_test(); }
 TEST(DataforgeTest, salsa20) { salsa20_test(); }
+TEST(DataforgeTest, sm4) { sm4_test(); }
 
 TEST(DataforgeTest, group) { group_test(); }
 TEST(DataforgeTest, deflate) { deflate_test(); }

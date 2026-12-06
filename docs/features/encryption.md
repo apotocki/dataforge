@@ -80,6 +80,7 @@ The classic block modes (CBC, CTR, ...) do not have this lock.
 | `aes(block_bits, key, mode)` | `aes.hpp` | 16 bytes (Rijndael: 16, 24 or 32) | 16, 24, 32 bytes | classic, GCM | FIPS 197 |
 | `belt(key, mode)` | `belt.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, belt modes | STB 34.101.31 |
 | `kuznyechik(key, mode)` | `kuznyechik.hpp` | 16 bytes | 32 bytes | classic, GCM, MGM | GOST R 34.12-2015, RFC 7801 |
+| `sm4(key, mode)` | `sm4.hpp` | 16 bytes | 16 bytes | classic, GCM | GB/T 32907-2016, RFC 8998 (SM4-GCM) |
 | `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM | GOST R 34.12-2015, RFC 8891 |
 | `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, GCM for `rc6<32>` | RC6 |
 | `rc5<W>(rounds, key, mode)` | `rc5.hpp` | 2W bits | any | classic, GCM for `rc5<64>` | RC5 |
@@ -148,7 +149,7 @@ gcm(iv, aad = {}, tag_size = 16)
 ```
 
 Galois/Counter Mode, NIST SP 800-38D, for the 128-bit block ciphers: `aes(128, ...)`, `belt`,
-`kuznyechik`, `rc5<64>`, `rc6<32>`. The IV can have any non-zero length (12 bytes is the usual
+`kuznyechik`, `sm4`, `rc5<64>`, `rc6<32>`. The IV can have any non-zero length (12 bytes is the usual
 choice); the tag is 16, 15, 14, 13, 12, 8 or 4 bytes. One message is at most 2^32 - 2 blocks.
 
 ### MGM
@@ -276,8 +277,9 @@ A second message through the same `poly1305` converter is refused
 
 ## Test vectors
 
-The tests in `tests/test_ciphers.cpp` and `tests/test_stream_ciphers.cpp` check the
+The tests in `tests/test_ciphers.cpp`, `tests/test_block_ciphers.cpp` and
+`tests/test_stream_ciphers.cpp` check the
 implementations against the published vectors: FIPS 197 and the GCM paper (McGrew & Viega),
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
-Bee2), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
+Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
 vectors and RFC 6229. They are also the most complete usage examples.
