@@ -1,0 +1,283 @@
+# Encryption
+
+DataForge has block ciphers with their modes of operation, stream ciphers, authenticated
+encryption (AEAD) and a few related primitives (MACs, key derivation). They are quarks: they go
+into a pipeline like any other conversion and work with both the push and the pull iterators.
+
+```cpp
+#include "dataforge/ciphers/aes.hpp"
+#include "dataforge/base_xx/base16.hpp"
+
+using namespace dataforge;
+
+std::string hex;
+(quark_push_iterator{ int8 | aes(128, key, gcm(iv, aad)) / int8 | base16l, std::back_inserter(hex) }
+    << plaintext).finish();                       // ciphertext || 16-byte tag, as hex
+
+std::vector<unsigned char> back;
+(quark_push_iterator{ base16l | int8 / aes(128, key, gcm(iv, aad)) | int8, std::back_inserter(back) }
+    << hex).finish();                             // throws "authentication failed" on a wrong tag
+```
+
+Each cipher has its own header in `dataforge/ciphers/`; `modes.hpp` (the mode objects) comes
+with every block cipher header.
+
+---
+
+## Conventions
+
+### Direction
+
+The `/` operator puts the cipher quark in the direction of the conversion:
+
+| Pipeline | Operation |
+|---|---|
+| `int8 \| cipher / int8` | encryption: bytes in, cipher, bytes out |
+| `int8 / cipher \| int8` | decryption |
+| `cipher \| int8` | decryption, at the start of a chain |
+
+For stream ciphers both directions xor the keystream with the input, so the result is the same;
+the direction still matters for the one-message rule below.
+
+### Keys, IVs, nonces and AAD are referenced, not copied
+
+The quark keeps spans of the key, IV, nonce and associated data. The buffers must outlive the
+quark and the iterators built from it; most converters copy what they need (expanded keys,
+cipher states) when they are created, but do not rely on it. Do not pass temporaries:
+
+```cpp
+auto q = aes(128, std::vector<unsigned char>(16), cbc(iv));   // wrong: the key is a temporary
+```
+
+### Errors
+
+With the default error handler (`throw_error_handler`):
+
+- wrong parameters (a key, IV or nonce of a wrong size, an unsupported tag size, ...) throw
+  `std::invalid_argument` when the converter is created, that is when the iterator is constructed;
+- errors in the data ("authentication failed", "wrong padding", "insufficient input data", ...)
+  throw `std::runtime_error` from `push`, `finish` or the pull iterator.
+
+The messages start with the name of the algorithm or mode, e.g. `"GCM: wrong tag size"`,
+`"chacha20: wrong nonce size, 12 or 8 bytes expected"`; see [Error messages](#error-messages).
+
+### One encrypter, one message
+
+An encrypter that uses an IV or a nonce (the AEAD modes and the stream ciphers) encrypts one
+message. After `finish()` (or `reset()` once output has been produced) it reports an error such
+as `"GCM: IV reuse, ..."` or `"chacha20: nonce reuse, ..."` instead of encrypting again with the
+same keystream. Create a new quark with a fresh IV for the next message. Decrypters can be
+reused: after `finish()` they start over.
+
+The classic block modes (CBC, CTR, ...) do not have this lock.
+
+---
+
+## Block ciphers
+
+| Quark | Header | Block | Key | Modes | Standard |
+|---|---|---|---|---|---|
+| `aes(block_bits, key, mode)` | `aes.hpp` | 16 bytes (Rijndael: 16, 24 or 32) | 16, 24, 32 bytes | classic, GCM | FIPS 197 |
+| `belt(key, mode)` | `belt.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, belt modes | STB 34.101.31 |
+| `kuznyechik(key, mode)` | `kuznyechik.hpp` | 16 bytes | 32 bytes | classic, GCM, MGM | GOST R 34.12-2015, RFC 7801 |
+| `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM | GOST R 34.12-2015, RFC 8891 |
+| `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, GCM for `rc6<32>` | RC6 |
+| `rc5<W>(rounds, key, mode)` | `rc5.hpp` | 2W bits | any | classic, GCM for `rc5<64>` | RC5 |
+| `blowfish(cm, key, mode)` | `blowfish.hpp` | 8 bytes | up to 56 bytes | classic | Blowfish |
+| `des(levels, key, mode, ed)` | `des.hpp` | 8 bytes | 8 bytes per level | classic | FIPS 46-3 |
+| `rc2(key, mode)` | `rc2.hpp` | 8 bytes | up to 128 bytes | classic | RFC 2268 |
+
+Notes:
+
+- **aes**: the first argument is the *block* size in bits; `aes(128, ...)` is AES, 192 and 256
+  give the larger Rijndael blocks (classic modes only). The key size comes from the key.
+- **magma**: big-endian by default (GOST R 34.12-2015, GOST R 34.13-2015 examples). For the
+  byte order of GOST 28147-89 use `magma_qrk<std::endian::little>`. The S-box is a parameter:
+  `magma_default_sbox` (id-tc26-gost-28147-param-Z), `magma_sbox_test`, `magma_sbox_CryptoPro_A`
+  ... `_D`, `magma_sbox_informational`, `magma_sbox_cental_bank_rf`.
+- **rc5 / rc6**: `W` is the word size, 16, 32 or 64 bits; RC5-32/12 is `rc5<32>(12, key, mode)`,
+  RC6 is `rc6<32>(20, key, mode)`.
+- **blowfish**: `cm = false` is the standard (big-endian) Blowfish; `cm = true` reads the
+  32-bit halves little-endian (compatibility mode).
+- **des**: `levels` 1 is DES, 2 and 3 are Triple DES with 2 or 3 keys (the key is 8, 16 or 24
+  bytes). `ed = true` (default) is encrypt-decrypt-encrypt, `false` encrypt-encrypt-encrypt.
+- **rc2**: the effective key length is the key size in bits; `rc2_qrk(key, bits, mode)` sets it.
+- **belt** uses its own CTR (the counter starts from the encrypted IV and is little-endian) and
+  the standard handling of an incomplete last block in ECB and CBC (below).
+
+Every block cipher quark also has the older positional form, which stays for compatibility:
+
+```cpp
+aes(128, key, cipher_mode_type::CBC, iv, padding_type::pkcs)   // same as aes(128, key, cbc(iv, padding_type::pkcs))
+```
+
+---
+
+## Modes of operation
+
+The mode is a value passed to the cipher quark. Its type is part of the quark type, so the
+converter is chosen at compile time and a cipher that does not support a mode does not compile
+with it (a `static_assert` lists the supported modes).
+
+### Classic modes
+
+| Factory | IV | Default padding |
+|---|---|---|
+| `ecb(pt)` | none | `zero` |
+| `cbc(iv, pt)` | one block | `zero` |
+| `pcbc(iv, pt)` | one block | `zero` |
+| `cfb(iv, pt)` | one block | `none` |
+| `ofb(iv, pt)` | one block | `none` |
+| `ctr(iv, pt)` | one block, the initial counter | `none` |
+
+A shorter IV is padded with zero bytes. The CTR counter is the whole block taken as a big-endian
+number (as in NIST SP 800-38A and GOST R 34.13-2015), except for belt.
+
+Padding (`padding_type`):
+
+- `zero`: the last block is filled with zero bytes; decryption does not remove them.
+- `pkcs`: PKCS#7; decryption checks and removes it (`"wrong padding"`).
+- `none`: in CFB, OFB and CTR the output has the length of the input. In ECB and CBC an
+  incomplete last block is handled by ciphertext stealing: the ciphertext has the length of the
+  plaintext, which must be at least one block long.
+
+### GCM
+
+```cpp
+gcm(iv, aad = {}, tag_size = 16)
+```
+
+Galois/Counter Mode, NIST SP 800-38D, for the 128-bit block ciphers: `aes(128, ...)`, `belt`,
+`kuznyechik`, `rc5<64>`, `rc6<32>`. The IV can have any non-zero length (12 bytes is the usual
+choice); the tag is 16, 15, 14, 13, 12, 8 or 4 bytes. One message is at most 2^32 - 2 blocks.
+
+### MGM
+
+```cpp
+mgm(nonce, aad = {}, tag_size = 0)
+```
+
+Multilinear Galois Mode, RFC 9058, for `magma` and `kuznyechik`. The nonce is one block (8 or
+16 bytes) with the most significant bit zero; the tag is from 4 bytes to the block size (0 means
+the block size). The message and the AAD must not both be empty.
+
+### belt modes (STB 34.101.31)
+
+| Factory | What | Notes |
+|---|---|---|
+| `dwp(iv, aad)` | belt-dwp, authenticated encryption | 16-byte IV, 8-byte tag |
+| `che(iv, aad)` | belt-che, authenticated encryption (2020) | 16-byte IV, 8-byte tag |
+| `wbl()` | belt-wbl, wide block encryption | whole message, at least 32 bytes |
+| `kwp(header)` | belt-kwp, key wrap | whole message; `header` is 16 bytes, empty means zeros; decryption checks it |
+| `sde(iv)` | belt-sde, sector encryption | whole message, a multiple of 16 bytes, at least 32 |
+| `bde(iv)` | belt-bde, block disk encryption | streaming, a multiple of 16 bytes |
+| `fmt(mod, iv)` | belt-fmt, format preserving encryption | digits, see below |
+
+The whole-message modes produce output only at the end (in `finish()` or at the end of the pull
+input); they keep the message in memory.
+
+belt-fmt encrypts a string of 2 to 600 digits `0 <= d < mod` (`2 <= mod <= 65536`) into a string
+of the same length and alphabet. The digits are `int16` elements, or `int8` for `mod <= 256`;
+the IV is 16 bytes (empty means zeros):
+
+```cpp
+std::vector<uint16_t> digits = { 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+std::vector<uint16_t> enc;
+(quark_push_iterator{ int16 | belt(key, fmt(10, iv)) / int16, std::back_inserter(enc) } << std::span{ digits }).finish();
+```
+
+Characters must be converted to digit values (and back) before and after the cipher.
+
+---
+
+## Authenticated encryption (AEAD)
+
+GCM, MGM, belt-dwp, belt-che, ChaCha20-Poly1305 and XChaCha20-Poly1305 work the same way:
+
+- encryption outputs `ciphertext || tag`;
+- decryption takes `ciphertext || tag`, keeps the last `tag_size` bytes back while streaming and
+  checks the tag in `finish()` (push) or at the end of the input (pull);
+- **the plaintext produced before that check is not authenticated yet.** If the check fails
+  (`"authentication failed"`), discard everything received for this message;
+- an input shorter than the tag gives `"insufficient input data"`;
+- one encrypter encrypts one message (see above).
+
+---
+
+## Stream ciphers
+
+| Quark | Header | Key | Nonce | Counter | Standard |
+|---|---|---|---|---|---|
+| `chacha20(key, nonce, counter = 0)` | `chacha.hpp` | 32 bytes | 12 bytes (32-bit counter) or 8 bytes (64-bit counter) | in blocks | RFC 8439 |
+| `xchacha20(key, nonce, counter = 0)` | `chacha.hpp` | 32 bytes | 24 bytes | in blocks | draft-irtf-cfrg-xchacha |
+| `salsa20(key, nonce, counter = 0, rounds = 20)` | `salsa20.hpp` | 32 or 16 bytes | 8 bytes | in blocks, 64-bit | eSTREAM |
+| `xsalsa20(key, nonce, counter = 0)` | `salsa20.hpp` | 32 bytes | 24 bytes | in blocks, 64-bit | NaCl |
+| `rc4(key, drop = 0)` | `rc4.hpp` | 1 byte or more | none | | RFC 6229 vectors |
+
+```cpp
+int8 | chacha20(key, nonce) / int8          // encryption
+chacha20(key, nonce) | int8                 // decryption
+```
+
+- The counter selects the first 64-byte block of the keystream (RFC 8439's examples start at 1).
+  When a 32-bit counter would wrap, the converter reports `"chacha20: keystream exhausted, ..."`.
+- `salsa20` also has the reduced-round variants: `rounds` is 20, 12 or 8.
+- `rc4(key, drop)` discards the first `drop` bytes of the keystream (RC4-drop[N]; 768 or 3072
+  are common). `rc4_qrk(key, n, skip_bits)` is the generalized RC4 with an S-box of 2^n n-bit
+  words (n = 1..16) that skips `skip_bits` bits. RC4 is broken; use it for compatibility only.
+
+### ChaCha20-Poly1305
+
+```cpp
+chacha20_poly1305(key, nonce, aad = {})      // RFC 8439, 12-byte nonce
+xchacha20_poly1305(key, nonce, aad = {})     // 24-byte nonce
+```
+
+The 16-byte tag is appended to the ciphertext; the [AEAD rules](#authenticated-encryption-aead)
+apply. With random nonces prefer `xchacha20_poly1305`: 24 bytes are safe to choose at random.
+
+---
+
+## MACs and key derivation
+
+| Function | Header | Output |
+|---|---|---|
+| `int8 \| poly1305(key)` | `poly1305.hpp` | 16-byte Poly1305 tag (RFC 8439); the 32-byte key is used for one message only |
+| `int8 \| belt_mac(key)` | `belt.hpp` | 8-byte belt-mac (STB 34.101.31) |
+| `belt_krp(key, size, level, header)` | `belt.hpp` | belt-krp: a key of `size` bytes bound to a 12-byte level and a 16-byte header |
+| `hchacha20(key, nonce16)` | `chacha.hpp` | 32-byte HChaCha20 subkey |
+| `hsalsa20(key, nonce16)` | `salsa20.hpp` | 32-byte HSalsa20 subkey |
+
+```cpp
+std::string tag;
+(quark_push_iterator{ int8 | poly1305(otk) | base16l, std::back_inserter(tag) } << message).finish();
+```
+
+A second message through the same `poly1305` converter is refused
+(`"poly1305: one-time key reuse, ..."`).
+
+---
+
+## Error messages
+
+| Message | When |
+|---|---|
+| `authentication failed` | AEAD decryption: the tag does not match |
+| `insufficient input data` | decryption input shorter than the tag, or an incomplete block where a full one is needed |
+| `wrong padding` | PKCS#7 padding check failed |
+| `Not enough input data, at least one filled block is needed.` | ECB/CBC with `padding_type::none` and less than one block |
+| `<mode>: IV reuse, ...` / `<cipher>: nonce reuse, ...` / `rc4: key reuse, ...` | a second message through one encrypter |
+| `<cipher>: keystream exhausted, ...` | the block counter would wrap |
+| `<name>: wrong key size ...`, `wrong IV size`, `wrong nonce size ...`, `wrong tag size` | wrong parameters (`std::invalid_argument`) |
+| `MGM: the most significant bit of the nonce must be zero` | MGM nonce |
+| `GCM: empty IV` | GCM without an IV |
+
+---
+
+## Test vectors
+
+The tests in `tests/test_ciphers.cpp` and `tests/test_stream_ciphers.cpp` check the
+implementations against the published vectors: FIPS 197 and the GCM paper (McGrew & Viega),
+GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
+Bee2), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
+vectors and RFC 6229. They are also the most complete usage examples.

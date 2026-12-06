@@ -70,6 +70,10 @@ TEST(DataforgeTest, belt_ext) { belt_ext_test(); }
 TEST(DataforgeTest, belt_fmt) { belt_fmt_test(); }
 TEST(DataforgeTest, cipher_mode_objects) { cipher_mode_objects_test(); }
 TEST(DataforgeTest, kuznyechik) { kuznyechik_test(); }
+TEST(DataforgeTest, chacha20) { chacha20_test(); }
+TEST(DataforgeTest, poly1305) { poly1305_test(); }
+TEST(DataforgeTest, chacha20_poly1305) { chacha20_poly1305_test(); }
+TEST(DataforgeTest, salsa20) { salsa20_test(); }
 
 TEST(DataforgeTest, group) { group_test(); }
 TEST(DataforgeTest, deflate) { deflate_test(); }

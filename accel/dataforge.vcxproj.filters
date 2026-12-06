@@ -129,6 +129,9 @@
     <ClInclude Include="..\include\dataforge\ciphers\belt.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\chacha.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\blowfish.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -151,6 +154,9 @@
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\rc6.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\salsa20.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\compression\bzip2.hpp">
@@ -435,6 +441,9 @@
     <ClInclude Include="..\include\dataforge\detail\utility\mgm_policy.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\stream_cipher.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
@@ -510,6 +519,15 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt_fmt.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\chacha.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\chacha20_poly1305.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\poly1305.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\blowfish.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
@@ -540,13 +558,7 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\rc2.ipp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\dataforge\detail\ciphers\rc4_crypter.hpp">
-      <Filter>dataforge\detail\ciphers</Filter>
-    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\rc4.hpp">
-      <Filter>dataforge\detail\ciphers</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\dataforge\detail\ciphers\rc4.ipp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\rc5.hpp">
@@ -559,6 +571,9 @@
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\rc6.ipp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\salsa20.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\bsd_checksum\bytes_to_bsd_checksum_pusher.hpp">
@@ -613,6 +628,9 @@
       <Filter>dataforge\unicode</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\modes.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\poly1305.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
   </ItemGroup>

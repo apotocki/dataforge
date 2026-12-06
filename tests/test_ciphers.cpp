@@ -6,13 +6,13 @@
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
 #include "test_common.hpp"
+#include "test_cipher_utils.hpp"
 
 #include "dataforge/ciphers/kuznyechik.hpp"
 #include "dataforge/ciphers/magma.hpp"
 #include "dataforge/ciphers/belt.hpp"
 #include "dataforge/ciphers/blowfish.hpp"
 #include "dataforge/ciphers/rc2.hpp"
-#include "dataforge/ciphers/rc4.hpp"
 #include "dataforge/ciphers/rc5.hpp"
 #include "dataforge/ciphers/rc6.hpp"
 #include "dataforge/ciphers/des.hpp"
@@ -162,18 +162,6 @@ void blowfish_test()
     
     DATAFORGE_TEST(int8 | blowfish(false, key64, cipher_mode_type::CBC, iv) / int8 | base16u, example0, "D8DD92D65BEF17EFA9890B00CD49027A5D396924483DE77D887C4416B4B4F01C5F78D7C954458B7A7C2F8360814D1372"sv);
     DATAFORGE_TEST(base16u | int8 / blowfish(false, key64, cipher_mode_type::CBC, iv) | int8, "D8DD92D65BEF17EFA9890B00CD49027A5D396924483DE77D887C4416B4B4F01C5F78D7C954458B7A7C2F8360814D1372"sv, padded0_example0);
-}
-
-void rc4_test()
-{
-    auto example0 = "The quick brown fox jumps over the lazy dog."sv;
-    std::array<unsigned char, 8> key64 = { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08 };
-
-    DATAFORGE_TEST(int8 | rc4_qrk(key64, 8u, 0u) / int8 | base16u, example0, "C3C3EF3B81DAD00259D2940037AD7B88E40C97FB2FB1CCF6F7CFE890D4EC7B7DAE95CAC0707E5C9DD28D41BA"sv);
-    DATAFORGE_TEST(base16u | int8 / rc4_qrk(key64, 8u, 0u) | int8, "C3C3EF3B81DAD00259D2940037AD7B88E40C97FB2FB1CCF6F7CFE890D4EC7B7DAE95CAC0707E5C9DD28D41BA"sv, example0);
-
-    DATAFORGE_TEST(int8 | rc4_qrk(key64, 8u, 1u) / int8 | base16u, example0, "9F3DA02D89A2B5537259194B439A6474A7DE8FCD48973D33B1D72C853DBD8D700B1D55BA69F8EB7E3F1E74E4"sv);
-    DATAFORGE_TEST(base16u | int8 / rc4_qrk(key64, 8u, 1u) | int8, "9F3DA02D89A2B5537259194B439A6474A7DE8FCD48973D33B1D72C853DBD8D700B1D55BA69F8EB7E3F1E74E4"sv, example0);
 }
 
 void rc5_test()
@@ -617,50 +605,7 @@ void magma_test()
     DATAFORGE_TEST(base16l | int8 / magma(key, ctr(ctr_iv)) | int8 | base16l, mct, mpt);
 }
 
-
 namespace {
-
-std::vector<unsigned char> from_hex(std::string_view hex)
-{
-    std::vector<unsigned char> r;
-    (quark_push_iterator{ base16l | int8, std::back_inserter(r) } << hex).finish();
-    return r;
-}
-
-std::string to_hex(std::span<const unsigned char> data)
-{
-    std::string r;
-    (quark_push_iterator{ int8 | base16l, std::back_inserter(r) } << data).finish();
-    return r;
-}
-
-// pushes input in pieces of `chunk` bytes, returns the output as hex
-template <typename ChainT>
-std::string push_chunked(ChainT chain, std::span<const unsigned char> input, size_t chunk)
-{
-    std::vector<unsigned char> out;
-    quark_push_iterator it{ std::move(chain), std::back_inserter(out) };
-    for (size_t pos = 0; pos < input.size(); pos += chunk) {
-        it << input.subspan(pos, (std::min)(chunk, input.size() - pos));
-    }
-    it.finish();
-    return to_hex(out);
-}
-
-// pulls the whole output, expects an exception with a message starting with `msg`
-template <typename ChainT>
-void pull_expect_error(ChainT chain, std::span<const unsigned char> input, std::string_view msg)
-{
-    try {
-        quark_pull_iterator it{ std::move(chain), input };
-        for (auto sp = *it; !sp.empty(); sp = *it) ++it;
-        ADD_FAILURE() << "the exception '" << msg << "' was expected";
-    } catch (std::exception const& e) {
-        EXPECT_TRUE(std::string_view{ e.what() }.starts_with(msg)) << "wrong exception: " << e.what();
-    }
-}
-
-#define EXPECT_THROW_PREFIX(stmt, prefix)     try { stmt; ADD_FAILURE() << "exception '" << (prefix) << "' expected: " #stmt; }     catch (std::exception const& e) { EXPECT_TRUE(std::string_view{ e.what() }.starts_with(prefix)) << "wrong exception: " << e.what(); }
 
 struct gcm_vector
 {

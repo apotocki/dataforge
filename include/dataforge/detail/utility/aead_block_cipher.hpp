@@ -7,9 +7,11 @@
 ==============================================================================*/
 #pragma once
 
-// Streaming core of the AEAD block cipher modes (GCM, MGM, belt-dwp) on top of any block cipher
-// algorithm that basic_block_cipher accepts (the same AlgoFactoryT). The mode itself is a
-// policy (gcm_policy, mgm_policy, belt_dwp_policy) that processes whole blocks and the final tail.
+// Streaming core of the AEAD modes. aead_block_cipher: GCM, MGM, belt-dwp/che on top of any
+// block cipher algorithm that basic_block_cipher accepts (the same AlgoFactoryT);
+// aead_stream_cipher: constructions without a block cipher (ChaCha20-Poly1305). The mode itself
+// is a policy (gcm_policy, mgm_policy, belt_aead_policy, chacha20_poly1305_policy) that
+// processes whole blocks and the final tail; aead_core does the buffering for both.
 //
 // Encryption output: ciphertext || tag.
 // Decryption input:  ciphertext || tag. The last tag_size bytes are held back while
@@ -25,7 +27,9 @@
 // Policy interface (bsz = PolicyT::block_size):
 //   static constexpr size_t block_size;
 //   static constexpr const char* name;                          // "GCM", "MGM", "belt-dwp"
+//   static constexpr const char* iv_reuse_error;
 //   void init(CipherT& c, ModeT const& mode);                   // may throw std::invalid_argument
+//                                    // (aead_stream_cipher: void init(QrkT const& q))
 //   size_t tag_size() const;
 //   void reset();                                               // back to the state after init()
 //   const char* encrypt_block(CipherT& c, const uchar* in, uchar* out);  // bsz bytes; error or nullptr
@@ -123,80 +127,22 @@ inline bool equal_tags(const unsigned char* a, const unsigned char* b, size_t n)
 
 }
 
-template <class AlgoFactoryT, class PolicyT, typename AllocatorT = std::allocator<char>>
-class aead_block_cipher
-    : public AlgoFactoryT::template apply<aead_block_cipher<AlgoFactoryT, PolicyT, AllocatorT>>::type
-    , AllocatorT
+// The streaming part shared by all AEAD modes: buffering, the held back tag, the encryption lock.
+// DerivedT is passed to the policy as its cipher argument; it may define reset_cipher(),
+// called by reset().
+template <class DerivedT, class PolicyT>
+class aead_core
 {
-    using algo_t = typename AlgoFactoryT::template apply<aead_block_cipher>::type;
-    using word_type = typename algo_t::word_type;
-
 public:
     static constexpr size_t bsz = PolicyT::block_size; // block size in bytes
-
-private:
-    static constexpr size_t wcount = bsz * 8 / algo_t::word_size;
-    static_assert(wcount * algo_t::word_size == bsz * 8);
     static_assert(bsz <= 16);
-
-    template <typename QrkT>
-    aead_block_cipher(QrkT const& q, AllocatorT alloc, size_t osz)
-        : algo_t{ q }, AllocatorT{ alloc }
-        , object_size_{ osz }
-    {
-        if (algo_t::block_wsize() * algo_t::word_size != bsz * 8) {
-            throw std::invalid_argument(std::string{ PolicyT::name } + " requires a " + std::to_string(bsz * 8) + "-bit block cipher");
-        }
-        algo_t::expand_key(q.key);
-        policy_.init(*this, q.mode);
-        tag_size_ = policy_.tag_size();
-        reset();
-    }
-
-public:
-    template <typename QrkT>
-    [[nodiscard]] static aead_block_cipher* create(QrkT const& q, AllocatorT alloc = AllocatorT{})
-    {
-        algo_t zombie{ q };
-        size_t total_sz;
-        if constexpr (requires{ zombie.calculate_size(); }) {
-            total_sz = zombie.calculate_size();
-        } else {
-            total_sz = sizeof(aead_block_cipher);
-        }
-        total_sz = (std::max)(total_sz, sizeof(aead_block_cipher));
-        auto* place = alloc.allocate(total_sz);
-        try {
-            return new(place) aead_block_cipher{ q, std::move(alloc), total_sz };
-        } catch (...) {
-            alloc.deallocate(place, total_sz);
-            throw;
-        }
-    }
-
-    inline void destroy() noexcept
-    {
-        size_t osz = object_size_;
-        AllocatorT alloc = std::move(static_cast<AllocatorT&>(*this));
-        this->~aead_block_cipher();
-        alloc.deallocate(reinterpret_cast<char*>(this), osz);
-    }
-
-    // one block of the underlying cipher, bytes in and out (for the policy)
-    void encrypt_bytes(const unsigned char* in, unsigned char* out)
-    {
-        word_type win[wcount], wout[wcount];
-        xe_copy<8, algo_t::word_size>(in, bsz, win);
-        algo_t::encrypt_block(win, wout);
-        xe_copy<algo_t::word_size, 8>(wout, wcount, out);
-    }
 
     // Restarts the message with the same key and IV. Fine for decryption; an encrypter
     // that has already produced output becomes locked.
     void reset() noexcept
     {
-        if constexpr (requires { algo_t::reset(); }) {
-            algo_t::reset();
+        if constexpr (requires(DerivedT& d) { d.reset_cipher(); }) {
+            derived().reset_cipher();
         }
         policy_.reset();
         nin_ = 0;
@@ -233,7 +179,7 @@ public:
         if (check_lock(errh)) return;
         iv_used_ = true;
         const size_t n = nin_;
-        const char* err = policy_.finalize_encryption(*this, inbuf_, n, outbuf_);
+        const char* err = policy_.finalize_encryption(derived(), inbuf_, n, outbuf_);
         reset(); // locks the encrypter
         if (err) {
             errh.on_error(err, errh);
@@ -252,7 +198,7 @@ public:
                 if (input.empty()) {
                     done_ = true;
                     iv_used_ = true;
-                    if (const char* err = policy_.finalize_encryption(*this, inbuf_, nin_, outbuf_); err) {
+                    if (const char* err = policy_.finalize_encryption(derived(), inbuf_, nin_, outbuf_); err) {
                         errh.on_error(err, errh);
                         return {};
                     }
@@ -346,12 +292,24 @@ public:
         return {};
     }
 
+protected:
+    // call after policy_ is initialized
+    void init_core()
+    {
+        tag_size_ = policy_.tag_size();
+        reset();
+    }
+
+    PolicyT policy_;
+
 private:
+    DerivedT& derived() noexcept { return static_cast<DerivedT&>(*this); }
+
     template <typename ErrorH>
     bool check_lock(ErrorH const& errh) const
     {
         if (encryption_locked_) {
-            errh.on_error(iv_reuse_error, errh);
+            errh.on_error(PolicyT::iv_reuse_error, errh);
             return true;
         }
         return false;
@@ -362,7 +320,7 @@ private:
     bool encrypt_full_block(ErrorH const& errh, const unsigned char* in)
     {
         iv_used_ = true;
-        if (const char* err = policy_.encrypt_block(*this, in, outbuf_); err) {
+        if (const char* err = policy_.encrypt_block(derived(), in, outbuf_); err) {
             errh.on_error(err, errh);
             return true;
         }
@@ -372,7 +330,7 @@ private:
     template <typename ErrorH>
     bool decrypt_full_block(ErrorH const& errh, const unsigned char* in)
     {
-        if (const char* err = policy_.decrypt_block(*this, in, outbuf_); err) {
+        if (const char* err = policy_.decrypt_block(derived(), in, outbuf_); err) {
             errh.on_error(err, errh);
             return true;
         }
@@ -387,10 +345,95 @@ private:
             return 0;
         }
         const size_t tail = nin_ - tag_size_;
-        err = policy_.finalize_decryption(*this, inbuf_, tail, inbuf_ + tail, outbuf_);
+        err = policy_.finalize_decryption(derived(), inbuf_, tail, inbuf_ + tail, outbuf_);
         return err ? 0 : tail;
     }
 
+    unsigned char inbuf_[2 * bsz];  // pending input (decryption: up to a block plus the tag)
+    unsigned char outbuf_[2 * bsz]; // output block, or the final tail plus the tag
+    size_t nin_ = 0;
+    size_t tag_size_ = 0;
+    bool done_ = false;
+    bool iv_used_ = false;            // the encrypter has produced output with this IV
+    bool encryption_locked_ = false;  // ... and has been reset since then
+};
+
+// An AEAD mode of a block cipher algorithm (the AlgoFactoryT of basic_block_cipher).
+template <class AlgoFactoryT, class PolicyT, typename AllocatorT = std::allocator<char>>
+class aead_block_cipher
+    : public AlgoFactoryT::template apply<aead_block_cipher<AlgoFactoryT, PolicyT, AllocatorT>>::type
+    , AllocatorT
+    , public aead_core<aead_block_cipher<AlgoFactoryT, PolicyT, AllocatorT>, PolicyT>
+{
+    using algo_t = typename AlgoFactoryT::template apply<aead_block_cipher>::type;
+    using core_t = aead_core<aead_block_cipher, PolicyT>;
+    using word_type = typename algo_t::word_type;
+    using core_t::bsz;
+
+    static constexpr size_t wcount = bsz * 8 / algo_t::word_size;
+    static_assert(wcount * algo_t::word_size == bsz * 8);
+
+    template <typename QrkT>
+    aead_block_cipher(QrkT const& q, AllocatorT alloc, size_t osz)
+        : algo_t{ q }, AllocatorT{ alloc }
+        , object_size_{ osz }
+    {
+        if (algo_t::block_wsize() * algo_t::word_size != bsz * 8) {
+            throw std::invalid_argument(std::string{ PolicyT::name } + " requires a " + std::to_string(bsz * 8) + "-bit block cipher");
+        }
+        algo_t::expand_key(q.key);
+        core_t::policy_.init(*this, q.mode);
+        core_t::init_core();
+    }
+
+public:
+    using core_t::reset;
+
+    template <typename QrkT>
+    [[nodiscard]] static aead_block_cipher* create(QrkT const& q, AllocatorT alloc = AllocatorT{})
+    {
+        algo_t zombie{ q };
+        size_t total_sz;
+        if constexpr (requires{ zombie.calculate_size(); }) {
+            total_sz = zombie.calculate_size();
+        } else {
+            total_sz = sizeof(aead_block_cipher);
+        }
+        total_sz = (std::max)(total_sz, sizeof(aead_block_cipher));
+        auto* place = alloc.allocate(total_sz);
+        try {
+            return new(place) aead_block_cipher{ q, std::move(alloc), total_sz };
+        } catch (...) {
+            alloc.deallocate(place, total_sz);
+            throw;
+        }
+    }
+
+    inline void destroy() noexcept
+    {
+        size_t osz = object_size_;
+        AllocatorT alloc = std::move(static_cast<AllocatorT&>(*this));
+        this->~aead_block_cipher();
+        alloc.deallocate(reinterpret_cast<char*>(this), osz);
+    }
+
+    // one block of the underlying cipher, bytes in and out (for the policy)
+    void encrypt_bytes(const unsigned char* in, unsigned char* out)
+    {
+        word_type win[wcount], wout[wcount];
+        xe_copy<8, algo_t::word_size>(in, bsz, win);
+        algo_t::encrypt_block(win, wout);
+        xe_copy<algo_t::word_size, 8>(wout, wcount, out);
+    }
+
+    void reset_cipher() noexcept
+    {
+        if constexpr (requires { algo_t::reset(); }) {
+            algo_t::reset();
+        }
+    }
+
+private:
     template <size_t SrcBitC, size_t DestBitC, typename SrcT, typename T>
     void xe_copy(SrcT const* src, size_t n, T* dest)
     {
@@ -401,17 +444,47 @@ private:
         }
     }
 
-    PolicyT policy_;
-    unsigned char inbuf_[2 * bsz];  // pending input (decryption: up to a block plus the tag)
-    unsigned char outbuf_[2 * bsz]; // output block, or the final tail plus the tag
     size_t object_size_;
-    size_t nin_ = 0;
-    size_t tag_size_ = 0;
-    bool done_ = false;
-    bool iv_used_ = false;            // the encrypter has produced output with this IV
-    bool encryption_locked_ = false;  // ... and has been reset since then
+};
 
-    static constexpr const char* iv_reuse_error = PolicyT::iv_reuse_error;
+// An AEAD construction that is not a mode of a block cipher (ChaCha20-Poly1305): the policy
+// holds all the state and gets it from the quark, policy.init(q); its cipher argument is unused.
+template <class PolicyT, typename AllocatorT = std::allocator<char>>
+class aead_stream_cipher
+    : AllocatorT
+    , public aead_core<aead_stream_cipher<PolicyT, AllocatorT>, PolicyT>
+{
+    using core_t = aead_core<aead_stream_cipher, PolicyT>;
+
+    template <typename QrkT>
+    aead_stream_cipher(QrkT const& q, AllocatorT alloc)
+        : AllocatorT{ alloc }
+    {
+        core_t::policy_.init(q);
+        core_t::init_core();
+    }
+
+public:
+    using core_t::reset;
+
+    template <typename QrkT>
+    [[nodiscard]] static aead_stream_cipher* create(QrkT const& q, AllocatorT alloc = AllocatorT{})
+    {
+        auto* place = alloc.allocate(sizeof(aead_stream_cipher));
+        try {
+            return new(place) aead_stream_cipher{ q, std::move(alloc) };
+        } catch (...) {
+            alloc.deallocate(place, sizeof(aead_stream_cipher));
+            throw;
+        }
+    }
+
+    inline void destroy() noexcept
+    {
+        AllocatorT alloc = std::move(static_cast<AllocatorT&>(*this));
+        this->~aead_stream_cipher();
+        alloc.deallocate(reinterpret_cast<char*>(this), sizeof(aead_stream_cipher));
+    }
 };
 
 template <typename ImplT, typename ErrorHandlerT>

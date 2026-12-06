@@ -8,11 +8,14 @@
 /otok.dev.toml
 /build
 
-/docs/*
+/docs/**/*.md
+/*.yml
+/*.cl*
 *.cmd
-*.yml
-*.c*
 *.md
 
 !FUNDING.yml
 !README.md
+!/docs/design.md
+!/docs/quarks.md
+!/docs/features/encryption.md
