@@ -17,6 +17,7 @@
 //     aes(128, key, gcm(iv, aad))
 //     magma(key, mgm(nonce, aad))
 //     belt(key, dwp(iv, aad))
+//     belt(key, kwp(header))
 //
 // The type of the mode object is part of the cipher quark type, so the converter
 // that implements the mode is chosen at compile time (see cvt_resolver specializations
@@ -79,11 +80,50 @@ struct dwp_mode
     cbyte_span_t aad; // additional authenticated data
 };
 
+// belt-che, STB 34.101.31-2020: the second authenticated encryption mode of belt;
+// the same interface as dwp_mode (16-byte IV, 8-byte tag appended to the ciphertext).
+struct che_mode
+{
+    cbyte_span_t iv;
+    cbyte_span_t aad; // additional authenticated data
+};
+
+// The whole-message transforms of belt (STB 34.101.31): the output is produced only when the
+// whole input is known (finish() in the push model, the end of input in the pull model), so the
+// input is buffered in memory.
+//   wbl: wide block encryption, at least 32 bytes;
+//   kwp: key wrap: encryption gives wbl(X || header), at least 16 bytes of X; decryption checks
+//        the header (16 bytes, zeros by default) and returns X;
+//   sde: sector encryption with a 16-byte IV (sector number), a multiple of 16 bytes, at least 32.
+struct wbl_mode {};
+
+struct kwp_mode
+{
+    cbyte_span_t header; // empty means 16 zero bytes
+};
+
+struct sde_mode
+{
+    cbyte_span_t iv;
+};
+
+// belt-bde, STB 34.101.31-2020: block disk encryption with a 16-byte IV (sector number);
+// streaming, the length must be a multiple of 16 bytes.
+struct bde_mode
+{
+    cbyte_span_t iv;
+};
+
 template <typename T> struct is_cipher_mode : std::false_type {};
 template <> struct is_cipher_mode<block_cipher_mode> : std::true_type {};
 template <> struct is_cipher_mode<gcm_mode> : std::true_type {};
 template <> struct is_cipher_mode<mgm_mode> : std::true_type {};
 template <> struct is_cipher_mode<dwp_mode> : std::true_type {};
+template <> struct is_cipher_mode<che_mode> : std::true_type {};
+template <> struct is_cipher_mode<wbl_mode> : std::true_type {};
+template <> struct is_cipher_mode<kwp_mode> : std::true_type {};
+template <> struct is_cipher_mode<sde_mode> : std::true_type {};
+template <> struct is_cipher_mode<bde_mode> : std::true_type {};
 
 template <typename T>
 concept CipherMode = is_cipher_mode<std::remove_cvref_t<T>>::value;
@@ -168,6 +208,35 @@ dwp_mode dwp(IVT&& iv, AadT&& aad = {})
         cipher_detail::as_byte_span(std::forward<IVT>(iv)),
         cipher_detail::as_byte_span(std::forward<AadT>(aad))
     };
+}
+
+template <SpanConvertible IVT, SpanConvertible AadT = cbyte_span_t>
+che_mode che(IVT&& iv, AadT&& aad = {})
+{
+    return {
+        cipher_detail::as_byte_span(std::forward<IVT>(iv)),
+        cipher_detail::as_byte_span(std::forward<AadT>(aad))
+    };
+}
+
+inline wbl_mode wbl() { return {}; }
+
+template <SpanConvertible HeaderT = cbyte_span_t>
+kwp_mode kwp(HeaderT&& header = {})
+{
+    return { cipher_detail::as_byte_span(std::forward<HeaderT>(header)) };
+}
+
+template <SpanConvertible IVT>
+sde_mode sde(IVT&& iv)
+{
+    return { cipher_detail::as_byte_span(std::forward<IVT>(iv)) };
+}
+
+template <SpanConvertible IVT>
+bde_mode bde(IVT&& iv)
+{
+    return { cipher_detail::as_byte_span(std::forward<IVT>(iv)) };
 }
 
 }

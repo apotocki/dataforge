@@ -270,6 +270,7 @@ void magma_test();
 void gcm_test();
 void mgm_test();
 void belt_aead_test();
+void belt_ext_test();
 void cipher_mode_objects_test();
 //void kuznyechik_test();
 

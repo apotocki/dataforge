@@ -1042,6 +1042,141 @@ void belt_aead_test()
     }
 }
 
+// STB 34.101.31: belt-che (A.19-2, A.20-2), key expansion (A.27), belt-krp (A.28), belt-wbl (A.6, A.7),
+// belt-kwp (A.21, A.22), belt-bde and belt-sde (A.24, A.25); the test data are slices of the S-box table H
+void belt_ext_test()
+{
+    auto H = [](size_t first, size_t count) {
+        return std::vector<unsigned char>(belt_detail::H + first, belt_detail::H + first + count);
+    };
+    auto cat = [](std::vector<unsigned char> a, std::vector<unsigned char> const& b) {
+        a.insert(a.end(), b.begin(), b.end());
+        return a;
+    };
+    auto key1 = H(128, 32), key2 = H(160, 32);
+    auto iv1 = H(192, 16), iv2 = H(208, 16);
+
+    // ---- belt-che
+    {
+        auto aad = H(16, 32);
+        auto pt = H(0, 15);
+        DATAFORGE_TEST(int8 | belt(key1, che(iv1, aad)) / int8 | base16u, pt, "BF3DAEAF5D18D2BCC30EA62D2E70A4548622B844123FF7"sv);
+        DATAFORGE_TEST(base16u | int8 / belt(key1, che(iv1, aad)) | int8, "BF3DAEAF5D18D2BCC30EA62D2E70A4548622B844123FF7"sv, pt);
+
+        auto ct_tag = cat(H(64, 20), from_hex("7d9d4f59d40d197d"));
+        DATAFORGE_TEST(belt(key2, che(iv2, H(80, 32))) | int8 | base16u, ct_tag, "2BABF43EB37B5398A9068F31A3C758B762F44AA9"sv);
+        DATAFORGE_TEST(base16u | int8 | belt(key2, che(iv2, H(80, 32))) / int8 | base16l, "2BABF43EB37B5398A9068F31A3C758B762F44AA9"sv, to_hex(ct_tag));
+
+        auto msg = H(0, 77);
+        std::string ct = push_chunked(int8 | belt(key1, che(iv1, aad)) / int8, msg, msg.size());
+        auto ctb = from_hex(ct);
+        for (size_t chunk : { 1, 7, 16, 17, 100 }) {
+            EXPECT_EQ(push_chunked(int8 | belt(key1, che(iv1, aad)) / int8, msg, chunk), ct) << "chunk " << chunk;
+            EXPECT_EQ(push_chunked(belt(key1, che(iv1, aad)) | int8, ctb, chunk), to_hex(msg)) << "chunk " << chunk;
+        }
+        auto bad = ctb;
+        bad[40] ^= 4;
+        CONV_PUSH_EXCEPTION_TEST(belt(key1, che(iv1, aad)) | int8, bad, "authentication failed");
+        pull_expect_error(belt(key1, che(iv1, aad)) | int8, bad, "authentication failed");
+        CONV_EXCEPTION_TEST(int8 | belt(key1, che(H(0, 15))) / int8, "a"sv, "belt-che: wrong IV size");
+
+        std::vector<unsigned char> out;
+        quark_push_iterator it{ int8 | belt(key1, che(iv1)) / int8, std::back_inserter(out) };
+        it << std::span{ msg };
+        it.finish();
+        EXPECT_THROW_PREFIX(it << std::span{ msg }, "belt-che: IV reuse");
+    }
+
+    // ---- key expansion: a short key works as its 32-byte expansion
+    {
+        auto pt = H(0, 48);
+        auto k16 = H(128, 16);
+        auto k24 = H(128, 24);
+        auto k16x = cat(k16, k16);                              // A.27-1
+        auto k24x = cat(k24, from_hex("4b09a17e8450bf66"));     // A.27-2
+        EXPECT_EQ(push_chunked(int8 | belt(k16, ecb(padding_type::none)) / int8, pt, 48),
+                  push_chunked(int8 | belt(k16x, ecb(padding_type::none)) / int8, pt, 48));
+        EXPECT_EQ(push_chunked(int8 | belt(k24, ecb(padding_type::none)) / int8, pt, 48),
+                  push_chunked(int8 | belt(k24x, ecb(padding_type::none)) / int8, pt, 48));
+        EXPECT_NE(push_chunked(int8 | belt(k24, ecb(padding_type::none)) / int8, pt, 48),
+                  push_chunked(int8 | belt(cat(k24, H(0, 8)), ecb(padding_type::none)) / int8, pt, 48));
+        // the same for the new converters, through belt-mac
+        EXPECT_EQ(push_chunked(int8 | belt_mac(k24), pt, 48), push_chunked(int8 | belt_mac(k24x), pt, 48));
+    }
+
+    // ---- belt-krp
+    {
+        std::vector<unsigned char> level(12, 0);
+        level[0] = 1;
+        auto header = H(32, 16);
+        EXPECT_EQ(to_hex(belt_krp(key1, 16, level, header)), "6bbbc2336670d31ab83daa90d52c0541");
+        EXPECT_EQ(to_hex(belt_krp(key1, 24, level, header)), "9a2532a18cbaf145398d5a95feea6c825b9c197156a00275");
+        EXPECT_EQ(to_hex(belt_krp(key1, 32, level, header)), "76e166e6ab21256b6739397b672b879614b81cf05955fc3ab09343a745c48f77");
+        EXPECT_THROW_PREFIX(belt_krp(H(0, 16), 24, level, header), "belt-krp: wrong key size");
+        EXPECT_THROW_PREFIX(belt_krp(key1, 32, H(0, 11), header), "belt-krp: wrong level size");
+    }
+
+    // ---- belt-wbl
+    {
+        DATAFORGE_TEST(int8 | belt(key1, wbl()) / int8 | base16u, H(0, 48),
+            "49A38EE108D6C742E52B774F00A6EF98B106CBD13EA4FB0680323051BC04DF76E487B055C69BCF541176169F1DC9F6C8"sv);
+        DATAFORGE_TEST(int8 | belt(key1, wbl()) / int8 | base16u, H(0, 47),
+            "F08EF22DCAA06C81FB12721974221CA7AB82C62856FCF2F9FCA006E019A28F16E5821A51F573594625DBAB8F6A5C94"sv);
+        DATAFORGE_TEST(belt(key2, wbl()) | int8 | base16u, H(64, 48),
+            "92632EE0C21AD9E09A39343E5C07DAA4889B03F2E6847EB152EC99F7A4D9F154B5EF68D8E4A39E567153DE13D72254EE"sv);
+        DATAFORGE_TEST(belt(key2, wbl()) | int8 | base16u, H(64, 36),
+            "DF3F882230BAAFFC92F05660321172310E3CB2182681EF43102E67175E177BD75E93E4E8"sv);
+        for (size_t len = 32; len <= 128; ++len) {
+            auto msg = H(0, len);
+            std::string ct = push_chunked(int8 | belt(key1, wbl()) / int8, msg, 7);
+            EXPECT_EQ(push_chunked(belt(key1, wbl()) | int8, from_hex(ct), 5), to_hex(msg)) << "length " << len;
+        }
+        CONV_EXCEPTION_TEST(int8 | belt(key1, wbl()) / int8, H(0, 31), "belt-wbl: at least 32 bytes are required");
+        CONV_EXCEPTION_TEST(belt(key1, wbl()) | int8, H(0, 31), "belt-wbl: at least 32 bytes are required");
+    }
+
+    // ---- belt-kwp
+    {
+        DATAFORGE_TEST(int8 | belt(key1, kwp(H(32, 16))) / int8 | base16u, H(0, 32),
+            "49A38EE108D6C742E52B774F00A6EF98B106CBD13EA4FB0680323051BC04DF76E487B055C69BCF541176169F1DC9F6C8"sv);
+        DATAFORGE_TEST(belt(key2, kwp(from_hex("b5ef68d8e4a39e567153de13d72254ee"))) | int8 | base16u, H(64, 48),
+            "92632EE0C21AD9E09A39343E5C07DAA4889B03F2E6847EB152EC99F7A4D9F154"sv);
+        CONV_EXCEPTION_TEST(belt(key2, kwp(H(32, 16))) | int8, H(64, 48), "belt-kwp: wrong key token");
+        CONV_EXCEPTION_TEST(belt(key2, kwp()) | int8, H(64, 48), "belt-kwp: wrong key token");
+
+        auto k = H(0, 24);
+        std::string wrapped = push_chunked(int8 | belt(key1, kwp()) / int8, k, 5); // the zero header
+        EXPECT_EQ(wrapped.size(), 80u);
+        EXPECT_EQ(push_chunked(belt(key1, kwp()) | int8, from_hex(wrapped), 3), to_hex(k));
+        CONV_EXCEPTION_TEST(int8 | belt(key1, kwp()) / int8, H(0, 15), "belt-kwp: at least 16 bytes are required");
+        CONV_EXCEPTION_TEST(int8 | belt(key1, kwp(H(0, 8))) / int8, H(0, 16), "belt-kwp: wrong header size");
+    }
+
+    // ---- belt-bde
+    {
+        DATAFORGE_TEST(int8 | belt(key1, bde(iv1)) / int8 | base16u, H(0, 48),
+            "E9CAB32D879CC50C10378EB07C10F26307257E2DBE2B854CBC9F38282D59D6A77F952001C5D1244F53210A27C216D4BB"sv);
+        DATAFORGE_TEST(belt(key2, bde(iv2)) | int8 | base16u, H(64, 48),
+            "7041BC226352C706D00EA8EF23CFE46AFAE118577D037FACDC36E4ECC1F6574609F236943FB809E1BEE4A1C686C13ACC"sv);
+        for (size_t chunk : { 1, 5, 16, 17, 100 }) {
+            EXPECT_EQ(push_chunked(int8 | belt(key1, bde(iv1)) / int8, H(0, 48), chunk),
+                "e9cab32d879cc50c10378eb07c10f26307257e2dbe2b854cbc9f38282d59d6a77f952001c5d1244f53210a27c216d4bb") << "chunk " << chunk;
+        }
+        CONV_PUSH_EXCEPTION_TEST(int8 | belt(key1, bde(iv1)) / int8, H(0, 47), "belt-bde: the length must be a non-zero multiple of 16 bytes");
+        pull_expect_error(int8 | belt(key1, bde(iv1)) / int8, H(0, 47), "belt-bde: the length must be a non-zero multiple of 16 bytes");
+        CONV_EXCEPTION_TEST(int8 | belt(key1, bde(iv1)) / int8, ""sv, "belt-bde: the length must be a non-zero multiple of 16 bytes");
+    }
+
+    // ---- belt-sde
+    {
+        DATAFORGE_TEST(int8 | belt(key1, sde(iv1)) / int8 | base16u, H(0, 48),
+            "1FCBB01852003D60B66024C508608BAA2C21AF1E884CF31154D3077D4643CF2249EB2F5A68E4BA019D90211A81D690D9"sv);
+        DATAFORGE_TEST(belt(key2, sde(iv2)) | int8 | base16u, H(64, 48),
+            "E9FDF3F788657332E6C46FCF5251B8A6D43543A93E3233837DB1571183A6EF4D7FEB5CDF999E1A3F51A5A3381BEB7FA5"sv);
+        CONV_EXCEPTION_TEST(int8 | belt(key1, sde(iv1)) / int8, H(0, 40), "belt-sde: the length must be a multiple of 16, at least 32 bytes");
+    }
+}
+
 // the mode objects build the same quarks as the old (cipher_mode_type, iv, padding) arguments
 void cipher_mode_objects_test()
 {

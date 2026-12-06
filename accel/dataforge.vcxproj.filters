@@ -501,6 +501,9 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt_mac.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\belt_wide.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\belt_encrypt.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>

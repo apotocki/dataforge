@@ -7,10 +7,12 @@
 ==============================================================================*/
 #pragma once
 
-// belt-dwp, STB 34.101.31: authenticated encryption, the block math for aead_block_cipher.
+// belt-dwp and belt-che, STB 34.101.31: authenticated encryption, the block math for aead_block_cipher.
 //
-//   s = E(S), r = E(s)                      S is the 128-bit IV (synchro)
-//   Y_i = X_i ^ E(s + i)                    belt-ctr: s + i as a 128-bit little-endian number
+//   belt-dwp: s = E(S), r = E(s),  s_i = s_{i-1} + 1   (belt-ctr: a 128-bit little-endian number)
+//   belt-che: s = E(S), r = s,     s_i = (x * s_{i-1}) ^ 1   (in the field below)
+//   S is the 128-bit IV (synchro); then for both:
+//   Y_i = X_i ^ E(s_i)
 //   t = H[0..15]                            the first 16 bytes of the S-box table
 //   t = (t ^ I_j) * r                       associated data blocks, zero padded
 //   t = (t ^ Y_i) * r                       ciphertext blocks, zero padded
@@ -24,6 +26,7 @@
 #include <cstring>
 #include <span>
 #include <stdexcept>
+#include <type_traits>
 
 #include "../utility/data_ops.hpp"
 #include "../utility/aead_block_cipher.hpp"
@@ -31,7 +34,8 @@
 
 namespace dataforge {
 
-class belt_dwp_policy
+template <bool CheV>
+class belt_aead_policy
 {
     static constexpr size_t bsz = 16;
 
@@ -60,19 +64,27 @@ class belt_dwp_policy
 
 public:
     static constexpr size_t block_size = bsz;
-    static constexpr const char* name = "belt-dwp";
-    static constexpr const char* iv_reuse_error = "belt-dwp: IV reuse, create a new quark with a fresh IV to encrypt another message";
+    static constexpr const char* name = CheV ? "belt-che" : "belt-dwp";
+    static constexpr const char* iv_reuse_error = CheV
+        ? "belt-che: IV reuse, create a new quark with a fresh IV to encrypt another message"
+        : "belt-dwp: IV reuse, create a new quark with a fresh IV to encrypt another message";
+
+    using mode_type = std::conditional_t<CheV, che_mode, dwp_mode>;
 
     template <typename CipherT>
-    void init(CipherT& c, dwp_mode const& mode)
+    void init(CipherT& c, mode_type const& mode)
     {
         if (mode.iv.size() != bsz) {
-            throw std::invalid_argument("belt-dwp: wrong IV size");
+            throw std::invalid_argument(CheV ? "belt-che: wrong IV size" : "belt-dwp: wrong IV size");
         }
         c.encrypt_bytes(mode.iv.data(), s0_); // s = E(S)
-        unsigned char rb[bsz];
-        c.encrypt_bytes(s0_, rb);             // r = E(s)
-        r_ = element::load(rb);
+        if constexpr (CheV) {
+            r_ = element::load(s0_);          // r = s
+        } else {
+            unsigned char rb[bsz];
+            c.encrypt_bytes(s0_, rb);         // r = E(s)
+            r_ = element::load(rb);
+        }
 
         t_ = element::load(belt_detail::H);   // t = H[0..15]
         auto aad = mode.aad;
@@ -171,12 +183,21 @@ private:
         std::memcpy(out, e, 8);
     }
 
-    // s = s + 1 (128-bit little-endian); out[0..n) = in[0..n) ^ E(s)
+    // the next s (see above); out[0..n) = in[0..n) ^ E(s)
     template <typename CipherT>
     void ctr_crypt(CipherT& c, const unsigned char* in, unsigned char* out, size_t n)
     {
-        for (size_t i = 0; i < bsz; ++i) {
-            if (++s_[i]) break;
+        if constexpr (CheV) {
+            // s = x * s ^ 1: shift the 128-bit little-endian number left, reduce by x^7 + x^2 + x + 1
+            unsigned char carry = static_cast<unsigned char>(s_[bsz - 1] >> 7);
+            for (size_t i = bsz - 1; i > 0; --i) {
+                s_[i] = static_cast<unsigned char>((s_[i] << 1) | (s_[i - 1] >> 7));
+            }
+            s_[0] = static_cast<unsigned char>((s_[0] << 1) ^ (0x87 & (0 - carry)) ^ 1);
+        } else {
+            for (size_t i = 0; i < bsz; ++i) {
+                if (++s_[i]) break;
+            }
         }
         unsigned char ks[bsz];
         c.encrypt_bytes(s_, ks);
@@ -194,7 +215,13 @@ private:
     uint64_t c_bytes_ = 0;
 };
 
+using belt_dwp_policy = belt_aead_policy<false>;
+using belt_che_policy = belt_aead_policy<true>;
+
 template <class AlgoFactoryT, typename AllocatorT = std::allocator<char>>
 using belt_dwp_block_cipher = aead_block_cipher<AlgoFactoryT, belt_dwp_policy, AllocatorT>;
+
+template <class AlgoFactoryT, typename AllocatorT = std::allocator<char>>
+using belt_che_block_cipher = aead_block_cipher<AlgoFactoryT, belt_che_policy, AllocatorT>;
 
 }
