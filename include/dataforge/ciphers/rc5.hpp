@@ -17,7 +17,7 @@ template <size_t W, typename ErrorHandlerT = throw_error_handler, CipherMode Mod
 struct rc5_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(!std::is_same_v<ModeT, mgm_mode>, "MGM is defined for Magma and Kuznyechik only");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode>, "rc5: unsupported mode (supported: block modes, GCM for rc5<64>)");
 
     std::span<const unsigned char> key;
     ModeT mode;

@@ -7,9 +7,9 @@
 ==============================================================================*/
 #pragma once
 
-// Streaming core of the AEAD block cipher modes (GCM, MGM) on top of any block cipher
+// Streaming core of the AEAD block cipher modes (GCM, MGM, belt-dwp) on top of any block cipher
 // algorithm that basic_block_cipher accepts (the same AlgoFactoryT). The mode itself is a
-// policy (gcm_policy, mgm_policy) that processes whole blocks and the final tail.
+// policy (gcm_policy, mgm_policy, belt_dwp_policy) that processes whole blocks and the final tail.
 //
 // Encryption output: ciphertext || tag.
 // Decryption input:  ciphertext || tag. The last tag_size bytes are held back while
@@ -24,7 +24,7 @@
 //
 // Policy interface (bsz = PolicyT::block_size):
 //   static constexpr size_t block_size;
-//   static constexpr const char* name;                          // "GCM", "MGM"
+//   static constexpr const char* name;                          // "GCM", "MGM", "belt-dwp"
 //   void init(CipherT& c, ModeT const& mode);                   // may throw std::invalid_argument
 //   size_t tag_size() const;
 //   void reset();                                               // back to the state after init()
@@ -64,6 +64,53 @@ inline uint64_t load_be64(const unsigned char* p) noexcept
 inline void store_be64(unsigned char* p, uint64_t v) noexcept
 {
     for (size_t i = 8; i > 0; --i, v >>= 8) p[i - 1] = static_cast<unsigned char>(v);
+}
+
+inline uint64_t load_le64(const unsigned char* p) noexcept
+{
+    uint64_t v = 0;
+    for (size_t i = 8; i > 0; --i) v = (v << 8) | p[i - 1];
+    return v;
+}
+
+inline void store_le64(unsigned char* p, uint64_t v) noexcept
+{
+    for (size_t i = 0; i < 8; ++i, v >>= 8) p[i] = static_cast<unsigned char>(v);
+}
+
+// Products of field elements given as integers: bit i is the coefficient of x^i.
+// Shift-and-add without data dependent branches.
+
+// GF(2^64) modulo x^64 + x^4 + x^3 + x + 1
+inline uint64_t gf64_mul(uint64_t a, uint64_t b) noexcept
+{
+    uint64_t z = 0;
+    for (size_t i = 0; i < 64; ++i) {
+        z ^= a & (uint64_t(0) - (b & 1));
+        b >>= 1;
+        a = (a << 1) ^ (uint64_t(0x1b) & (uint64_t(0) - (a >> 63)));
+    }
+    return z;
+}
+
+// GF(2^128) modulo x^128 + x^7 + x^2 + x + 1; (hi, lo) halves of the 128-bit integers
+inline void gf128_mul(uint64_t ah, uint64_t al, uint64_t bh, uint64_t bl, uint64_t& rh, uint64_t& rl) noexcept
+{
+    uint64_t zh = 0, zl = 0;
+    for (size_t k = 0; k < 2; ++k) {
+        uint64_t y = k ? bh : bl; // from the least significant bits
+        for (size_t i = 0; i < 64; ++i) {
+            uint64_t mask = uint64_t(0) - (y & 1);
+            zh ^= ah & mask;
+            zl ^= al & mask;
+            y >>= 1;
+            uint64_t carry = uint64_t(0) - (ah >> 63);
+            ah = (ah << 1) | (al >> 63);
+            al = (al << 1) ^ (uint64_t(0x87) & carry);
+        }
+    }
+    rh = zh;
+    rl = zl;
 }
 
 // constant time comparison

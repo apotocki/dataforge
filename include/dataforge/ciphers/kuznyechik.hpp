@@ -17,6 +17,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct kuznyechik_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, mgm_mode>, "kuznyechik: unsupported mode (supported: block modes, MGM, GCM)");
 
     cbyte_span_t key;
     ModeT mode;

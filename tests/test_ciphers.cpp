@@ -946,6 +946,102 @@ void mgm_test()
     }
 }
 
+// STB 34.101.31, belt-mac (A.17) and belt-dwp (A.19, A.20); the test data are slices of the S-box table H
+void belt_aead_test()
+{
+    auto H = [](size_t first, size_t count) {
+        return std::vector<unsigned char>(belt_detail::H + first, belt_detail::H + first + count);
+    };
+
+    // ---- belt-mac
+    {
+        auto key = H(128, 32);
+        auto m13 = H(0, 13);  // incomplete last block
+        auto m48 = H(0, 48);  // complete last block
+        DATAFORGE_TEST(int8 | belt_mac(key) | base16u, m13, "7260DA60138F96C9"sv);
+        DATAFORGE_TEST(int8 | belt_mac(key) | base16u, m48, "2DAB59771B4B16D0"sv);
+        for (size_t chunk : { 1, 5, 15, 16, 17, 27, 32, 100 }) {
+            EXPECT_EQ(push_chunked(int8 | belt_mac(key), m48, chunk), "2dab59771b4b16d0") << "chunk " << chunk;
+            EXPECT_EQ(push_chunked(int8 | belt_mac(key), m13, chunk), "7260da60138f96c9") << "chunk " << chunk;
+        }
+        // the converter can be reused after finish()
+        {
+            std::vector<unsigned char> out;
+            quark_push_iterator it{ int8 | belt_mac(key), std::back_inserter(out) };
+            it << std::span{ m13 };
+            it.finish();
+            it << std::span{ m48 };
+            it.finish();
+            EXPECT_EQ(to_hex(out), "7260da60138f96c92dab59771b4b16d0");
+        }
+        // the empty message has a MAC too; different lengths give different MACs
+        std::string mac_empty = push_chunked(int8 | belt_mac(key), {}, 1);
+        EXPECT_EQ(mac_empty.size(), 16u);
+        auto m16 = H(0, 16), m17 = H(0, 17);
+        EXPECT_NE(push_chunked(int8 | belt_mac(key), m16, 16), push_chunked(int8 | belt_mac(key), m17, 17));
+        EXPECT_NE(push_chunked(int8 | belt_mac(key), m16, 16), mac_empty);
+
+        CONV_EXCEPTION_TEST(int8 | belt_mac(H(0, 20)), ""sv, "belt-mac: wrong key size");
+    }
+
+    // ---- belt-dwp
+    {
+        auto key = H(128, 32);
+        auto iv = H(192, 16);
+        auto aad = H(16, 32);
+        auto pt = H(0, 16);
+        DATAFORGE_TEST(int8 | belt(key, dwp(iv, aad)) / int8 | base16u, pt, "52C9AF96FF50F64435FC43DEF56BD7973B2E0AEB2B91854B"sv);
+        DATAFORGE_TEST(base16u | int8 / belt(key, dwp(iv, aad)) | int8, "52C9AF96FF50F64435FC43DEF56BD7973B2E0AEB2B91854B"sv, pt);
+
+        auto key2 = H(160, 32);
+        auto iv2 = H(208, 16);
+        auto aad2 = H(80, 32);
+        auto ct2 = H(64, 16);
+        auto ct2_tag = ct2;
+        auto tag2 = from_hex("6a2c2c94c4150dc0");
+        ct2_tag.insert(ct2_tag.end(), tag2.begin(), tag2.end());
+        DATAFORGE_TEST(base16u | int8 | belt(key2, dwp(iv2, aad2)) / int8 | base16l, "DF181ED008A20F43DCBBB93650DAD34B"sv, to_hex(ct2_tag));
+        DATAFORGE_TEST(belt(key2, dwp(iv2, aad2)) | int8 | base16u, ct2_tag, "DF181ED008A20F43DCBBB93650DAD34B"sv);
+
+        // the ciphertext is belt-ctr with the same key and IV
+        auto msg = H(0, 77);
+        std::string ct = push_chunked(int8 | belt(key, dwp(iv, aad)) / int8, msg, msg.size());
+        ASSERT_EQ(ct.size(), (msg.size() + 8) * 2);
+        EXPECT_EQ(push_chunked(int8 | belt(key, ctr(iv)) / int8, msg, msg.size()), ct.substr(0, msg.size() * 2));
+
+        auto ctb = from_hex(ct);
+        for (size_t chunk : { 1, 3, 8, 15, 16, 17, 24, 25, 100 }) {
+            EXPECT_EQ(push_chunked(int8 | belt(key, dwp(iv, aad)) / int8, msg, chunk), ct) << "chunk " << chunk;
+            EXPECT_EQ(push_chunked(belt(key, dwp(iv, aad)) | int8, ctb, chunk), to_hex(msg)) << "chunk " << chunk;
+        }
+
+        // empty message, empty associated data
+        std::string tag_only = push_chunked(int8 | belt(key, dwp(iv)) / int8, {}, 1);
+        EXPECT_EQ(tag_only.size(), 16u);
+        EXPECT_EQ(push_chunked(belt(key, dwp(iv)) | int8, from_hex(tag_only), 1), "");
+
+        std::vector<unsigned char> bad = ctb;
+        bad[3] ^= 1;
+        CONV_PUSH_EXCEPTION_TEST(belt(key, dwp(iv, aad)) | int8, bad, "authentication failed");
+        pull_expect_error(belt(key, dwp(iv, aad)) | int8, bad, "authentication failed");
+        bad = ctb;
+        bad.back() ^= 0x80;
+        CONV_PUSH_EXCEPTION_TEST(belt(key, dwp(iv, aad)) | int8, bad, "authentication failed");
+        CONV_PUSH_EXCEPTION_TEST(belt(key, dwp(iv, H(16, 31))) | int8, ctb, "authentication failed");
+        CONV_PUSH_EXCEPTION_TEST(belt(key, dwp(H(193, 16), aad)) | int8, ctb, "authentication failed");
+
+        CONV_EXCEPTION_TEST(belt(key, dwp(iv)) | int8, from_hex("3b2e0aeb2b9185"), "insufficient input data");
+        CONV_EXCEPTION_TEST(int8 | belt(key, dwp(H(192, 12))) / int8, "a"sv, "belt-dwp: wrong IV size");
+
+        // one encrypter - one message
+        std::vector<unsigned char> out;
+        quark_push_iterator it{ int8 | belt(key, dwp(iv)) / int8, std::back_inserter(out) };
+        it << std::span{ msg };
+        it.finish();
+        EXPECT_THROW_PREFIX(it << std::span{ msg }, "belt-dwp: IV reuse");
+    }
+}
+
 // the mode objects build the same quarks as the old (cipher_mode_type, iv, padding) arguments
 void cipher_mode_objects_test()
 {

@@ -120,7 +120,7 @@ template <std::endian Endianness, typename ErrorHandlerT = throw_error_handler, 
 struct magma_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(!std::is_same_v<ModeT, gcm_mode>, "GCM requires a 128-bit block cipher, use MGM (mgm(...)) with Magma");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, mgm_mode>, "magma: unsupported mode (supported: block modes, MGM; GCM needs a 128-bit block)");
 
     cbyte_span_t key;
     ModeT mode;

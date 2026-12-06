@@ -17,7 +17,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct aes_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(!std::is_same_v<ModeT, mgm_mode>, "MGM is defined for Magma and Kuznyechik only");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode>, "aes: unsupported mode (supported: block modes, GCM)");
 
     cbyte_span_t key;
     int blocksize_in_bits;

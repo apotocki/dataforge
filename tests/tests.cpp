@@ -65,6 +65,7 @@ TEST(DataforgeTest, belt) { belt_test(); }
 TEST(DataforgeTest, magma) { magma_test(); }
 TEST(DataforgeTest, gcm) { gcm_test(); }
 TEST(DataforgeTest, mgm) { mgm_test(); }
+TEST(DataforgeTest, belt_aead) { belt_aead_test(); }
 TEST(DataforgeTest, cipher_mode_objects) { cipher_mode_objects_test(); }
 //TEST(DataforgeTest, kuznyechik) { kuznyechik_test(); }
 

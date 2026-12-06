@@ -59,34 +59,13 @@ class mgm_policy
         }
     };
 
-    // a * b, shift-and-add without data dependent branches
     static element multiply(element a, element b) noexcept
     {
         element r;
         if constexpr (NB == 8) {
-            uint64_t x = a.w[0], y = b.w[0], z = 0;
-            for (size_t i = 0; i < 64; ++i) {
-                z ^= x & (uint64_t(0) - (y & 1));
-                y >>= 1;
-                x = (x << 1) ^ (uint64_t(0x1b) & (uint64_t(0) - (x >> 63)));
-            }
-            r.w[0] = z;
+            r.w[0] = aead_detail::gf64_mul(a.w[0], b.w[0]);
         } else {
-            uint64_t xh = a.w[0], xl = a.w[1], zh = 0, zl = 0;
-            for (size_t k = 0; k < 2; ++k) {
-                uint64_t y = b.w[1 - k]; // from the least significant bits
-                for (size_t i = 0; i < 64; ++i) {
-                    uint64_t mask = uint64_t(0) - (y & 1);
-                    zh ^= xh & mask;
-                    zl ^= xl & mask;
-                    y >>= 1;
-                    uint64_t carry = uint64_t(0) - (xh >> 63);
-                    xh = (xh << 1) | (xl >> 63);
-                    xl = (xl << 1) ^ (uint64_t(0x87) & carry);
-                }
-            }
-            r.w[0] = zh;
-            r.w[1] = zl;
+            aead_detail::gf128_mul(a.w[0], a.w[1], b.w[0], b.w[1], r.w[0], r.w[1]);
         }
         return r;
     }

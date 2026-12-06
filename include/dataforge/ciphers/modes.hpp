@@ -16,6 +16,7 @@
 //     aes(128, key, cbc(iv, padding_type::pkcs))
 //     aes(128, key, gcm(iv, aad))
 //     magma(key, mgm(nonce, aad))
+//     belt(key, dwp(iv, aad))
 //
 // The type of the mode object is part of the cipher quark type, so the converter
 // that implements the mode is chosen at compile time (see cvt_resolver specializations
@@ -59,7 +60,7 @@ struct gcm_mode
     uint_least8_t tag_size = 16; // in bytes: 16, 15, 14, 13, 12, 8 or 4
 };
 
-// Multilinear Galois Mode, RFC 9058 (Ð 1323565.1.026-2019), for Magma and Kuznyechik.
+// Multilinear Galois Mode, RFC 9058 (Ð  1323565.1.026-2019), for Magma and Kuznyechik.
 // The nonce is one block long (8 or 16 bytes) and its most significant bit must be zero.
 // Encryption appends the tag to the ciphertext; decryption checks it in finish().
 // The message and the associated data must not both be empty.
@@ -70,13 +71,26 @@ struct mgm_mode
     uint_least8_t tag_size = 0; // in bytes, from 4 to the block size; 0 means the block size
 };
 
+// belt-dwp, STB 34.101.31: authenticated encryption for belt. The IV is 16 bytes,
+// the tag is 8 bytes; encryption appends it to the ciphertext, decryption checks it in finish().
+struct dwp_mode
+{
+    cbyte_span_t iv;
+    cbyte_span_t aad; // additional authenticated data
+};
+
 template <typename T> struct is_cipher_mode : std::false_type {};
 template <> struct is_cipher_mode<block_cipher_mode> : std::true_type {};
 template <> struct is_cipher_mode<gcm_mode> : std::true_type {};
 template <> struct is_cipher_mode<mgm_mode> : std::true_type {};
+template <> struct is_cipher_mode<dwp_mode> : std::true_type {};
 
 template <typename T>
 concept CipherMode = is_cipher_mode<std::remove_cvref_t<T>>::value;
+
+// for the static_assert of a cipher quark: the modes it supports
+template <typename ModeT, typename ... SupportedT>
+inline constexpr bool is_one_of_modes_v = (std::is_same_v<ModeT, SupportedT> || ...);
 
 namespace cipher_detail {
 
@@ -144,6 +158,15 @@ mgm_mode mgm(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = 0)
         cipher_detail::as_byte_span(std::forward<NonceT>(nonce)),
         cipher_detail::as_byte_span(std::forward<AadT>(aad)),
         static_cast<uint_least8_t>(tag_size <= 16 ? tag_size : 1) // 1 is rejected when the cipher is created
+    };
+}
+
+template <SpanConvertible IVT, SpanConvertible AadT = cbyte_span_t>
+dwp_mode dwp(IVT&& iv, AadT&& aad = {})
+{
+    return {
+        cipher_detail::as_byte_span(std::forward<IVT>(iv)),
+        cipher_detail::as_byte_span(std::forward<AadT>(aad))
     };
 }
 

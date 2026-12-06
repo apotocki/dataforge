@@ -17,7 +17,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct belt_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(!std::is_same_v<ModeT, mgm_mode>, "MGM is defined for Magma and Kuznyechik only");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, dwp_mode>, "belt: unsupported mode (supported: block modes, DWP, GCM)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -59,11 +59,35 @@ auto belt(
     return belt_qrk<>{ std::span{ key }, cmt, std::span{ iv }, pt };
 }
 
+// belt-mac, STB 34.101.31: a 64-bit MAC of the input, keyed hash style:
+//     int8 | belt_mac(key) | base16u
+template <typename ErrorHandlerT = throw_error_handler>
+struct belt_mac_qrk : cvt_qrk<ErrorHandlerT>
+{
+    using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
+
+    cbyte_span_t key; // 16, 24 or 32 bytes
+
+    template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
+    explicit belt_mac_qrk(KT key_val, EHArgTs&& ... ehargs)
+        : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
+        , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
+    {}
+};
+
+template <SpanConvertible KT>
+auto belt_mac(KT&& key)
+{
+    return belt_mac_qrk<>{ std::span{ key } } / int8;
+}
+
 }
 
 #include "../detail/ciphers/belt.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
 #include "../detail/utility/gcm_policy.hpp"
+#include "../detail/ciphers/belt_dwp.hpp"
+#include "../detail/ciphers/belt_mac.hpp"
 
 namespace dataforge {
 
@@ -89,6 +113,24 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<belt_qrk<ErrorHandlerT, gcm_mode>, DestQrkT>
 {
     using type = aead_decrypter<shared_algorithm<gcm_block_cipher<belt_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, belt_qrk<ErrorHandlerT, dwp_mode>>
+{
+    using type = aead_encrypter<shared_algorithm<belt_dwp_block_cipher<belt_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<belt_qrk<ErrorHandlerT, dwp_mode>, DestQrkT>
+{
+    using type = aead_decrypter<shared_algorithm<belt_dwp_block_cipher<belt_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, belt_mac_qrk<ErrorHandlerT>>
+{
+    using type = belt_mac_converter<ErrorHandlerT>;
 };
 
 }
