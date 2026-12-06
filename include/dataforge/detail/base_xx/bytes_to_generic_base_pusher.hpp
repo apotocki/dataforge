@@ -11,19 +11,37 @@
 
 namespace dataforge {
 
+// Bytes to a base of the alphabet's size (base58, ...): the bytes are one big-endian number written in that base, the
+// leading zero bytes as the alphabet's first character each. The number is accumulated as it comes (not at finish), so
+// the quadratic work goes along with the input: a caller reading it in parts sees the work progress and can stop it
+// between the parts. The value is kept as little-endian limbs in base radix_ = B^limb_digits_ (the largest power of the
+// base B not above 2^30), the input taken 4 bytes at a time: limb * 2^32 + carry stays below 2^63.
 template <std::integral BufferElementT, std::integral DblBufferElementT>
 class bytes_to_generic_base_pusher : public generic_pusher<void>
 {
-    static_assert(2 * sizeof(BufferElementT) == sizeof(DblBufferElementT));
+    static_assert(sizeof(BufferElementT) == 4 && sizeof(DblBufferElementT) == 8, "limbs of 32 bits with 64-bit arithmetic");
 
 protected:
     const std::span<const char> alphabet;
-    std::vector<BufferElementT> input;
-    std::vector<char> output;
+    std::vector<BufferElementT> limbs_;   // the value so far, the least significant limb first
+    DblBufferElementT radix_;
+    uint_least8_t limb_digits_;
+    uint_least8_t pending_count_ : 3;     // bytes in pending_, not yet in limbs_
+    uint_least8_t head_state : 1;
+    BufferElementT pending_;
 
-    uint_least8_t head_state: 1;
-    uint_least8_t reserved : 1;
-    uint_least8_t input_byte_offset: 6;
+    void mul_add(DblBufferElementT mult, DblBufferElementT carry)
+    {
+        for (auto& limb : limbs_) {
+            DblBufferElementT t = static_cast<DblBufferElementT>(limb) * mult + carry;
+            limb = static_cast<BufferElementT>(t % radix_);
+            carry = t / radix_;
+        }
+        while (carry) {
+            limbs_.push_back(static_cast<BufferElementT>(carry % radix_));
+            carry /= radix_;
+        }
+    }
 
 public:
     using input_element_type = unsigned char;
@@ -31,25 +49,22 @@ public:
 
     template <IntegralBasedQuark<8> SrcTagT, typename ErrorHandlerT>
     bytes_to_generic_base_pusher(SrcTagT const&, base_qrk<ErrorHandlerT> const& desttag)
-        : alphabet{ desttag.alphabet }, head_state{ 1 }, reserved{ 0 }, input_byte_offset{ 0 }
-    {}
-
-    inline void push_element(BufferElementT e)
+        : alphabet{ desttag.alphabet }, radix_{ 1 }, limb_digits_{ 0 }, pending_count_{ 0 }, head_state{ 1 }, pending_{ 0 }
     {
-        if constexpr (sizeof(BufferElementT) > 1) {
-            e &= 0xff;
-            //e <<= 8 * input_byte_offset;
-            if (!input_byte_offset) {
-                input.push_back(e);
-            } else {
-                input.back() = (input.back() << 8) | e;
-            }
-            ++input_byte_offset;
-            if (input_byte_offset == sizeof(BufferElementT)) {
-                input_byte_offset = 0;
-            }
-        } else {
-            input.push_back(static_cast<BufferElementT>(e));
+        DblBufferElementT const base = alphabet.size();
+        while (radix_ * base <= (DblBufferElementT{ 1 } << 30)) {
+            radix_ *= base;
+            ++limb_digits_;
+        }
+    }
+
+    inline void push_element(unsigned char e)
+    {
+        pending_ = (pending_ << 8) | e;
+        if (++pending_count_ == 4) {
+            mul_add(DblBufferElementT{ 1 } << 32, pending_);
+            pending_ = 0;
+            pending_count_ = 0;
         }
     }
 
@@ -65,13 +80,8 @@ public:
             if (ivals.empty()) return;
             head_state = 0;
         }
-        // to do: optimization for big endian platform?
-        if constexpr (sizeof(BufferElementT) > 1) {
-            for (auto ival : ivals) {
-                push_element(ival);
-            }
-        } else {
-            input.insert(input.end(), ivals.begin(), ivals.end());
+        for (auto ival : ivals) {
+            push_element(static_cast<unsigned char>(ival));
         }
     }
 
@@ -86,30 +96,27 @@ public:
                 head_state = 0;
             }
         }
-        push_element(static_cast<BufferElementT>(ival));
+        push_element(static_cast<unsigned char>(ival));
     }
 
     template <typename ConsumerT>
     void finish(ConsumerT cons)
     {
-        if (!input_byte_offset) input_byte_offset = sizeof(BufferElementT);
-        std::span<BufferElementT> in = input;
-        while (!in.empty()) {
-            DblBufferElementT carry = 0;
-            auto it = in.begin();
-            for (auto eit = in.end() - 1; it != eit; ++it) {
-                carry <<= 8 * sizeof(BufferElementT);
-                carry += *it;
-                *it = static_cast<BufferElementT>(carry / alphabet.size());
-                carry = carry % alphabet.size();
-            }
-            carry <<= 8 * input_byte_offset;
-            carry += *it;
-            *it = static_cast<BufferElementT>(carry / alphabet.size());
-            output.push_back(static_cast<char>(carry % alphabet.size()));
-            if (!in.front()) in = in.subspan(1);
+        if (pending_count_) {
+            mul_add(DblBufferElementT{ 1 } << (8 * pending_count_), pending_);
         }
-        for (auto rit = output.rbegin(), reit = output.rend(); rit != reit; ++rit) {
+        // the digits, the most significant first: the top limb without its leading zeros, the others in full
+        DblBufferElementT const base = alphabet.size();
+        std::vector<char> digits;
+        for (size_t i = 0; i < limbs_.size(); ++i) {
+            BufferElementT limb = limbs_[i];
+            bool const top = i + 1 == limbs_.size();
+            for (uint_least8_t d = 0; d < limb_digits_ && (!top || limb); ++d) {
+                digits.push_back(static_cast<char>(limb % base));
+                limb = static_cast<BufferElementT>(limb / base);
+            }
+        }
+        for (auto rit = digits.rbegin(), reit = digits.rend(); rit != reit; ++rit) {
             cons(alphabet[static_cast<unsigned char>(*rit)]);
         }
 
@@ -118,9 +125,9 @@ public:
 
     void reset()
     {
-        output.clear();
-        input_byte_offset = 0;
-        input.clear();
+        limbs_.clear();
+        pending_ = 0;
+        pending_count_ = 0;
         head_state = 1;
     }
 };
