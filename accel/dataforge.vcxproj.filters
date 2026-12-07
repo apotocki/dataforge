@@ -369,6 +369,18 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\kdf.hpp">
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\hashes\siphash.hpp">
+      <Filter>dataforge\detail\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\hashes\kmac.hpp">
+      <Filter>dataforge\detail\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\hashes\scrypt.hpp">
+      <Filter>dataforge\detail\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\hashes\argon2.hpp">
+      <Filter>dataforge\detail\hashes</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.ipp">
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
@@ -667,6 +679,18 @@
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\kdf.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\siphash.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\kmac.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\argon2.hpp">
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\md2.hpp">

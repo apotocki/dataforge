@@ -1,0 +1,114 @@
+/*=============================================================================
+    Copyright (c) 2026 Alexander Pototskiy
+
+    Use, modification and distribution is subject to the Boost Software
+    License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
+    http://www.boost.org/LICENSE_1_0.txt)
+==============================================================================*/
+#pragma once
+
+// Argon2 (RFC 9106, version 1.3): memory-hard password hashing and key derivation.
+//
+//     int8 | argon2id(salt, passes, memory_kib, lanes, size)                  the input is the password
+//     int8 | argon2id(salt, passes, memory_kib, lanes, size, secret, ad)      with the secret K and the
+//                                                                             associated data X
+//     argon2id(password, salt, passes, memory_kib, lanes, size [, secret, ad])
+//                                                                             -> std::vector<unsigned char>
+//     argon2d(...), argon2i(...)                                              the other two types
+//
+// passes is t (at least 1), memory_kib is m (KiB, at least 8 per lane), lanes is the
+// parallelism p (1 to 2^24 - 1), size the tag length T (at least 4 bytes); the salt is at least
+// 8 bytes. RFC 9106 recommends argon2id with t = 1, m = 2 GiB, p = 4, or t = 3, m = 64 MiB, p = 4
+// when the memory is short. The memory (m rounded down to a multiple of 4 p KiB) is allocated for
+// the derivation (std::bad_alloc if it is not available). The lanes are computed one after
+// another on the calling thread: the result is that of p lanes, the time that of one thread.
+//
+// The result is the raw tag, not the encoded "$argon2id$v=19$..." string. Like the other KDF
+// quarks it collects the whole input and outputs the tag in finish(); the salt, secret and
+// associated data are copied when the converter is made. Wrong parameters throw
+// std::invalid_argument.
+
+#include "../detail/quarks.hpp"
+#include "../ciphers/modes.hpp" // cipher_detail::as_byte_span
+#include "../detail/hashes/argon2.hpp"
+#include "../detail/hashes/kdf.hpp" // kdf_converter
+
+namespace dataforge {
+
+struct argon2_qrk : cvt_qrk<void>
+{
+    argon2_detail::params params;
+    cbyte_span_t salt;
+    cbyte_span_t secret;
+    cbyte_span_t ad;
+
+    argon2_qrk(argon2_detail::params const& pr, cbyte_span_t s, cbyte_span_t k, cbyte_span_t x)
+        : params{ pr }, salt{ s }, secret{ k }, ad{ x }
+    {}
+
+    void check() const { argon2_detail::check(params, salt.size(), secret.size(), ad.size()); }
+
+    // the span parameters, copied by the converter
+    std::array<cbyte_span_t*, 3> param_spans() noexcept { return { &salt, &secret, &ad }; }
+
+    std::vector<unsigned char> derive(cbyte_span_t password) const
+    {
+        return argon2_detail::argon2(params, password, salt, secret, ad);
+    }
+};
+
+namespace argon2_detail {
+
+template <typename SaltT, typename SecretT, typename AdT>
+argon2_qrk make_qrk(argon2_type type, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes, size_t size, SecretT&& secret, AdT&& ad)
+{
+    return argon2_qrk{ params{ type, passes, memory_kib, lanes, size },
+        cipher_detail::as_byte_span(std::forward<SaltT>(salt)),
+        cipher_detail::as_byte_span(std::forward<SecretT>(secret)),
+        cipher_detail::as_byte_span(std::forward<AdT>(ad)) };
+}
+
+template <typename PasswordT, typename SaltT, typename SecretT, typename AdT>
+std::vector<unsigned char> derive(argon2_type type, PasswordT&& password, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes, size_t size, SecretT&& secret, AdT&& ad)
+{
+    return argon2(params{ type, passes, memory_kib, lanes, size },
+        cipher_detail::as_byte_span(std::forward<PasswordT>(password)),
+        cipher_detail::as_byte_span(std::forward<SaltT>(salt)),
+        cipher_detail::as_byte_span(std::forward<SecretT>(secret)),
+        cipher_detail::as_byte_span(std::forward<AdT>(ad)));
+}
+
+}
+
+// ---- quarks and functions; the quark takes the salt first, the function the password, then the salt
+
+#define DATAFORGE_ARGON2_FUNCTIONS(name, type)                                                                          \
+template <SpanConvertible SaltT, SpanConvertible SecretT = cbyte_span_t, SpanConvertible AdT = cbyte_span_t>          \
+auto name(SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes, size_t size,           \
+    SecretT&& secret = {}, AdT&& ad = {})                                                                              \
+{                                                                                                                      \
+    return argon2_detail::make_qrk(type, std::forward<SaltT>(salt), passes, memory_kib, lanes, size,                   \
+        std::forward<SecretT>(secret), std::forward<AdT>(ad)) / int8;                                                  \
+}                                                                                                                      \
+template <SpanConvertible PasswordT, SpanConvertible SaltT, SpanConvertible SecretT = cbyte_span_t,                    \
+    SpanConvertible AdT = cbyte_span_t>                                                                                \
+std::vector<unsigned char> name(PasswordT&& password, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib,  \
+    uint_least32_t lanes, size_t size, SecretT&& secret = {}, AdT&& ad = {})                                           \
+{                                                                                                                      \
+    return argon2_detail::derive(type, std::forward<PasswordT>(password), std::forward<SaltT>(salt), passes,           \
+        memory_kib, lanes, size, std::forward<SecretT>(secret), std::forward<AdT>(ad));                                \
+}
+
+DATAFORGE_ARGON2_FUNCTIONS(argon2d, argon2_type::d)
+DATAFORGE_ARGON2_FUNCTIONS(argon2i, argon2_type::i)
+DATAFORGE_ARGON2_FUNCTIONS(argon2id, argon2_type::id)
+
+#undef DATAFORGE_ARGON2_FUNCTIONS
+
+template <IntegralBasedQuark<8> FromQuarkT>
+struct cvt_resolver<FromQuarkT, argon2_qrk>
+{
+    using type = buffered_puller<kdf_detail::kdf_converter<argon2_qrk>>;
+};
+
+}

@@ -426,6 +426,10 @@ apply. With random nonces prefer `xchacha20_poly1305`: 24 bytes are safe to choo
 | `int8 \| pbkdf2(hash, salt, iterations, size)` | `hashes/kdf.hpp` | PBKDF2 (RFC 8018) with HMAC: a key of `size` bytes from the password (the input) |
 | `int8 \| hkdf(hash, salt, info, size)` | `hashes/kdf.hpp` | HKDF (RFC 5869): a key of `size` bytes (at most 255 digests) from the secret IKM (the input) |
 | `int8 \| hkdf_expand(hash, info, size)`, `int8 \| hkdf_extract(hash, salt)` | `hashes/kdf.hpp` | the two steps of HKDF: OKM from PRK, PRK from IKM (`hkdf_extract` is `hmac(hash, salt)`) |
+| `int8 \| scrypt(salt, N, r, p, size)` | `hashes/scrypt.hpp` | scrypt (RFC 7914): a key of `size` bytes from the password; N a power of 2 (the cost), r the block size, p the parallelization; the memory is 128 r N bytes |
+| `int8 \| argon2id(salt, passes, memory_kib, lanes, size)`, also with `secret, ad`; `argon2i`, `argon2d` | `hashes/argon2.hpp` | Argon2 version 1.3 (RFC 9106): the raw tag of `size` bytes (at least 4) from the password; the salt is at least 8 bytes |
+| `int8 \| kmac128(key, size, custom = {})`, `kmac256`, `kmacxof128`, `kmacxof256` | `hashes/kmac.hpp` | KMAC and KMACXOF (NIST SP 800-185): a tag of `size` bytes, a key of any length, an optional customization string |
+| `int8 \| siphash(key, c = 2, d = 4)`, `siphash128(key, c = 2, d = 4)` | `hashes/siphash.hpp` | SipHash-c-d with a 16-byte key: an 8 or 16-byte tag (the little-endian words, as the reference implementation outputs them) |
 | `int8 \| poly1305(key)` | `poly1305.hpp` | 16-byte Poly1305 tag (RFC 8439); the 32-byte key is used for one message only |
 | `int8 \| belt_mac(key)` | `belt.hpp` | 8-byte belt-mac (STB 34.101.31) |
 | `belt_krp(key, size, level, header)` | `belt.hpp` | belt-krp: a key of `size` bytes bound to a 12-byte level and a 16-byte header |
@@ -479,8 +483,34 @@ std::string okm;                                         // the same through a p
     << ikm).finish();
 ```
 
+For passwords use scrypt or Argon2 rather than PBKDF2: they also take memory, which makes
+guessing with many parallel cores expensive. RFC 9106 recommends Argon2id with 1 pass, 2 GiB and
+4 lanes, or 3 passes, 64 MiB and 4 lanes when the memory is short; RFC 7914 used N = 2^20,
+r = 8, p = 1 for files. The memory is allocated for each derivation (`std::bad_alloc` if it is not
+available), and the lanes are computed one after another on the calling thread: the result is that
+of p lanes, the time that of one thread. Argon2 returns the raw tag, not the encoded
+`$argon2id$v=19$...` string. The function forms take the password first:
+`scrypt(password, salt, N, r, p, size)`,
+`argon2id(password, salt, passes, memory_kib, lanes, size[, secret, ad])`.
+
+```cpp
+#include "dataforge/hashes/argon2.hpp"
+
+auto key = argon2id(password, salt, 3, 64 * 1024, 4, 32);  // t = 3, m = 64 MiB, p = 4, 32 bytes
+
+std::string tag;                                           // the same through a pipeline
+(quark_push_iterator{ int8 | argon2id(salt, 3, 64 * 1024, 4, 32) | base16l, std::back_inserter(tag) }
+    << password).finish();
+```
+
+KMAC and SipHash are streaming MACs like HMAC: the key (and the customization string of KMAC)
+is read when the converter is made, and one converter authenticates many messages. KMAC binds the
+output size into the tag; a shorter output of KMACXOF is a prefix of a longer one. SipHash is a
+fast keyed hash for short inputs (hash tables against flooding), not a general MAC: its tag is
+64 or 128 bits.
+
 Pass strings as `std::string_view` (`"salt"sv`): a string literal as such is an array that ends
-with its `' '`, which would become a byte of the salt.
+with its `'\0'`, which would become a byte of the salt.
 
 ---
 
@@ -506,6 +536,9 @@ with its `' '`, which would become a byte of the salt.
 | `OCB: wrong nonce size, 1 to 15 bytes expected`, `OCB: wrong tag size, 1 to 16 bytes expected`, `EAX: wrong tag size, 1 to 16 bytes expected` | OCB, EAX parameters (`std::invalid_argument`) |
 | `SIV: the two keys must be of the same size` | SIV: K1 and K2 differ in size (`std::invalid_argument`) |
 | `GCM-SIV: wrong nonce size, 12 bytes expected`, `GCM-SIV: the key must be 16 or 32 bytes` | GCM-SIV parameters (`std::invalid_argument`) |
+| `scrypt: N must be a power of 2 greater than 1`, `scrypt: r and p must be positive`, `scrypt: N must be less than 2^(16 r)`, `scrypt: p * r must be less than 2^30`, `scrypt: the key size must be positive` | scrypt parameters (`std::invalid_argument`) |
+| `argon2: the salt must be at least 8 bytes`, `argon2: the tag size must be at least 4 bytes`, `argon2: the number of passes must be at least 1`, `argon2: the parallelism must be 1 to 2^24 - 1`, `argon2: the memory must be at least 8 KiB per lane` | Argon2 parameters (`std::invalid_argument`) |
+| `kmac: the output size must be positive`, `siphash: wrong key size, 16 bytes expected`, `siphash: the number of rounds must be at least 1` | KMAC, SipHash parameters (`std::invalid_argument`) |
 | `CMAC: the cipher must be given without a mode`, `CMAC: the tag size must not exceed the block size`, `CMAC requires a 64 or 128-bit block cipher` | CMAC parameters (`std::invalid_argument`) |
 | `xts: a data unit must be at least 16 bytes` | XTS: the input (or its last sector) is 1 to 15 bytes |
 | `xts: the two keys must differ`, `xts: the two keys must be of the same size`, `xts: wrong tweak size, ...`, `xts requires a 128-bit block cipher` | XTS parameters (`std::invalid_argument`) |
@@ -520,4 +553,4 @@ implementations against the published vectors: FIPS 197 and the GCM paper (McGre
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
 RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
-vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). They are also the most complete usage examples.
+vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_scrypt_argon2.cpp` checks scrypt against RFC 7914 and the Botan / OpenSSL vectors, and Argon2d, Argon2i and Argon2id against RFC 9106 and the Botan / Go x/crypto vectors (tags of 4 to 320 bytes, up to 64 lanes, with and without the secret and the associated data). `tests/test_siphash_kmac.cpp` checks SipHash-2-4 (64 and 128-bit) against the vectors of the reference implementation and KMAC against NIST SP 800-185 and the Botan / OpenSSL vectors; other SipHash round counts, KMACXOF and long outputs against independent implementations (Python, pycryptodome). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). They are also the most complete usage examples.

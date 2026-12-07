@@ -57,6 +57,10 @@ TEST(DataforgeTest, whirlpool) { whirlpool_test(); }
 TEST(DataforgeTest, hmac) { hmac_test(); }
 TEST(DataforgeTest, pbkdf2) { pbkdf2_test(); }
 TEST(DataforgeTest, hkdf) { hkdf_test(); }
+TEST(DataforgeTest, siphash) { siphash_test(); }
+TEST(DataforgeTest, kmac) { kmac_test(); }
+TEST(DataforgeTest, scrypt) { scrypt_test(); }
+TEST(DataforgeTest, argon2) { argon2_test(); }
 TEST(DataforgeTest, ccm) { ccm_test(); }
 TEST(DataforgeTest, key_wrap) { key_wrap_test(); }
 TEST(DataforgeTest, cmac) { cmac_test(); }

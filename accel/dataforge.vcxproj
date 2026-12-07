@@ -150,6 +150,10 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\hmac.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\kdf.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\siphash.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\kmac.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\scrypt.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.ipp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\md2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\md2.ipp" />
@@ -217,6 +221,10 @@
     <ClInclude Include="..\include\dataforge\hashes\gost.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\hmac.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\kdf.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\siphash.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\kmac.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\md2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\md4.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\md5.hpp" />

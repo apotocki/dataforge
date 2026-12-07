@@ -24,6 +24,12 @@
     <ClCompile Include="..\tests\test_ciphers.cpp">
       <Filter>test</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\test_scrypt_argon2.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\test_siphash_kmac.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_param_lifetime.cpp">
       <Filter>test</Filter>
     </ClCompile>

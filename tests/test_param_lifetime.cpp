@@ -18,6 +18,10 @@
 #include "dataforge/hashes/sha2.hpp"
 #include "dataforge/hashes/hmac.hpp"
 #include "dataforge/hashes/kdf.hpp"
+#include "dataforge/hashes/kmac.hpp"
+#include "dataforge/hashes/siphash.hpp"
+#include "dataforge/hashes/scrypt.hpp"
+#include "dataforge/hashes/argon2.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -141,6 +145,10 @@ void param_lifetime_test()
     check([](buffers const& b) { return int8 | pbkdf2(sha256, b[0], 3, 40); }, { n16 }, msg, "PBKDF2");
     check([](buffers const& b) { return int8 | hkdf(sha256, b[0], b[1], 50); }, { n16, aad }, msg, "HKDF");
     check([](buffers const& b) { return int8 | hkdf_expand(sha256, b[0], 50); }, { aad }, k32, "HKDF-Expand");
+    check([](buffers const& b) { return int8 | siphash(b[0]); }, { k16 }, msg, "SipHash");
+    check([](buffers const& b) { return int8 | kmac256(b[0], 40, b[1]); }, { k32, aad }, msg, "KMAC");
+    check([](buffers const& b) { return int8 | scrypt(b[0], 16, 2, 2, 40); }, { n16 }, msg, "scrypt");
+    check([](buffers const& b) { return int8 | argon2id(b[0], 2, 16, 2, 40, b[1], b[2]); }, { n16, k32, aad }, msg, "Argon2id");
 }
 
 }
