@@ -187,6 +187,29 @@ void keccak_ctx<Rounds>::finalize()
     buffer_[offset - 1] |= 0x80;
 
     process_block(buffer_);
+
+    // an output longer than the rate (SHAKE) is squeezed: rate bytes of the state, the
+    // permutation, the next rate bytes, ... (all the rates are multiples of 8 bytes)
+    out_.clear();
+    const size_t len = digest_length();
+    if (len > block_size_) {
+        const size_t words = (len + 7) / 8, rate_words = block_size_ / 8;
+        out_.resize(words);
+        for (size_t pos = 0;;) {
+            const size_t n = (std::min)(rate_words, words - pos);
+            std::copy(hash_, hash_ + n, out_.data() + pos);
+            pos += n;
+            if (pos == words) break;
+            permute();
+        }
+    }
+}
+
+template <size_t Rounds>
+void keccak_ctx<Rounds>::permute()
+{
+    alignas(8) static constexpr uint_least8_t zeros[max_block_size] = {};
+    process_block(zeros);
 }
 
 }

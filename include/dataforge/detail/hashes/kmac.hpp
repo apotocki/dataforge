@@ -38,8 +38,7 @@ struct cshake_sponge : sha3_detail::keccak_ctx<24>
             out += m;
             n -= m;
             if (!n) break;
-            alignas(8) static constexpr unsigned char zeros[max_block_size] = {};
-            process_block(zeros);
+            permute();
         }
     }
 

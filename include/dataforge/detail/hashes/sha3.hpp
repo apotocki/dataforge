@@ -7,6 +7,8 @@
 ==============================================================================*/
 #pragma once
 
+#include <vector>
+
 #include "../utility/digest_base.hpp"
 
 namespace dataforge {
@@ -45,7 +47,13 @@ struct keccak_ctx : keccak_ctx_defs<Rounds>
     using digest_word_type = uint_least64_t;
     static constexpr size_t digest_word_bit_count = 64;
     
-    inline std::span<digest_word_type, state_size> digest_span() { return hash_; }
+    // the digest after finalize(): the state, or the squeezed output when it is longer than the
+    // rate (SHAKE)
+    inline std::span<digest_word_type> digest_span()
+    {
+        if (out_.empty()) return { hash_, state_size };
+        return { out_.data(), out_.size() };
+    }
 
     keccak_ctx(size_t bitsize, size_t d, uint_least8_t pad);
 
@@ -59,6 +67,9 @@ struct keccak_ctx : keccak_ctx_defs<Rounds>
 protected:
     void process_block(const void* msg);
     void process_buffer();
+
+    // the permutation alone (the next block of the output is squeezed after it)
+    void permute();
 
 protected:
     size_t bits_;
@@ -77,6 +88,9 @@ protected:
     uint_least8_t buffer_[max_block_size];
 
     uint_least8_t pad_;
+
+    /// the output longer than the rate, in words (empty otherwise)
+    std::vector<uint_least64_t> out_;
 };
 
 struct sha3_impl : keccak_ctx<24>
