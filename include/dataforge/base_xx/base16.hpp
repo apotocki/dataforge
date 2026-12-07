@@ -26,8 +26,8 @@ struct base16_qrk : int_qrk<8, ErrorHandlerT>
     {}
 };
 
-inline base16_qrk<> base16u{ true };
-inline base16_qrk<> base16l{ false };
+inline base16_qrk<throw_error_handler> base16u{ true };
+inline base16_qrk<throw_error_handler> base16l{ false };
 
 template <typename ErrorHandlerT>
 inline base16_qrk<ErrorHandlerT> base16(bool is_upper_letters, ErrorHandlerT eh)

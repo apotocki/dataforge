@@ -41,16 +41,16 @@ protected:
 };
 
 template <size_t E1>
-inline base_qrk<> base(std::span<const char, E1> alphabet)
+inline base_qrk<throw_error_handler> base(std::span<const char, E1> alphabet)
 {
-    return base_qrk<>(alphabet, std::span<const uint8_t>{});
+    return base_qrk<throw_error_handler>(alphabet, std::span<const uint8_t>{});
 }
 
 template <size_t E1, typename MET, size_t E2>
 requires (sizeof(MET) == 1 && std::is_integral_v<MET>)
-inline base_qrk<> base(std::span<const char, E1> alphabet, std::span<const MET, E2> matrix)
+inline base_qrk<throw_error_handler> base(std::span<const char, E1> alphabet, std::span<const MET, E2> matrix)
 {
-    return base_qrk<>(alphabet, matrix);
+    return base_qrk<throw_error_handler>(alphabet, matrix);
 }
 
 }

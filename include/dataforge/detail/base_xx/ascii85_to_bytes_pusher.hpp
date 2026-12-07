@@ -96,7 +96,7 @@ public:
 template <typename FromEHT, IntegralBasedQuark<8> ToQuarkT>
 struct cvt_resolver<ascii85_qrk<FromEHT>, ToQuarkT>
 {
-    using type = ascii85_to_bytes_pusher<FromEHT>;
+    using type = buffered_puller<ascii85_to_bytes_pusher<FromEHT>>;
 };
 
 }

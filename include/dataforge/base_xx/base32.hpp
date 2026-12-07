@@ -114,10 +114,10 @@ struct base32_qrk : base_qrk<ErrorHandlerT>
     {}
 };
 
-inline base32_qrk<> base32{ '=', std::span{ base32_detail::alphabet, 32 }, std::span{ base32_detail::matrix, 256 }};
-inline base32_qrk<> base32hex{ '=', std::span{ base32_detail::hex_alphabet, 32 }, std::span{ base32_detail::hex_matrix, 256 } };
-inline base32_qrk<> base32cf{ 0, std::span{ base32_detail::crockford_alphabet, 32 }, std::span{ base32_detail::crockford_matrix, 256 } };
-inline base32_qrk<> zbase32{ 0, std::span{ base32_detail::z_alphabet, 32 }, std::span{ base32_detail::z_matrix, 256 } };
+inline base32_qrk<throw_error_handler> base32{ '=', std::span{ base32_detail::alphabet, 32 }, std::span{ base32_detail::matrix, 256 }};
+inline base32_qrk<throw_error_handler> base32hex{ '=', std::span{ base32_detail::hex_alphabet, 32 }, std::span{ base32_detail::hex_matrix, 256 } };
+inline base32_qrk<throw_error_handler> base32cf{ 0, std::span{ base32_detail::crockford_alphabet, 32 }, std::span{ base32_detail::crockford_matrix, 256 } };
+inline base32_qrk<throw_error_handler> zbase32{ 0, std::span{ base32_detail::z_alphabet, 32 }, std::span{ base32_detail::z_matrix, 256 } };
 
 template <typename ErrorHandlerT>
 inline base32_qrk<ErrorHandlerT> base32_weh(ErrorHandlerT err)

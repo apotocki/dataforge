@@ -234,6 +234,7 @@ void base58_test();
 void base64_test();
 void ascii85_test();
 void z85_test();
+void base_xx_pull_test();
 void endian_encoding_test();
 
 void utf_test();

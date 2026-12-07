@@ -79,7 +79,7 @@ public:
 template <IntegralBasedQuark<8> FromQuarkT, typename ToEHT>
 struct cvt_resolver<FromQuarkT, base32_qrk<ToEHT>>
 {
-    using type = bytes_to_base32_pusher;
+    using type = buffered_puller<bytes_to_base32_pusher>;
 };
 
 }

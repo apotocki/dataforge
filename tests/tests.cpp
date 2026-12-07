@@ -32,6 +32,7 @@ TEST(DataforgeTest, base58) { base58_test(); }
 TEST(DataforgeTest, base64) { base64_test(); }
 TEST(DataforgeTest, ascii85) { ascii85_test(); }
 TEST(DataforgeTest, z85) { z85_test(); }
+TEST(DataforgeTest, base_xx_pull) { base_xx_pull_test(); }
 TEST(DataforgeTest, endian_encoding) { endian_encoding_test(); }
 
 TEST(DataforgeTest, utf) { utf_test(); }

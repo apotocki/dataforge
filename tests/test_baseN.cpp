@@ -159,8 +159,8 @@ void generic_base_test()
 
     const unsigned char in_36_0[] = { 0xff, 0xee };
     std::string strval_36_0 = "1ejy";
-    DATAFORGE_PUSH_TEST(int8 | base(std::span{ alphabet36, 36 }), in_36_0, strval_36_0);
-    DATAFORGE_PUSH_TEST(base(std::span{ alphabet36, 36 }) | int8, strval_36_0, std::span{ in_36_0 });
+    DATAFORGE_TEST(int8 | base(std::span{ alphabet36, 36 }), in_36_0, strval_36_0);
+    DATAFORGE_TEST(base(std::span{ alphabet36, 36 }) | int8, strval_36_0, std::span{ in_36_0 });
 }
 
 void base16_test()
@@ -174,22 +174,22 @@ void base16_test()
 
 void base32_test()
 {
-    DATAFORGE_PUSH_TEST_SET(int8 | base32, base32_encode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(base32 | int8, base32_decode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(int8 | base32hex, base32hex_encode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(base32hex | int8, base32hex_decode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(int8 | base32cf, base32cf_encode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(base32cf | int8, base32cf_decode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(int8 | zbase32, zbase32_encode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(zbase32 | int8, zbase32_decode_test_set{});
+    DATAFORGE_TEST_SET(int8 | base32, base32_encode_test_set{});
+    DATAFORGE_TEST_SET(base32 | int8, base32_decode_test_set{});
+    DATAFORGE_TEST_SET(int8 | base32hex, base32hex_encode_test_set{});
+    DATAFORGE_TEST_SET(base32hex | int8, base32hex_decode_test_set{});
+    DATAFORGE_TEST_SET(int8 | base32cf, base32cf_encode_test_set{});
+    DATAFORGE_TEST_SET(base32cf | int8, base32cf_decode_test_set{});
+    DATAFORGE_TEST_SET(int8 | zbase32, zbase32_encode_test_set{});
+    DATAFORGE_TEST_SET(zbase32 | int8, zbase32_decode_test_set{});
 }
 
 void base58_test()
 {
     const unsigned char in[] = { 58 };
     std::string strval = "21";
-    DATAFORGE_PUSH_TEST(int8 | base58<false>(base58_type::BITCOIN), in, strval);
-    DATAFORGE_PUSH_TEST(base58(base58_type::BITCOIN) | int8, strval, std::span{ in });
+    DATAFORGE_TEST(int8 | base58<false>(base58_type::BITCOIN), in, strval);
+    DATAFORGE_TEST(base58(base58_type::BITCOIN) | int8, strval, std::span{ in });
 
     std::vector<char> result;
     auto pconv = dynamic_push_converter<uint8_t> { int8 | base58<false>(base58_type::BITCOIN) / int8 | buffer<uint8_t>(65536), std::back_inserter(result) };
@@ -199,35 +199,35 @@ void base58_test()
 
     const unsigned char in0[] = { 0, 'C', 'a', 't', 'C', 'a' };
     std::string strval0 = "18bv6TtL";
-    DATAFORGE_PUSH_TEST(int8 | base58(base58_type::BITCOIN), in0, strval0);
-    DATAFORGE_PUSH_TEST(base58(base58_type::BITCOIN) | int8, strval0, std::span{ in0 });
+    DATAFORGE_TEST(int8 | base58(base58_type::BITCOIN), in0, strval0);
+    DATAFORGE_TEST(base58(base58_type::BITCOIN) | int8, strval0, std::span{ in0 });
 
     std::string strval1 = "StV1DL6CwTryKyV";
     std::string in1 = "hello world";
-    DATAFORGE_PUSH_TEST(int8 | base58(base58_type::BITCOIN), in1, strval1);
-    DATAFORGE_PUSH_TEST(base58(base58_type::BITCOIN) | int8, strval1, std::span{ in1 });
+    DATAFORGE_TEST(int8 | base58(base58_type::BITCOIN), in1, strval1);
+    DATAFORGE_TEST(base58(base58_type::BITCOIN) | int8, strval1, std::span{ in1 });
     
 
     std::string strval2 = "16ftSEQ4ctQFDtVZiUBusQUjRrGhM3JYwe";
     const unsigned char in2[] = { 0x00, 0x3e, 0x33, 0x5f, 0x0a, 0xb2, 0x09, 0xa2, 0x24, 0x9f, 0xb6, 0x4b, 0xad, 0xf3, 0xc1, 0xe4, 0xb0, 0xa8, 0xc8, 0xea, 0x70, 0x11, 0x7e, 0xd3, 0x85 };
     const unsigned char in2_c[] = { 0x00, 0x3e, 0x33, 0x5f, 0x0a, 0xb2, 0x09, 0xa2, 0x24, 0x9f, 0xb6, 0x4b, 0xad, 0xf3, 0xc1, 0xe4, 0xb0, 0xa8, 0xc8, 0xea, 0x70 };
-    DATAFORGE_PUSH_TEST(int8 | base58(base58_type::BITCOIN), in2, strval2);
-    DATAFORGE_PUSH_TEST(base58(base58_type::BITCOIN) | int8, strval2, std::span{ in2 });
-    DATAFORGE_PUSH_TEST(base58check(base58_type::BITCOIN) | int8, strval2, std::span{ in2_c });
-    DATAFORGE_PUSH_TEST(int8 | base58check(base58_type::BITCOIN), in2_c, strval2);
+    DATAFORGE_TEST(int8 | base58(base58_type::BITCOIN), in2, strval2);
+    DATAFORGE_TEST(base58(base58_type::BITCOIN) | int8, strval2, std::span{ in2 });
+    DATAFORGE_TEST(base58check(base58_type::BITCOIN) | int8, strval2, std::span{ in2_c });
+    DATAFORGE_TEST(int8 | base58check(base58_type::BITCOIN), in2_c, strval2);
 
     std::string in3 = "hello world";
     std::string strval3 = "3vQB7B6MrGQZaxCuFg4oh";
-    DATAFORGE_PUSH_TEST(int8 | base58check(base58_type::BITCOIN), in3, strval3);
-    DATAFORGE_PUSH_TEST(base58check(base58_type::BITCOIN) | int8, strval3, std::span{ in3 });
+    DATAFORGE_TEST(int8 | base58check(base58_type::BITCOIN), in3, strval3);
+    DATAFORGE_TEST(base58check(base58_type::BITCOIN) | int8, strval3, std::span{ in3 });
 
     std::string strval4_gmp = "1LDlk6QWOejX6rPrJ";
     std::string strval4_bitcoin = "2NEpo7TZRhna7vSvL";
     std::string in4 = "Hello world!";
-    DATAFORGE_PUSH_TEST(int8 | base58(base58_type::GMP), in4, strval4_gmp);
-    DATAFORGE_PUSH_TEST(base58(base58_type::GMP) | int8, strval4_gmp, std::span{ in4 });
-    DATAFORGE_PUSH_TEST(int8 | base58(base58_type::BITCOIN), in4, strval4_bitcoin);
-    DATAFORGE_PUSH_TEST(base58(base58_type::BITCOIN) | int8, strval4_bitcoin, std::span{ in4 });
+    DATAFORGE_TEST(int8 | base58(base58_type::GMP), in4, strval4_gmp);
+    DATAFORGE_TEST(base58(base58_type::GMP) | int8, strval4_gmp, std::span{ in4 });
+    DATAFORGE_TEST(int8 | base58(base58_type::BITCOIN), in4, strval4_bitcoin);
+    DATAFORGE_TEST(base58(base58_type::BITCOIN) | int8, strval4_bitcoin, std::span{ in4 });
 }
 
 void base64_test()
@@ -238,14 +238,59 @@ void base64_test()
 
 void ascii85_test()
 {
-    DATAFORGE_PUSH_TEST_SET(int8 | ascii85, ascii85_encode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(ascii85 | int8, ascii85_decode_test_set{});
+    DATAFORGE_TEST_SET(int8 | ascii85, ascii85_encode_test_set{});
+    DATAFORGE_TEST_SET(ascii85 | int8, ascii85_decode_test_set{});
 }
 
 void z85_test()
 {
-    DATAFORGE_PUSH_TEST_SET(int8 | z85, z85_encode_test_set{});
-    DATAFORGE_PUSH_TEST_SET(z85 | int8, z85_decode_test_set{});
+    DATAFORGE_TEST_SET(int8 | z85, z85_encode_test_set{});
+    DATAFORGE_TEST_SET(z85 | int8, z85_decode_test_set{});
+}
+
+// the pull model of the text encodings: long inputs (more than one portion of buffered_puller), the
+// encoder and the decoder in one chain, and the errors
+void base_xx_pull_test()
+{
+    std::vector<unsigned char> data(10000);
+    for (size_t i = 0; i < data.size(); ++i) data[i] = static_cast<unsigned char>((i * 7919) >> 3);
+    data[0] = data[1] = 0; // leading zeros: base58 writes them as the first character of the alphabet
+
+    auto pull_all = [](auto chain, auto const& input) {
+        std::vector<unsigned char> r;
+        quark_pull_iterator it{ std::move(chain), input };
+        for (auto sp = *it; !sp.empty(); sp = *++it) r.insert(r.end(), sp.begin(), sp.end());
+        return r;
+    };
+    auto push_all = [](auto chain, auto const& input) {
+        std::vector<unsigned char> r;
+        quark_push_iterator it{ std::move(chain), std::back_inserter(r) };
+        it << std::span{ input };
+        it.finish();
+        return r;
+    };
+    EXPECT_EQ(pull_all(int8 | base32 | int8, data), data);
+    EXPECT_EQ(pull_all(int8 | zbase32 | int8, data), data);
+    EXPECT_EQ(pull_all(int8 | ascii85 | int8, data), data);
+    EXPECT_EQ(pull_all(int8 | z85 | int8, data), data);
+    EXPECT_EQ(pull_all(int8 | base58(base58_type::BITCOIN) | int8, data), data);
+    EXPECT_EQ(pull_all(int8 | base58check(base58_type::BITCOIN) | int8, data), data);
+    EXPECT_EQ(pull_all(int8 | base32, data), push_all(int8 | base32, data));
+    EXPECT_EQ(pull_all(int8 | base58(base58_type::BITCOIN), data), push_all(int8 | base58(base58_type::BITCOIN), data));
+
+    // errors, in both models
+    CONV_EXCEPTION_TEST(base32 | int8, std::string("MZXW6!=="), "unexpected character");
+    CONV_EXCEPTION_TEST(zbase32 | int8, std::string("yb!"), "unexpected character");
+    CONV_EXCEPTION_TEST(base16u | int8, std::string("0G"), "unexpected character");
+    CONV_PUSH_EXCEPTION_TEST(base16u | int8, std::string("012"), "unfinished base16 sequence");
+    static const char alphabet3[] = { 'a', 'b', 'c' };
+    CONV_EXCEPTION_TEST(base(std::span{ alphabet3, 3 }) | int8, std::string("abd"), "wrong character");
+    CONV_EXCEPTION_TEST(ascii85 | int8, std::string("87cURD~"), "Unexpected character");
+    CONV_EXCEPTION_TEST(z85 | int8, std::string("HelloWorld~"), "Unexpected character");
+    CONV_EXCEPTION_TEST(base58(base58_type::BITCOIN) | int8, std::string("3mJr0"), "wrong character");
+    std::string bad = "3vQB7B6MrGQZaxCuFg4oh"; // base58check of "hello world" with the last character changed
+    bad.back() = 'i';
+    CONV_EXCEPTION_TEST(base58check(base58_type::BITCOIN) | int8, bad, "base58 check error");
 }
 
 // `be` / `le` followed by a text encoding of bytes: the encoding of the big / little-endian bytes
@@ -290,6 +335,19 @@ void endian_encoding_test()
     EXPECT_EQ(decode(base58(base58_type::BITCOIN) | be | int32, encode(int8 | base58(base58_type::BITCOIN), be32)), v32);
     EXPECT_EQ(decode(ascii85 | be | int32, encode(int8 | ascii85, be32)), v32);
     EXPECT_EQ(decode(z85 | le | int32, encode(int8 | z85, le32)), v32);
+
+    // the pull model, both directions
+    DATAFORGE_TEST(int32 | be | base32, v32, encode(int8 | base32, be32));
+    DATAFORGE_TEST(base32 | be | int32, encode(int8 | base32, be32), v32);
+    DATAFORGE_TEST(int32 | le | base32hex, v32, encode(int8 | base32hex, le32));
+    DATAFORGE_TEST(base32hex | le | int32, encode(int8 | base32hex, le32), v32);
+    DATAFORGE_TEST(int32 | be | base58(base58_type::BITCOIN), v32, encode(int8 | base58(base58_type::BITCOIN), be32));
+    DATAFORGE_TEST(base58(base58_type::BITCOIN) | be | int32, encode(int8 | base58(base58_type::BITCOIN), be32), v32);
+    DATAFORGE_TEST(int32 | be | ascii85, v32, encode(int8 | ascii85, be32));
+    DATAFORGE_TEST(ascii85 | be | int32, encode(int8 | ascii85, be32), v32);
+    DATAFORGE_TEST(int32 | le | z85, v32, encode(int8 | z85, le32));
+    DATAFORGE_TEST(z85 | le | int32, encode(int8 | z85, le32), v32);
+    DATAFORGE_TEST(base64 | le | int32, std::string("ewAAAMgBAAA="), (std::vector<uint32_t>{ 123, 456 }));
 
     // `be | int8` stays the plain big-endian bytes
     DATAFORGE_TEST(int16 | be | int8, v16, (std::vector<unsigned char>{ 0, 1, 0, 2, 0, 3, 3, 0xe8 }));

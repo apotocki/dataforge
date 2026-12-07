@@ -98,13 +98,13 @@ public:
 template <typename FromEHT, IntegralBasedQuark<8> ToQuarkT>
 struct cvt_resolver<base58_qrk<false, FromEHT>, ToQuarkT>
 {
-    using type = generic_base_to_bytes_pusher<uint32_t, uint64_t, FromEHT>;
+    using type = buffered_puller<generic_base_to_bytes_pusher<uint32_t, uint64_t, FromEHT>>;
 };
 
 template <typename FromEHT, IntegralBasedQuark<8> ToQuarkT>
 struct cvt_resolver<base58_qrk<true, FromEHT>, ToQuarkT>
 {
-    using type = base58check_to_bytes_pusher<uint32_t, uint64_t, FromEHT>;
+    using type = buffered_puller<base58check_to_bytes_pusher<uint32_t, uint64_t, FromEHT>>;
     //using type = base58check_to_bytes_pusher<uint16_t, uint32_t, FromEHT>;
     //using type = base58check_to_bytes_pusher<uint8_t, uint16_t, FromEHT>;
 };

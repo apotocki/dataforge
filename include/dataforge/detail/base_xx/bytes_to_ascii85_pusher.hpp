@@ -80,7 +80,7 @@ public:
 template <IntegralBasedQuark<8> FromQuarkT, typename ToEHT>
 struct cvt_resolver<FromQuarkT, ascii85_qrk<ToEHT>>
 {
-    using type = bytes_to_ascii85_pusher;
+    using type = buffered_puller<bytes_to_ascii85_pusher>;
 };
 
 }

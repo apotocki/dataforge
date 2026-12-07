@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <span>
 #include <array>
+#include <vector>
 
 #include "error_handler.hpp"
 
@@ -278,6 +279,61 @@ public:
             if (osz) return { values_.data(), osz };
         }
     }
+};
+
+// Adds pull to a push converter (push(span, consumer), finish(consumer), reset()) whose output for
+// one input element is not bounded or comes only at the end (base58: the whole number in finish()).
+// The output of a portion of the input is collected into a buffer and returned as one span;
+// finish() is called once, at the end of the input.
+template <typename PusherT>
+class buffered_puller : public PusherT
+{
+public:
+    using PusherT::PusherT;
+    using input_element_type = typename PusherT::input_element_type;
+    using output_element_type = typename PusherT::output_element_type;
+
+    template <typename ProviderT>
+    std::span<const output_element_type> pull(std::span<const input_element_type>& input, ProviderT p)
+    {
+        out_.clear();
+        auto collect = [this](auto v) {
+            if constexpr (requires { v.size(); }) {
+                for (auto e : v) out_.push_back(static_cast<output_element_type>(e));
+            } else {
+                out_.push_back(static_cast<output_element_type>(v));
+            }
+        };
+        while (out_.empty()) {
+            if (input.empty()) {
+                if (finished_) return {};
+                input = span_cast<const input_element_type>(p());
+                if (input.empty()) {
+                    finished_ = true;
+                    PusherT::finish(collect);
+                    break;
+                }
+            }
+            auto portion = input.first((std::min)(input.size(), portion_size));
+            input = input.subspan(portion.size());
+            PusherT::push(portion, collect);
+        }
+        return { out_.data(), out_.size() };
+    }
+
+    void reset()
+    {
+        out_.clear();
+        finished_ = false;
+        if constexpr (requires(PusherT& x) { x.reset(); }) {
+            PusherT::reset();
+        }
+    }
+
+private:
+    static constexpr size_t portion_size = 4096;
+    std::vector<output_element_type> out_;
+    bool finished_ = false;
 };
 
 template <typename CvtTupleT, typename QuarkTupleT>

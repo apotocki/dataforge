@@ -175,7 +175,7 @@ public:
 template <typename FromEHT, typename ToEHT>
 struct cvt_resolver<base_qrk<FromEHT>, int_qrk<8, ToEHT>>
 {
-    using type = generic_base_to_bytes_pusher<uint_least32_t, uint_least64_t, FromEHT>;
+    using type = buffered_puller<generic_base_to_bytes_pusher<uint_least32_t, uint_least64_t, FromEHT>>;
     //using type = generic_base_to_bytes_pusher<uint_least16_t, uint_least32_t, FromEHT>;
     //using type = generic_base_to_bytes_pusher<uint_least8_t, uint_least16_t, FromEHT>;
 };
