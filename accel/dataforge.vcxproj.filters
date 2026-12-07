@@ -135,6 +135,9 @@
     <ClInclude Include="..\include\dataforge\ciphers\chacha.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\cmac.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\blowfish.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -363,6 +366,9 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\hmac.hpp">
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\hashes\kdf.hpp">
+      <Filter>dataforge\detail\hashes</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.ipp">
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
@@ -472,6 +478,15 @@
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\xts.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\block_cipher_instance.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\message_cipher.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\cmac.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp">
@@ -643,6 +658,9 @@
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\hmac.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\kdf.hpp">
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\md2.hpp">

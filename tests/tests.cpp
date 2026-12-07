@@ -55,6 +55,11 @@ TEST(DataforgeTest, gost) { gost_test(); }
 TEST(DataforgeTest, streebog) { streebog_test(); }
 TEST(DataforgeTest, whirlpool) { whirlpool_test(); }
 TEST(DataforgeTest, hmac) { hmac_test(); }
+TEST(DataforgeTest, pbkdf2) { pbkdf2_test(); }
+TEST(DataforgeTest, hkdf) { hkdf_test(); }
+TEST(DataforgeTest, ccm) { ccm_test(); }
+TEST(DataforgeTest, key_wrap) { key_wrap_test(); }
+TEST(DataforgeTest, cmac) { cmac_test(); }
 TEST(DataforgeTest, blake) { blake_test(); }
 
 TEST(DataforgeTest, rc2) { rc2_test(); }

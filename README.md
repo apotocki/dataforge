@@ -93,11 +93,11 @@ DataForge combines multiple types of data transformations in one consistent fram
 ### 5. Encryption / Decryption
 - Block ciphers: AES (Rijndael), Belt (STB 34.101.31), Kuznyechik and Magma (GOST R 34.12-2015),
   Camellia, ARIA, SEED, SM4, Twofish, Serpent, RC5, RC6, CAST5, IDEA, Blowfish, DES / Triple DES, RC2
-- Modes: ECB, CBC, PCBC, CFB, OFB, CTR; XTS (disk sectors); authenticated GCM and MGM; the Belt modes (DWP, CHE,
+- Modes: ECB, CBC, PCBC, CFB, OFB, CTR; XTS (disk sectors); authenticated GCM, CCM and MGM; key wrap KW and KWP (RFC 3394, RFC 5649); the Belt modes (DWP, CHE,
   WBL, KWP, SDE, BDE, FMT)
 - Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, RC4
 - Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, AES-GCM and the other modes above
-- MACs and key derivation: HMAC (over any of the hashes), Poly1305, belt-mac, belt-krp, HChaCha20, HSalsa20
+- MACs and key derivation: HMAC (over any of the hashes), CMAC (over the block ciphers), PBKDF2, HKDF, Poly1305, belt-mac, belt-krp, HChaCha20, HSalsa20
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules
 (key and IV lifetime, tags, one message per encrypter).

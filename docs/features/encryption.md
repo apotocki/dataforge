@@ -85,15 +85,15 @@ The classic block modes (CBC, CTR, ...) do not have this lock.
 
 | Quark | Header | Block | Key | Modes | Standard |
 |---|---|---|---|---|---|
-| `aes(block_bits, key, mode)` | `aes.hpp` | 16 bytes (Rijndael: 16, 24 or 32) | 16, 24, 32 bytes | classic, GCM, XTS | FIPS 197 |
+| `aes(block_bits, key, mode)` | `aes.hpp` | 16 bytes (Rijndael: 16, 24 or 32) | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP | FIPS 197 |
 | `belt(key, mode)` | `belt.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, belt modes | STB 34.101.31 |
-| `kuznyechik(key, mode)` | `kuznyechik.hpp` | 16 bytes | 32 bytes | classic, GCM, MGM, XTS | GOST R 34.12-2015, RFC 7801 |
-| `camellia(key, mode)` | `camellia.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS | RFC 3713, ISO/IEC 18033-3 |
-| `aria(key, mode)` | `aria.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS | KS X 1213, RFC 5794 |
-| `seed(key, mode)` | `seed.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS | KS X 1213-1, RFC 4269 |
-| `twofish(key, mode)` | `twofish.hpp` | 16 bytes | 1 to 32 bytes (padded with zeros to 16, 24 or 32) | classic, GCM, XTS | Twofish (AES finalist) |
-| `serpent(key, mode)` | `serpent.hpp` | 16 bytes | 0 to 32 bytes (padded with 0x01 and zeros) | classic, GCM, XTS | Serpent (AES finalist), NESSIE byte order |
-| `sm4(key, mode)` | `sm4.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS | GB/T 32907-2016, RFC 8998 (SM4-GCM) |
+| `kuznyechik(key, mode)` | `kuznyechik.hpp` | 16 bytes | 32 bytes | classic, GCM, MGM, XTS, CCM, KW, KWP | GOST R 34.12-2015, RFC 7801 |
+| `camellia(key, mode)` | `camellia.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP | RFC 3713, ISO/IEC 18033-3 |
+| `aria(key, mode)` | `aria.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP | KS X 1213, RFC 5794 |
+| `seed(key, mode)` | `seed.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS, CCM, KW, KWP | KS X 1213-1, RFC 4269 |
+| `twofish(key, mode)` | `twofish.hpp` | 16 bytes | 1 to 32 bytes (padded with zeros to 16, 24 or 32) | classic, GCM, XTS, CCM, KW, KWP | Twofish (AES finalist) |
+| `serpent(key, mode)` | `serpent.hpp` | 16 bytes | 0 to 32 bytes (padded with 0x01 and zeros) | classic, GCM, XTS, CCM, KW, KWP | Serpent (AES finalist), NESSIE byte order |
+| `sm4(key, mode)` | `sm4.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS, CCM, KW, KWP | GB/T 32907-2016, RFC 8998 (SM4-GCM) |
 | `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM | GOST R 34.12-2015, RFC 8891 |
 | `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, GCM for `rc6<32>` | RC6 |
 | `rc5<W>(rounds, key, mode)` | `rc5.hpp` | 2W bits | any | classic, GCM for `rc5<64>` | RC5 |
@@ -167,6 +167,27 @@ Galois/Counter Mode, NIST SP 800-38D, for the 128-bit block ciphers: `aes(128, .
 `kuznyechik`, `camellia`, `aria`, `seed`, `sm4`, `twofish`, `serpent`, `rc5<64>`, `rc6<32>`. The IV can have any non-zero length (12 bytes is the usual
 choice); the tag is 16, 15, 14, 13, 12, 8 or 4 bytes. One message is at most 2^32 - 2 blocks.
 
+### CCM
+
+```cpp
+ccm(nonce, aad = {}, tag_size = 16)
+```
+
+Counter with CBC-MAC, NIST SP 800-38C / RFC 3610, for the 128-bit block ciphers: `aes(128, ...)`,
+`kuznyechik`, `camellia`, `aria`, `seed`, `sm4`, `twofish`, `serpent`. The nonce is 7 to 13 bytes:
+with a nonce of `n` bytes the message is shorter than 2^(8(15 - n)) bytes (13 bytes: 65535 bytes at
+most, 12 bytes: 16 MiB); the tag is 4, 6, 8, 10, 12, 14 or 16 bytes. Encryption gives
+`ciphertext || tag`:
+
+```cpp
+(quark_push_iterator{ int8 | aes(128, key, ccm(nonce, aad, 8)) / int8, std::back_inserter(ct) } << pt).finish();
+(quark_push_iterator{ int8 / aes(128, key, ccm(nonce, aad, 8)) | int8, std::back_inserter(back) } << ct).finish();
+```
+
+CCM puts the length of the message into its first block, so it cannot start before the message
+ends: the whole message is kept in memory and the output comes at the end (in `finish()` or at the
+end of the pull input). For the same reason decryption outputs nothing unless the tag matches.
+
 ### XTS
 
 ```cpp
@@ -200,6 +221,27 @@ std::vector<unsigned char> ct, pt;
 (quark_push_iterator{ aes(128, k1, xts(k2, 100, 512)) | int8, std::back_inserter(pt) } << ct).finish();
 // ct.size() == image.size(), pt == image
 ```
+
+### Key wrap (KW, KWP)
+
+```cpp
+kw()      // RFC 3394, NIST SP 800-38F KW
+kwp()     // RFC 5649, NIST SP 800-38F KWP
+```
+
+The key wraps of the 128-bit block ciphers (AES; the same algorithm is the Camellia key wrap of
+RFC 3657 and the SEED one of RFC 4010). KW wraps key data of a multiple of 8 bytes, at least 16,
+into 8 bytes more; KWP wraps any key data (1 byte or more), padding it to a multiple of 8.
+Unwrapping checks the integrity (`"KW: integrity check failed"`, `"KWP: ..."`) and outputs nothing
+if it fails. Both are whole-message transforms:
+
+```cpp
+std::vector<unsigned char> wrapped, key;
+(quark_push_iterator{ int8 | aes(128, kek, kwp()) / int8, std::back_inserter(wrapped) } << key_data).finish();
+(quark_push_iterator{ int8 / aes(128, kek, kwp()) | int8, std::back_inserter(key) } << wrapped).finish();
+```
+
+For `belt`, `kwp(header)` is belt-kwp (below); for the other ciphers `kwp()` takes no header.
 
 ### MGM
 
@@ -242,7 +284,7 @@ Characters must be converted to digit values (and back) before and after the cip
 
 ## Authenticated encryption (AEAD)
 
-GCM, MGM, belt-dwp, belt-che, ChaCha20-Poly1305 and XChaCha20-Poly1305 work the same way:
+GCM, CCM, MGM, belt-dwp, belt-che, ChaCha20-Poly1305 and XChaCha20-Poly1305 work the same way:
 
 - encryption outputs `ciphertext || tag`;
 - decryption takes `ciphertext || tag`, keeps the last `tag_size` bytes back while streaming and
@@ -251,6 +293,9 @@ GCM, MGM, belt-dwp, belt-che, ChaCha20-Poly1305 and XChaCha20-Poly1305 work the 
   (`"authentication failed"`), discard everything received for this message;
 - an input shorter than the tag gives `"insufficient input data"`;
 - one encrypter encrypts one message (see above).
+
+CCM is the exception to the held back stream: it buffers the whole message, so its decryption outputs
+the plaintext only after the tag has been checked.
 
 ---
 
@@ -293,6 +338,10 @@ apply. With random nonces prefer `xchacha20_poly1305`: 24 bytes are safe to choo
 | Function | Header | Output |
 |---|---|---|
 | `int8 \| hmac(hash, key)` | `hashes/hmac.hpp` | HMAC (RFC 2104) over any hash quark: `sha256`, `sha3_512`, `streebog256`, `belt_hash` (belt-hmac), `blake2b512`, ...; the tag has the size of the digest |
+| `int8 \| cmac(cipher, tag_size = 0)` | `cmac.hpp` | CMAC (NIST SP 800-38B, RFC 4493) over a block cipher quark without a mode with a 64 or 128-bit block: `cmac(aes(128, key))`, `cmac(des(3, key))`; the MAC of GOST R 34.13-2015 is `cmac(kuznyechik(key), 8)`, `cmac(magma(key), 4)`; tag_size 0 is the block size |
+| `int8 \| pbkdf2(hash, salt, iterations, size)` | `hashes/kdf.hpp` | PBKDF2 (RFC 8018) with HMAC: a key of `size` bytes from the password (the input) |
+| `int8 \| hkdf(hash, salt, info, size)` | `hashes/kdf.hpp` | HKDF (RFC 5869): a key of `size` bytes (at most 255 digests) from the secret IKM (the input) |
+| `int8 \| hkdf_expand(hash, info, size)`, `int8 \| hkdf_extract(hash, salt)` | `hashes/kdf.hpp` | the two steps of HKDF: OKM from PRK, PRK from IKM (`hkdf_extract` is `hmac(hash, salt)`) |
 | `int8 \| poly1305(key)` | `poly1305.hpp` | 16-byte Poly1305 tag (RFC 8439); the 32-byte key is used for one message only |
 | `int8 \| belt_mac(key)` | `belt.hpp` | 8-byte belt-mac (STB 34.101.31) |
 | `belt_krp(key, size, level, header)` | `belt.hpp` | belt-krp: a key of `size` bytes bound to a 12-byte level and a 16-byte header |
@@ -323,6 +372,32 @@ std::string tag;
 
 MD6 (its own converter) and SHAKE (an extendable-output function) are not accepted.
 
+The key derivation quarks collect the whole input (the password, IKM or PRK) and output the key in
+`finish()`. Each also has a function form that returns the key; the secret comes first after the
+hash: `pbkdf2(hash, password, salt, iterations, size)`, `hkdf(hash, ikm, salt, info, size)`,
+`hkdf_expand(hash, prk, info, size)`, `hkdf_extract(hash, ikm, salt)`. Wrong parameters (zero
+iterations, an empty or too long key) throw `std::invalid_argument`.
+
+The key of a cipher is a parameter of its quark, not data of the stream, so a derived key cannot
+flow into a cipher within one pipeline: derive the key first, then make the cipher with it.
+
+```cpp
+#include "dataforge/hashes/kdf.hpp"
+#include "dataforge/hashes/sha2.hpp"
+#include "dataforge/ciphers/aes.hpp"
+
+auto key = pbkdf2(sha256, password, salt, 600000, 32);  // std::vector<unsigned char>, 32 bytes
+(quark_push_iterator{ int8 | aes(128, key, gcm(iv)) / int8, std::back_inserter(ciphertext) }  // AES-256-GCM
+    << plaintext).finish();
+
+std::string okm;                                         // the same through a pipeline
+(quark_push_iterator{ int8 | hkdf(sha256, salt, "context"sv, 42) | base16l, std::back_inserter(okm) }
+    << ikm).finish();
+```
+
+Pass strings as `std::string_view` (`"salt"sv`): a string literal as such is an array that ends
+with its `' '`, which would become a byte of the salt.
+
 ---
 
 ## Error messages
@@ -338,6 +413,11 @@ MD6 (its own converter) and SHAKE (an extendable-output function) are not accept
 | `<name>: wrong key size ...`, `wrong IV size`, `wrong nonce size ...`, `wrong tag size` | wrong parameters (`std::invalid_argument`) |
 | `MGM: the most significant bit of the nonce must be zero` | MGM nonce |
 | `GCM: empty IV` | GCM without an IV |
+| `CCM: wrong nonce size, 7 to 13 bytes expected`, `CCM: wrong tag size, ...`, `CCM requires a 128-bit block cipher` | CCM parameters (`std::invalid_argument`) |
+| `CCM: the message is too long for the nonce size` | CCM: the length does not fit into 15 - n bytes |
+| `KW: integrity check failed`, `KWP: integrity check failed` | unwrapping: wrong KEK or damaged data |
+| `KW: the key data must be a multiple of 8 bytes, at least 16`, `KW: the wrapped data must be ...`, `KWP: the key data must not be empty`, `KWP: the wrapped data must be ...` | key wrap input sizes |
+| `CMAC: the cipher must be given without a mode`, `CMAC: the tag size must not exceed the block size`, `CMAC requires a 64 or 128-bit block cipher` | CMAC parameters (`std::invalid_argument`) |
 | `xts: a data unit must be at least 16 bytes` | XTS: the input (or its last sector) is 1 to 15 bytes |
 | `xts: the two keys must differ`, `xts: the two keys must be of the same size`, `xts: wrong tweak size, ...`, `xts requires a 128-bit block cipher` | XTS parameters (`std::invalid_argument`) |
 
@@ -351,4 +431,4 @@ implementations against the published vectors: FIPS 197 and the GCM paper (McGre
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
 RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
-vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. They are also the most complete usage examples.
+vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). They are also the most complete usage examples.

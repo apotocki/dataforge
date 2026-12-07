@@ -37,6 +37,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\aria.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\belt.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\chacha.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\cmac.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\blowfish.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\camellia.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\cast5.hpp" />
@@ -148,6 +149,7 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\digest_generic_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\hmac.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\kdf.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.ipp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\md2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\md2.ipp" />
@@ -201,6 +203,9 @@
     <ClInclude Include="..\include\dataforge\detail\utility\mgm_policy.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\stream_cipher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\xts.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\block_cipher_instance.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\message_cipher.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\cmac.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\concepts.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\data_ops.hpp" />
@@ -209,6 +214,7 @@
     <ClInclude Include="..\include\dataforge\hashes\blake.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\gost.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\hmac.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\kdf.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\md2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\md4.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\md5.hpp" />

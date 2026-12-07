@@ -17,7 +17,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct kuznyechik_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, mgm_mode, xts_mode>, "kuznyechik: unsupported mode (supported: block modes, MGM, GCM, XTS)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, mgm_mode, xts_mode, ccm_mode, kw_mode, kwp_mode>, "kuznyechik: unsupported mode (supported: block modes, MGM, GCM, XTS, CCM, KW, KWP)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -63,6 +63,7 @@ auto kuznyechik(
 #include "../detail/utility/basic_block_cipher.hpp"
 #include "../detail/utility/gcm_policy.hpp"
 #include "../detail/utility/xts.hpp"
+#include "../detail/utility/message_cipher.hpp"
 #include "../detail/utility/mgm_policy.hpp"
 
 namespace dataforge {
@@ -114,6 +115,43 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT, xts_mode>, DestQrkT>
 {
     using type = xts_decrypter<kuznyechik_cipher_type_factory, ErrorHandlerT>;
+};
+
+// CCM (NIST SP 800-38C), KW (RFC 3394) and KWP (RFC 5649): whole-message modes, 128-bit block
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, kuznyechik_qrk<ErrorHandlerT, ccm_mode>>
+{
+    using type = ccm_encrypter<kuznyechik_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT, ccm_mode>, DestQrkT>
+{
+    using type = ccm_decrypter<kuznyechik_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, kuznyechik_qrk<ErrorHandlerT, kw_mode>>
+{
+    using type = kw_encrypter<kuznyechik_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT, kw_mode>, DestQrkT>
+{
+    using type = kw_decrypter<kuznyechik_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, kuznyechik_qrk<ErrorHandlerT, kwp_mode>>
+{
+    using type = kwp_encrypter<kuznyechik_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT, kwp_mode>, DestQrkT>
+{
+    using type = kwp_decrypter<kuznyechik_cipher_type_factory, ErrorHandlerT>;
 };
 
 }

@@ -260,6 +260,11 @@ void belt_hash_test();
 void whirlpool_test();
 void blake_test();
 void hmac_test();
+void pbkdf2_test();
+void hkdf_test();
+void ccm_test();
+void key_wrap_test();
+void cmac_test();
 
 void blowfish_test();
 void rc2_test();

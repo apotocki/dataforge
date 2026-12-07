@@ -100,9 +100,29 @@ struct che_mode
 //   sde: sector encryption with a 16-byte IV (sector number), a multiple of 16 bytes, at least 32.
 struct wbl_mode {};
 
+// kwp() is also the key wrap with padding of the other 128-bit block ciphers (AES-KWP):
+// RFC 5649 / NIST SP 800-38F KWP, any key data of 1 byte or more; the header must be empty there.
 struct kwp_mode
 {
     cbyte_span_t header; // empty means 16 zero bytes
+};
+
+// KW, RFC 3394 / NIST SP 800-38F: the key wrap (without padding) of the 128-bit block ciphers
+// (AES; Camellia, RFC 3657; SEED, RFC 4010; ...). The key data is a multiple of 8 bytes, at least
+// 16; the output is 8 bytes longer. Unwrapping checks the integrity. A whole-message transform:
+// the input is buffered and the output produced at the end.
+struct kw_mode {};
+
+// Counter with CBC-MAC, NIST SP 800-38C / RFC 3610, for the 128-bit block ciphers. The nonce is
+// 7 to 13 bytes (15 - L, the message is shorter than 2^(8L) bytes); the tag is 4, 6, 8, 10, 12,
+// 14 or 16 bytes. Encryption gives ciphertext || tag; decryption checks the tag. CCM needs the
+// length of the message before it starts, so the whole message is buffered and the output
+// produced at the end (finish() in the push model, the end of input in the pull model).
+struct ccm_mode
+{
+    cbyte_span_t nonce;
+    cbyte_span_t aad; // additional authenticated data
+    uint_least8_t tag_size = 16;
 };
 
 struct sde_mode
@@ -155,6 +175,8 @@ template <> struct is_cipher_mode<sde_mode> : std::true_type {};
 template <> struct is_cipher_mode<bde_mode> : std::true_type {};
 template <> struct is_cipher_mode<fmt_mode> : std::true_type {};
 template <> struct is_cipher_mode<xts_mode> : std::true_type {};
+template <> struct is_cipher_mode<kw_mode> : std::true_type {};
+template <> struct is_cipher_mode<ccm_mode> : std::true_type {};
 
 template <typename T>
 concept CipherMode = is_cipher_mode<std::remove_cvref_t<T>>::value;
@@ -256,6 +278,18 @@ template <SpanConvertible HeaderT = cbyte_span_t>
 kwp_mode kwp(HeaderT&& header = {})
 {
     return { cipher_detail::as_byte_span(std::forward<HeaderT>(header)) };
+}
+
+inline kw_mode kw() { return {}; }
+
+template <SpanConvertible NonceT, SpanConvertible AadT = cbyte_span_t>
+ccm_mode ccm(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = 16)
+{
+    return {
+        cipher_detail::as_byte_span(std::forward<NonceT>(nonce)),
+        cipher_detail::as_byte_span(std::forward<AadT>(aad)),
+        static_cast<uint_least8_t>(tag_size <= 16 ? tag_size : 0) // 0 is rejected when the cipher is created
+    };
 }
 
 template <SpanConvertible IVT>

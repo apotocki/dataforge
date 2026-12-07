@@ -31,6 +31,7 @@
 #include "dataforge/ciphers/modes.hpp"
 #include "concepts.hpp"
 #include "data_ops.hpp"
+#include "block_cipher_instance.hpp"
 
 namespace dataforge {
 
@@ -60,85 +61,6 @@ inline void increment(unsigned char* t) noexcept
 }
 
 }
-
-// One instance of a block cipher with its own key, bytes in and out. Allocated with the size the
-// algorithm asks for (some keep the key schedule after the object).
-template <class AlgoFactoryT, typename AllocatorT = std::allocator<char>>
-class block_cipher_instance
-    : public AlgoFactoryT::template apply<block_cipher_instance<AlgoFactoryT, AllocatorT>>::type
-    , AllocatorT
-{
-    using algo_t = typename AlgoFactoryT::template apply<block_cipher_instance>::type;
-    using word_type = typename algo_t::word_type;
-    static constexpr size_t bsz = 16;
-    static constexpr size_t wcount = bsz * 8 / algo_t::word_size;
-
-    template <typename QrkT>
-    block_cipher_instance(QrkT const& q, cbyte_span_t key, AllocatorT alloc, size_t osz)
-        : algo_t{ q }, AllocatorT{ alloc }, object_size_{ osz }
-    {
-        algo_t::expand_key(key);
-    }
-
-public:
-    // q: the cipher quark (it sets the algorithm parameters), key: the key to expand
-    template <typename QrkT>
-    [[nodiscard]] static block_cipher_instance* create(QrkT const& q, cbyte_span_t key, const char* mode_name, AllocatorT alloc = AllocatorT{})
-    {
-        algo_t zombie{ q };
-        if (zombie.block_wsize() * algo_t::word_size != bsz * 8) {
-            throw std::invalid_argument(std::string{ mode_name } + " requires a 128-bit block cipher");
-        }
-        size_t total_sz = sizeof(block_cipher_instance);
-        if constexpr (requires{ zombie.calculate_size(); }) {
-            total_sz = (std::max)(total_sz, zombie.calculate_size());
-        }
-        auto* place = alloc.allocate(total_sz);
-        try {
-            return new(place) block_cipher_instance{ q, key, std::move(alloc), total_sz };
-        } catch (...) {
-            alloc.deallocate(place, total_sz);
-            throw;
-        }
-    }
-
-    void destroy() noexcept
-    {
-        size_t osz = object_size_;
-        AllocatorT alloc = std::move(static_cast<AllocatorT&>(*this));
-        this->~block_cipher_instance();
-        alloc.deallocate(reinterpret_cast<char*>(this), osz);
-    }
-
-    void encrypt_bytes(const unsigned char* in, unsigned char* out)
-    {
-        word_type win[wcount], wout[wcount];
-        xe_copy<8, algo_t::word_size>(in, bsz, win);
-        algo_t::encrypt_block(win, wout);
-        xe_copy<algo_t::word_size, 8>(wout, wcount, out);
-    }
-
-    void decrypt_bytes(const unsigned char* in, unsigned char* out)
-    {
-        word_type win[wcount], wout[wcount];
-        xe_copy<8, algo_t::word_size>(in, bsz, win);
-        algo_t::decrypt_block(win, wout);
-        xe_copy<algo_t::word_size, 8>(wout, wcount, out);
-    }
-
-private:
-    template <size_t SrcBitC, size_t DestBitC, typename SrcT, typename T>
-    void xe_copy(SrcT const* src, size_t n, T* dest)
-    {
-        if (algo_t::cipher_endianness() == std::endian::little) {
-            le_copy<SrcBitC, DestBitC>(src, n, dest);
-        } else {
-            be_copy<SrcBitC, DestBitC>(src, n, dest);
-        }
-    }
-
-    size_t object_size_;
-};
 
 // The XTS converter: push and pull, encryption (DecryptV false) or decryption.
 template <class AlgoFactoryT, typename ErrorHandlerT, bool DecryptV>
