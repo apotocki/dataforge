@@ -143,19 +143,44 @@ with it (a `static_assert` lists the supported modes).
 | `cbc(iv, pt)` | one block | `zero` |
 | `pcbc(iv, pt)` | one block | `zero` |
 | `cfb(iv, pt)` | one block | `none` |
+| `cfb8(iv)`, `cfb1(iv)` | one block | no padding |
 | `ofb(iv, pt)` | one block | `none` |
 | `ctr(iv, pt)` | one block, the initial counter | `none` |
 
 A shorter IV is padded with zero bytes. The CTR counter is the whole block taken as a big-endian
 number (as in NIST SP 800-38A and GOST R 34.13-2015), except for belt.
 
+`cfb8` and `cfb1` are CFB with 8-bit and 1-bit segments (NIST SP 800-38A; OpenSSL `*-cfb8`,
+`*-cfb1`): one call of the cipher per byte or per bit, so they are 16 and 128 times slower than
+`cfb`. CFB-1 takes the bits of a byte from the most significant one, as OpenSSL does; the input and
+output are whole bytes.
+
 Padding (`padding_type`):
 
 - `zero`: the last block is filled with zero bytes; decryption does not remove them.
-- `pkcs`: PKCS#7; decryption checks and removes it (`"wrong padding"`).
+- `pkcs`: PKCS#7 (RFC 5652): n bytes of value n.
+- `iso7816`: ISO/IEC 7816-4, the same as ISO/IEC 9797-1 method 2 and GOST R 34.13-2015
+  procedure 2: the byte 0x80, then zeros.
+- `ansi_x923`: ANSI X9.23: zeros, then the length of the padding in the last byte.
+- `iso10126`: ISO 10126: random bytes, then the length of the padding in the last byte. The
+  ciphertext differs from run to run; decryption checks only the length.
 - `none`: in CFB, OFB and CTR the output has the length of the input. In ECB and CBC an
   incomplete last block is handled by ciphertext stealing: the ciphertext has the length of the
-  plaintext, which must be at least one block long.
+  plaintext, which must be at least one block long. In CBC this is the same as `cs2`.
+- `cs1`, `cs2`, `cs3`: CBC with ciphertext stealing, the three variants of the NIST SP 800-38A
+  addendum (OpenSSL `AES-128-CBC-CTS` with `CTS_MODE` CS1, CS2, CS3), CBC only. The ciphertext has
+  the length of the plaintext, at least one block. CS1 keeps the order of the blocks (the partial
+  one is next to last); CS2 swaps the last two blocks when the last one is partial; CS3 always swaps
+  them, and is the variant of Kerberos (RFC 3962).
+
+`pkcs`, `iso7816`, `ansi_x923` and `iso10126` always add 1 to block-size bytes (a whole block when
+the plaintext fills its last block), and decryption checks and removes them (`"wrong padding"`).
+
+```cpp
+auto enc = int8 | aes(128, key, cbc(iv, padding_type::cs3)) / int8;    // Kerberos CTS
+auto dec = int8 / aes(128, key, cbc(iv, padding_type::iso7816)) | int8;
+auto enc8 = int8 | des(3, key24, cfb8(iv8)) / int8;
+```
 
 ### GCM
 
@@ -406,7 +431,9 @@ with its `' '`, which would become a byte of the salt.
 |---|---|
 | `authentication failed` | AEAD decryption: the tag does not match |
 | `insufficient input data` | decryption input shorter than the tag, or an incomplete block where a full one is needed |
-| `wrong padding` | PKCS#7 padding check failed |
+| `wrong padding` | the padding check failed (`pkcs`, `iso7816`, `ansi_x923`, `iso10126`) |
+| `insufficient input data` (`cs1`, `cs2`, `cs3`) | CBC with ciphertext stealing: 1 to block-size - 1 bytes of input |
+| `ciphertext stealing (padding_type::cs1, cs2, cs3) is defined for CBC only`, `CFB-8 and CFB-1 take no padding` | the padding does not suit the mode (`std::invalid_argument`) |
 | `Not enough input data, at least one filled block is needed.` | ECB/CBC with `padding_type::none` and less than one block |
 | `<mode>: IV reuse, ...` / `<cipher>: nonce reuse, ...` / `rc4: key reuse, ...` | a second message through one encrypter |
 | `<cipher>: keystream exhausted, ...` | the block counter would wrap |
@@ -425,10 +452,10 @@ with its `' '`, which would become a byte of the salt.
 
 ## Test vectors
 
-The tests in `tests/test_ciphers.cpp`, `tests/test_block_ciphers.cpp`, `tests/test_xts.cpp` and
-`tests/test_stream_ciphers.cpp` check the
+The tests in `tests/test_ciphers.cpp`, `tests/test_block_ciphers.cpp`, `tests/test_xts.cpp`,
+`tests/test_block_modes.cpp` and `tests/test_stream_ciphers.cpp` check the
 implementations against the published vectors: FIPS 197 and the GCM paper (McGrew & Viega),
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
 RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
-vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). They are also the most complete usage examples.
+vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. They are also the most complete usage examples.

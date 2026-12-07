@@ -483,6 +483,9 @@
     <ClInclude Include="..\include\dataforge\detail\utility\block_cipher_instance.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\bytewise_block_mode.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\message_cipher.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>

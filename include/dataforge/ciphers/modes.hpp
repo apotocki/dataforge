@@ -28,11 +28,29 @@
 
 namespace dataforge {
 
+// What is done with the last block of ECB, CBC, PCBC (and, if asked, CFB, OFB, CTR).
+//   none:     no padding; ECB and CBC end with ciphertext stealing (as cs2), the other modes give
+//             the length of the input;
+//   zero:     zero bytes up to the block size, not removed by decryption;
+//   pkcs:     PKCS#7 (RFC 5652): n bytes of value n;
+//   iso7816:  ISO/IEC 7816-4 (ISO/IEC 9797-1 method 2, GOST R 34.13-2015 procedure 2): 0x80, then zeros;
+//   ansi_x923: ANSI X9.23: zeros, then the length of the padding in the last byte;
+//   iso10126: ISO 10126: random bytes, then the length of the padding in the last byte;
+//   cs1, cs2, cs3: CBC with ciphertext stealing, NIST SP 800-38A addendum (CBC only); the output
+//             has the length of the input, at least one block. cs3 is the Kerberos one (RFC 3962).
+// pkcs, iso7816, ansi_x923 and iso10126 always add 1 to block-size bytes, and decryption checks and
+// removes them.
 enum class padding_type : uint_least8_t
 {
     none,
     zero,
-    pkcs
+    pkcs,
+    iso7816,
+    ansi_x923,
+    iso10126,
+    cs1,
+    cs2,
+    cs3
 };
 
 // 1st bit signals the no need for a padding
@@ -43,7 +61,9 @@ enum class cipher_mode_type : uint_least8_t
     CFB = 3,
     OFB = 5,
     CTR = 7,
-    PCBC = 8
+    PCBC = 8,
+    CFB8 = 9,  // CFB with 8-bit segments, NIST SP 800-38A
+    CFB1 = 11  // CFB with 1-bit segments (the bits of a byte from the most significant one)
 };
 
 // ECB, CBC, CFB, OFB, CTR, PCBC: the mode is chosen at run time, the engine is basic_block_cipher.
@@ -220,6 +240,19 @@ template <SpanConvertible IVT>
 block_cipher_mode cfb(IVT&& iv, padding_type pt = padding_type::none)
 {
     return { cipher_mode_type::CFB, cipher_detail::as_byte_span(std::forward<IVT>(iv)), pt };
+}
+
+// CFB-8 and CFB-1 (NIST SP 800-38A): the output has the length of the input, no padding
+template <SpanConvertible IVT>
+block_cipher_mode cfb8(IVT&& iv)
+{
+    return { cipher_mode_type::CFB8, cipher_detail::as_byte_span(std::forward<IVT>(iv)), padding_type::none };
+}
+
+template <SpanConvertible IVT>
+block_cipher_mode cfb1(IVT&& iv)
+{
+    return { cipher_mode_type::CFB1, cipher_detail::as_byte_span(std::forward<IVT>(iv)), padding_type::none };
 }
 
 template <SpanConvertible IVT>
