@@ -68,7 +68,7 @@ inline void sha1_impl::process_blocks(const void* msg, size_t block_count)
 }
 
 // processes one chunk of 64 bytes 
-void sha1_impl::process_blocks_scalar(word_type(&state)[state_size], const void* msg, size_t block_count) noexcept
+inline void sha1_impl::process_blocks_scalar(word_type(&state)[state_size], const void* msg, size_t block_count) noexcept
 {
     word_type Ws[80];
     for (;;) {

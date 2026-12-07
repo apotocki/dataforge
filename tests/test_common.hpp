@@ -259,6 +259,7 @@ void streebog_test();
 void belt_hash_test();
 void whirlpool_test();
 void blake_test();
+void hmac_test();
 
 void blowfish_test();
 void rc2_test();

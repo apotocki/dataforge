@@ -54,6 +54,7 @@ TEST(DataforgeTest, belt_hash) { belt_hash_test(); }
 TEST(DataforgeTest, gost) { gost_test(); }
 TEST(DataforgeTest, streebog) { streebog_test(); }
 TEST(DataforgeTest, whirlpool) { whirlpool_test(); }
+TEST(DataforgeTest, hmac) { hmac_test(); }
 TEST(DataforgeTest, blake) { blake_test(); }
 
 TEST(DataforgeTest, rc2) { rc2_test(); }

@@ -21,6 +21,9 @@ struct sha_qrk<sha3_type, type> : cvt_qrk<void>
         : dlength{ dlength_val }
     {}
 
+    // an extendable-output function (SHAKE): not a hash for HMAC
+    static constexpr bool is_xof = type == sha3_type::shake_128 || type == sha3_type::shake_256;
+
     static constexpr size_t bits() {
         switch (type) {
         case sha3_type::shake_128: return 128u;

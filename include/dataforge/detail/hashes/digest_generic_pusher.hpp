@@ -9,6 +9,7 @@
 #pragma once
 
 #include "../quarks.hpp"
+#include "../utility/data_ops.hpp" // reverse_bytes
 
 namespace dataforge {
 
@@ -22,6 +23,7 @@ class digest_generic_pusher
 public:
     using input_element_type = unsigned char;
     using output_element_type = unsigned char;
+    using impl_type = ImplT; // the hash itself, for the constructions on top of it (hmac)
 
     using generic_base_t = digest_generic_pusher;
     digest_generic_pusher() = default;

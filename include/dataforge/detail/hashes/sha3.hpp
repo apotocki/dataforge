@@ -53,6 +53,9 @@ struct keccak_ctx : keccak_ctx_defs<Rounds>
     void finalize();
     void reset();
 
+    // the rate in bytes: the block size of the sponge (HMAC uses it as the block size)
+    inline size_t rate() const noexcept { return block_size_; }
+
 protected:
     void process_block(const void* msg);
     void process_buffer();

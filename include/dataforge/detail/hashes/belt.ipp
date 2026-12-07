@@ -10,7 +10,7 @@
 
 namespace dataforge::belt_detail {
 
-[[nodiscard]] uint_least64_t * belt_encrypt(const uint_least64_t* key, const uint_least64_t* inBlock, uint_least64_t* outBlock)
+[[nodiscard]] inline uint_least64_t * belt_encrypt(const uint_least64_t* key, const uint_least64_t* inBlock, uint_least64_t* outBlock)
 {
     if constexpr (
         sizeof(uint_least64_t) * CHAR_BIT == 64 &&
@@ -56,7 +56,7 @@ inline void belt_hash_impl::reset() noexcept
     h[3] = 0x0dcefd02c2722e25ull;
 }
 
-void belt_hash_impl::sigma2(const uint_least64_t* x, uint_least64_t* result)
+inline void belt_hash_impl::sigma2(const uint_least64_t* x, uint_least64_t* result)
 {
     uint_least64_t tetabuff[4];
     uint_least64_t h0 = h[0];
