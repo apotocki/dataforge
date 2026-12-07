@@ -12,6 +12,7 @@
 #include "dataforge/ciphers/sm4.hpp"
 #include "dataforge/ciphers/camellia.hpp"
 #include "dataforge/ciphers/aria.hpp"
+#include "dataforge/ciphers/seed.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -301,6 +302,64 @@ void aria_test()
     }
 
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | aria(from_hex("0102"), ecb()) / int8, from_hex("00"), 1), "aria: wrong key size");
+}
+
+
+// SEED: RFC 4269 Appendix B and the RFC 4196 SEED-CBC vectors
+void seed_test()
+{
+    struct ecb_vector { std::string_view key, pt, ct; };
+    const ecb_vector ecb_vectors[] = {
+        { "00000000000000000000000000000000", "000102030405060708090a0b0c0d0e0f", "5ebac6e0054e166819aff1cc6d346cdb" },
+        { "000102030405060708090a0b0c0d0e0f", "00000000000000000000000000000000", "c11f22f20140505084483597e4370f43" },
+        { "4706480851e61be85d74bfb3fd956185", "83a2f8a288641fb9a4e9a5cc2f131c7d", "ee54d13ebcae706d226bc3142cd40d4a" },
+        { "28dbc3bc49ffd87dcfa509b11d422be7", "b41e6be2eba84a148e2eed84593c5ec7", "9b9b7bfcd1813cb95d0b3618f40f5122" },
+    };
+    for (auto const& v : ecb_vectors) {
+        SCOPED_TRACE(v.key);
+        auto key = from_hex(v.key);
+        DATAFORGE_TEST(base16l | int8 | seed(key, ecb(padding_type::none)) / int8 | base16l, v.pt, v.ct);
+        DATAFORGE_TEST(base16l | int8 / seed(key, ecb(padding_type::none)) | int8 | base16l, v.ct, v.pt);
+    }
+
+    struct cbc_vector { std::string_view key, iv, pt, ct; };
+    const cbc_vector cbc_vectors[] = {
+        { "ed2401ad22fa255991bafdb01fefd697", "93eb149f92c9905bae5cd34da06c3c8e",
+          "b40d7003d9b6904b35622750c91a24575bb9a632364aa26e3ac0cf3a9c9d0dcb",
+          "f072c5b1a0588c105af8301adcd91dd067f6822155304bf3aad75ceb44341c25" },
+        { "88e34f8f081779f1e9f394370ad40589", "268d66a735a81a816fbad9fa36162501",
+          "d76d0d18327ec562b15e6bc365ac0c0f8d41e0bb938568aeebfd92ed1affa096394d20fc5277ddfc4de8b0fce1eb2b93"
+          "d4ae40ef4768c613b50b8942f7d4b9b3",
+          "a293eae9d9aebfac37ba714bd774e427e8b706d7e7d9a097228639e0b62b3b34ced11609cef2abaaec2edf979308f379"
+          "c31527a8267783e5cba3538982b48d06" },
+    };
+    for (auto const& v : cbc_vectors) {
+        SCOPED_TRACE(v.key);
+        auto key = from_hex(v.key);
+        auto iv = from_hex(v.iv); // the mode keeps a span: the IV must outlive it
+        auto mode = cbc(iv, padding_type::none);
+        DATAFORGE_TEST(base16l | int8 | seed(key, mode) / int8 | base16l, v.pt, v.ct);
+        DATAFORGE_TEST(base16l | int8 / seed(key, mode) | int8 | base16l, v.ct, v.pt);
+    }
+
+    // round trips through the other modes and GCM
+    for (auto const& v : ecb_vectors) {
+        auto key = from_hex(v.key);
+        auto iv = from_hex("000102030405060708090a0b0c0d0e0f");
+        std::vector<unsigned char> pt(53);
+        for (size_t i = 0; i < pt.size(); ++i) pt[i] = static_cast<unsigned char>(i * 37 + 11);
+        for (auto mode : { cbc(iv, padding_type::pkcs), ecb(padding_type::none), pcbc(iv, padding_type::pkcs), ctr(iv), cfb(iv), ofb(iv) }) {
+            auto ct = from_hex(push_chunked(int8 | seed(key, mode) / int8, pt, 5));
+            EXPECT_EQ(push_chunked(seed(key, mode) | int8, ct, 7), to_hex(pt)) << static_cast<int>(mode.cmt);
+        }
+        auto gct = from_hex(push_chunked(int8 | seed(key, gcm(iv, pt)) / int8, pt, 9));
+        EXPECT_EQ(gct.size(), pt.size() + 16);
+        EXPECT_EQ(push_chunked(seed(key, gcm(iv, pt)) | int8, gct, 4), to_hex(pt));
+        gct[0] ^= 1;
+        CONV_PUSH_EXCEPTION_TEST(seed(key, gcm(iv, pt)) | int8, gct, "authentication failed");
+    }
+
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | seed(from_hex("000102030405060708090a0b0c0d0e0f1011121314151617"), ecb()) / int8, from_hex("00"), 1), "seed: wrong key size");
 }
 
 }

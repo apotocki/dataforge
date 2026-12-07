@@ -9,12 +9,12 @@ build-on = ["windows/msvc"]
 recipe = "apotocki/bzip2"
 variant = "windows"
 version = "1.0.8"
-revision = 1
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "32756a87cf5bd189ca4c9825159bf0713ea8cf5e", path = "recipes/bzip2/1.0/windows" }
-recipe-sha256 = "3f38838c4f6845747019acd1af3e94c59620e89a58bef8b8a25ba68f316febf5"
+revision = 4
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "52fdbc8e21055cc78d43a1430aeb2cb14ef940be", path = "recipes/bzip2/1.0/windows" }
+recipe-sha256 = "9e57719d33fe1cef0ef09907dab77f9d3ce8de10f1d9a6a511f0ff4f93ef38f3"
 source = { url = "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz", sha256 = "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269" }
 license = "bzip2-1.0.6"
-tool-dependencies = ["cmake@4.4.5", "ninja@1.13.2"]
+tool-dependencies = ["cmake@4.5.1", "ninja@1.13.2"]
 
 [[package]]
 library = "googletest"
@@ -23,12 +23,12 @@ build-on = ["windows/msvc"]
 recipe = "apotocki/googletest"
 variant = "windows"
 version = "1.18.0"
-revision = 1
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "32756a87cf5bd189ca4c9825159bf0713ea8cf5e", path = "recipes/googletest/1.18/windows" }
-recipe-sha256 = "1b1f4be6c858f0bb4076139a60d47ddcbadba6632555f79e54bb29cc62a37608"
+revision = 3
+recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "df3f6c49ed5b9892656e02ec512271d6906ebf3d", path = "recipes/googletest/1.18/windows" }
+recipe-sha256 = "98f45605cb81b6266c18f934449349e42f5abe623aa1385b09e599d2493ecb38"
 source = { git = "https://github.com/google/googletest", commit = "063de7e9578f82b369302001269680b4b1553359", tag = "v1.18.0" }
 license = "BSD-3-Clause"
-tool-dependencies = ["cmake@4.4.5", "ninja@1.13.2"]
+tool-dependencies = ["cmake@4.5.1", "ninja@1.13.2"]
 
 [[package]]
 library = "icu4c"
@@ -37,13 +37,13 @@ build-on = ["windows/msvc"]
 recipe = "apotocki/icu4c"
 variant = "windows"
 version = "79.1"
-revision = 1
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "32756a87cf5bd189ca4c9825159bf0713ea8cf5e", path = "recipes/icu4c/79/windows" }
-recipe-sha256 = "47b55508fbe956ec42feeca0163b5997a9a63bdc129ef12ef8411f53845b21ed"
+revision = 4
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "e68d988f05d6151be14e7a9003ac1ee2aee577b9", path = "recipes/icu4c/79/windows" }
+recipe-sha256 = "86403430e27cfcfb6d71f1fdcdf091d155016555bc41e1fd5b96b7b79693d823"
 source = { url = "https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-sources.tgz", sha256 = "06fa63ecb521048f8082f12ad988f6b678d90cbd88aafce24cbc94902b191d99" }
 resources = [{ name = "data", url = "https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-data-bin-l.zip", sha256 = "72489fb316a60ae1c1da205866edd01b17e8fbf8354ad0615e6cc60f74e08811" }, { name = "data_sources", url = "https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-data.zip", sha256 = "b3a430009bb5fab77b1a4b98fab85cc8f887e26d4e4166121724298ae14d7224" }]
 license = "Unicode-3.0"
-tool-dependencies = ["make@4.4.1", "python@3.14.10"]
+tool-dependencies = ["make@4.4.1", "python@3.15.2"]
 
 [[package]]
 library = "lz4"
@@ -52,12 +52,12 @@ build-on = ["windows/msvc"]
 recipe = "apotocki/lz4"
 variant = "windows"
 version = "1.11.1"
-revision = 1
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "7387b6ee8dee98c91c576f3e39051559e5e83d83", path = "recipes/lz4/1.11/windows" }
-recipe-sha256 = "b779e91addf0585b8aa02ba70e3ea162ab3d02b1b69622492892bb7166bd8909"
+revision = 4
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "d3d0d89650a2bcda1ea5692da07cd45da0888cdf", path = "recipes/lz4/1.11/windows" }
+recipe-sha256 = "ca10dc33e8b7d10b2f1f102a8080d88e96d6bf2837b55ce388e0e213e8315506"
 source = { git = "https://github.com/lz4/lz4", commit = "aa4647fad575d01a874aaaadcdbe8e6a40e072f5", tag = "v1.11.1" }
 license = "BSD-2-Clause"
-tool-dependencies = ["cmake@4.4.5", "ninja@1.13.2"]
+tool-dependencies = ["cmake@4.5.1", "ninja@1.13.2"]
 
 [[package]]
 library = "lzma"
@@ -65,13 +65,13 @@ target = "windows"
 build-on = ["windows/msvc"]
 recipe = "apotocki/lzma"
 variant = "windows"
-version = "5.8.4"
+version = "5.8.5"
 revision = 1
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "32756a87cf5bd189ca4c9825159bf0713ea8cf5e", path = "recipes/lzma/5.8/windows" }
-recipe-sha256 = "1351fdd7b4303e6c4713bc4f26f19104a55e89aec01bd6ba317e17ea51d225ad"
-source = { git = "https://github.com/tukaani-project/xz", commit = "d3e650e63c110e830fd5391e7f8b45df0b91d3da", tag = "v5.8.4" }
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "e244393232d67e49c6f342708c1f92f5ed02b0fd", path = "recipes/lzma/5.8/windows" }
+recipe-sha256 = "7204a0266d051c0d0ca922b54882f9b54df62d43ea28a82dbd3d7728ee3c3176"
+source = { git = "https://github.com/tukaani-project/xz", commit = "4ff438ec456af147cd881dc2e168c7d555ef5b51", tag = "v5.8.5" }
 license = "0BSD"
-tool-dependencies = ["cmake@4.4.5", "ninja@1.13.2"]
+tool-dependencies = ["cmake@4.5.1", "ninja@1.13.2"]
 
 [[package]]
 library = "zlib"
@@ -79,25 +79,25 @@ target = "windows"
 build-on = ["windows/msvc"]
 recipe = "apotocki/zlib"
 variant = "windows"
-version = "1.3.2"
-revision = 1
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "32756a87cf5bd189ca4c9825159bf0713ea8cf5e", path = "recipes/zlib/1.3/windows" }
-recipe-sha256 = "16fda365c06823752384e726e5da6eb396d234ba3e4184e7df4d52c6d70efb23"
-source = { url = "https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz", sha256 = "bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16" }
+version = "1.4"
+revision = 2
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "b563a1476899b64d1fba6444d18ff0c6575645ca", path = "recipes/zlib/1.4/windows" }
+recipe-sha256 = "8838d172cf2d239b9683bf6a906fa7cf4263f198ccb120e3d0e778c6a55085d1"
+source = { url = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz", sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584" }
 license = "Zlib"
-tool-dependencies = ["cmake@4.4.5", "ninja@1.13.2"]
+tool-dependencies = ["cmake@4.5.1", "ninja@1.13.2"]
 
 [[tool-package]]
 library = "cmake"
 build-on = ["windows/msvc"]
 recipe = "apotocki/cmake"
 variant = "windows"
-version = "4.4.5"
+version = "4.5.1"
 revision = 1
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "32756a87cf5bd189ca4c9825159bf0713ea8cf5e", path = "recipes/cmake/4.4/windows" }
-recipe-sha256 = "ab61fdffe280ce644ccfeafbc2e1a37926573fea554b2d0771ff32d79c5abb2b"
-source = { url = "https://github.com/Kitware/CMake/releases/download/v4.4.5/cmake-4.4.5.tar.gz", sha256 = "a0c54c88abb8078dd8eccadb717fc6bb194bf18e7d44c86309910288886e04e2" }
-resources = [{ name = "windows_arm64", url = "https://github.com/Kitware/CMake/releases/download/v4.4.5/cmake-4.4.5-windows-arm64.zip", sha256 = "b0b54ebdd3e7b9f5ad733d865541d6e0a3b774182e4318b26890221432835359" }, { name = "windows_x86_64", url = "https://github.com/Kitware/CMake/releases/download/v4.4.5/cmake-4.4.5-windows-x86_64.zip", sha256 = "326c826486d46a23cf9d5a1c9ee3a567d427bdd02c4a34071937a2a675cff004" }]
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "9fafc1a6e0d2ff055a94c92541264a185a3d064c", path = "recipes/cmake/4.5/windows" }
+recipe-sha256 = "118f67a86292bdcff2044f82d95bb8928821fed200e8dc0acde98856d94a7657"
+source = { url = "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1.tar.gz", sha256 = "a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e" }
+resources = [{ name = "windows_arm64", url = "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-arm64.zip", sha256 = "6782f11382941bb85c406eb3bd32a702222d8956535ae9cec5ee77395be2cc78" }, { name = "windows_x86_64", url = "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-x86_64.zip", sha256 = "bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c" }]
 license = "BSD-3-Clause"
 
 [[tool-package]]
@@ -106,11 +106,11 @@ build-on = ["windows/msvc"]
 recipe = "apotocki/make"
 variant = "windows"
 version = "4.4.1"
-revision = 3
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "fcd219a590151eba88c805d443a6fcf21d519208", path = "recipes/make/4.4/windows" }
-recipe-sha256 = "05dbdf36a2c0118f18bc6d66b12d8320446a160369ef969119e7364c36c2c0a3"
+revision = 5
+recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "df3f6c49ed5b9892656e02ec512271d6906ebf3d", path = "recipes/make/4.4/windows" }
+recipe-sha256 = "fc7df75b0a430b4143c2c1022bf16b902491bae765b81f7b091729d6e16f9001"
 source = { url = "https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz", sha256 = "dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3", mirrors = ["https://ftpmirror.gnu.org/gnu/make/make-4.4.1.tar.gz"] }
-resources = [{ name = "msys2_bash", url = "https://repo.msys2.org/msys/x86_64/bash-5.3.20-3-x86_64.pkg.tar.zst", sha256 = "e7045fbbf82deb2551acd8386e1163236107c35952f0659bdbe4f5222269cd83" }, { name = "msys2_binutils", url = "https://repo.msys2.org/msys/x86_64/binutils-2.47-1-x86_64.pkg.tar.zst", sha256 = "b7ddaca6e8b63774cdb1f5ac2720963cd76f8f62ca7e2667b1b0f008ed7ecba2" }, { name = "msys2_coreutils", url = "https://repo.msys2.org/msys/x86_64/coreutils-9.0-1-x86_64.pkg.tar.zst", sha256 = "5f7a90dcd42b9c01f254c87312e731344d84c46be495ac0432d674dab3ba2442" }, { name = "msys2_diffutils", url = "https://repo.msys2.org/msys/x86_64/diffutils-3.12-1-x86_64.pkg.tar.zst", sha256 = "7902c8ce3d4dd69a0f5e98dc9d5c83c17b23314ba486169db57ef6e2835ce3b6" }, { name = "msys2_findutils", url = "https://repo.msys2.org/msys/x86_64/findutils-4.11.0-2-x86_64.pkg.tar.zst", sha256 = "f19d3c6b1b073d4c5759ae83f5639d11a5f0227b772f7d86d600db573d9d5d32" }, { name = "msys2_gawk", url = "https://repo.msys2.org/msys/x86_64/gawk-5.4.1-1-x86_64.pkg.tar.zst", sha256 = "4b1322cb6c83d61fde5100e229e3cabc5b7d01fc0d0d8bc311edc08df91916be" }, { name = "msys2_gcc_libs", url = "https://repo.msys2.org/msys/x86_64/gcc-libs-16.2.0-1-x86_64.pkg.tar.zst", sha256 = "50e1bbbb1b4186ba1ed8c08cdbb5c0a8c2343e4b5747bace24273e26fb148471" }, { name = "msys2_gmp", url = "https://repo.msys2.org/msys/x86_64/gmp-6.3.0-2-x86_64.pkg.tar.zst", sha256 = "f84536138e618d47a1df2da83916cfebbd449f159ffad52f994a71060a41cf34" }, { name = "msys2_grep", url = "https://repo.msys2.org/msys/x86_64/grep-1~3.0-7-x86_64.pkg.tar.zst", sha256 = "2909b3bbef8d33d66980339fb7bd2d3d9145bae0f04191e6671df39868aea427" }, { name = "msys2_libiconv", url = "https://repo.msys2.org/msys/x86_64/libiconv-1.19-1-x86_64.pkg.tar.zst", sha256 = "0fa55ea2a6ccf97cf8c58b24b2615815e15e16e6e4e888091c263c2c83c5313d" }, { name = "msys2_libintl", url = "https://repo.msys2.org/msys/x86_64/libintl-0.22.5-1-x86_64.pkg.tar.zst", sha256 = "336d66b9d95cf9c1804958f8e260762a3e83bf158ed5981f783bc772a31073cf" }, { name = "msys2_libpcre", url = "https://repo.msys2.org/msys/x86_64/libpcre-8.45-5-x86_64.pkg.tar.zst", sha256 = "b4dc2eb7795cbacaa683101d720fa67f536262497a1d89934a58f5dab8d17d17" }, { name = "msys2_libreadline", url = "https://repo.msys2.org/msys/x86_64/libreadline-8.3.006-2-x86_64.pkg.tar.zst", sha256 = "e6c44cca4dcfd3821a4bcfca36bfef244af184e6963076bfcb15727001bfe8d2" }, { name = "msys2_libzstd", url = "https://repo.msys2.org/msys/x86_64/libzstd-1.5.7-1-x86_64.pkg.tar.zst", sha256 = "5e370b2e725a0a7e5ff58d84653c9a0cd5a10b9cfe930f2d949a28ad2a11c1f2" }, { name = "msys2_m4", url = "https://repo.msys2.org/msys/x86_64/m4-1.4.21-1-x86_64.pkg.tar.zst", sha256 = "b561e8871c7599502d9fae7196ee965b3fed3d7af09154eb8d2f5e4d9e5e5106" }, { name = "msys2_make", url = "https://repo.msys2.org/msys/x86_64/make-4.4.1-3-x86_64.pkg.tar.zst", sha256 = "af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d" }, { name = "msys2_mpfr", url = "https://repo.msys2.org/msys/x86_64/mpfr-4.2.2-1-x86_64.pkg.tar.zst", sha256 = "8f1b6c17c53e00494a488e03dfdf8fc742027ed03a5bd7b1b3a6a33f595a7498" }, { name = "msys2_msys2_runtime", url = "https://repo.msys2.org/msys/x86_64/msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst", sha256 = "c0dbaa624e29be6d08cf5c65609dca6c749431109e4572bf446a3ca9b4c4fd7c" }, { name = "msys2_ncurses", url = "https://repo.msys2.org/msys/x86_64/ncurses-6.6-2-x86_64.pkg.tar.zst", sha256 = "828c92f09b17f00d3b49362fcfa4affa58e5e50e238f290ea36eb7a690da3acb" }, { name = "msys2_sed", url = "https://repo.msys2.org/msys/x86_64/sed-4.9-1-x86_64.pkg.tar.zst", sha256 = "3748af28f69e946ec5a42e6670c9bbf6da7352dc93baaa537f69e99c5483b9fc" }, { name = "msys2_zlib", url = "https://repo.msys2.org/msys/x86_64/zlib-1.4-1-x86_64.pkg.tar.zst", sha256 = "bafd3abf8b773ec28b6571d465a53a4e7afed4824cc1eec52f3bfbd6fa556ab9" }, { name = "msys2_zstd", url = "https://repo.msys2.org/msys/x86_64/zstd-1.5.7-1-x86_64.pkg.tar.zst", sha256 = "7b8ab77828c5a1efe53ebc53e3ea9d719bfbd609bf4c810eaa88d626188ed407" }]
+resources = [{ name = "msys2_bash", url = "https://repo.msys2.org/msys/x86_64/bash-5.3.20-3-x86_64.pkg.tar.zst", sha256 = "e7045fbbf82deb2551acd8386e1163236107c35952f0659bdbe4f5222269cd83" }, { name = "msys2_binutils", url = "https://repo.msys2.org/msys/x86_64/binutils-2.47-1-x86_64.pkg.tar.zst", sha256 = "b7ddaca6e8b63774cdb1f5ac2720963cd76f8f62ca7e2667b1b0f008ed7ecba2" }, { name = "msys2_coreutils", url = "https://repo.msys2.org/msys/x86_64/coreutils-9.0-1-x86_64.pkg.tar.zst", sha256 = "5f7a90dcd42b9c01f254c87312e731344d84c46be495ac0432d674dab3ba2442" }, { name = "msys2_db", url = "https://repo.msys2.org/msys/x86_64/db-6.2.32-6-x86_64.pkg.tar.zst", sha256 = "41bc94acad3b53eaa92227ec34412305f648848ffbc963bcad88274517e13e8d" }, { name = "msys2_diffutils", url = "https://repo.msys2.org/msys/x86_64/diffutils-3.12-1-x86_64.pkg.tar.zst", sha256 = "7902c8ce3d4dd69a0f5e98dc9d5c83c17b23314ba486169db57ef6e2835ce3b6" }, { name = "msys2_findutils", url = "https://repo.msys2.org/msys/x86_64/findutils-4.11.0-2-x86_64.pkg.tar.zst", sha256 = "f19d3c6b1b073d4c5759ae83f5639d11a5f0227b772f7d86d600db573d9d5d32" }, { name = "msys2_gawk", url = "https://repo.msys2.org/msys/x86_64/gawk-5.4.1-1-x86_64.pkg.tar.zst", sha256 = "4b1322cb6c83d61fde5100e229e3cabc5b7d01fc0d0d8bc311edc08df91916be" }, { name = "msys2_gcc_libs", url = "https://repo.msys2.org/msys/x86_64/gcc-libs-16.2.0-1-x86_64.pkg.tar.zst", sha256 = "50e1bbbb1b4186ba1ed8c08cdbb5c0a8c2343e4b5747bace24273e26fb148471" }, { name = "msys2_gdbm", url = "https://repo.msys2.org/msys/x86_64/gdbm-1.26-1-x86_64.pkg.tar.zst", sha256 = "1f8e949be2bbe488c5644132db78ecda288c9945922e7ed2447384734e2adba2" }, { name = "msys2_gmp", url = "https://repo.msys2.org/msys/x86_64/gmp-6.3.0-2-x86_64.pkg.tar.zst", sha256 = "f84536138e618d47a1df2da83916cfebbd449f159ffad52f994a71060a41cf34" }, { name = "msys2_grep", url = "https://repo.msys2.org/msys/x86_64/grep-1~3.0-7-x86_64.pkg.tar.zst", sha256 = "2909b3bbef8d33d66980339fb7bd2d3d9145bae0f04191e6671df39868aea427" }, { name = "msys2_libdb", url = "https://repo.msys2.org/msys/x86_64/libdb-6.2.32-6-x86_64.pkg.tar.zst", sha256 = "27a35786f3aab14e625c02df7bcd8a9dda0da782ce4f0549a427a21316b4d179" }, { name = "msys2_libgdbm", url = "https://repo.msys2.org/msys/x86_64/libgdbm-1.26-1-x86_64.pkg.tar.zst", sha256 = "bb4b08b720dd3194db010589812e9c63bec3d29b32545e7cbd07b6443e51c5ed" }, { name = "msys2_libiconv", url = "https://repo.msys2.org/msys/x86_64/libiconv-1.19-1-x86_64.pkg.tar.zst", sha256 = "0fa55ea2a6ccf97cf8c58b24b2615815e15e16e6e4e888091c263c2c83c5313d" }, { name = "msys2_libintl", url = "https://repo.msys2.org/msys/x86_64/libintl-0.22.5-1-x86_64.pkg.tar.zst", sha256 = "336d66b9d95cf9c1804958f8e260762a3e83bf158ed5981f783bc772a31073cf" }, { name = "msys2_libpcre", url = "https://repo.msys2.org/msys/x86_64/libpcre-8.45-5-x86_64.pkg.tar.zst", sha256 = "b4dc2eb7795cbacaa683101d720fa67f536262497a1d89934a58f5dab8d17d17" }, { name = "msys2_libreadline", url = "https://repo.msys2.org/msys/x86_64/libreadline-8.3.006-2-x86_64.pkg.tar.zst", sha256 = "e6c44cca4dcfd3821a4bcfca36bfef244af184e6963076bfcb15727001bfe8d2" }, { name = "msys2_libxcrypt", url = "https://repo.msys2.org/msys/x86_64/libxcrypt-4.5.2-1-x86_64.pkg.tar.zst", sha256 = "e63db0aa2b708359e25f61f506e2d2c92c315febf5f88cc9f386e4ec0bdf4fa5" }, { name = "msys2_libzstd", url = "https://repo.msys2.org/msys/x86_64/libzstd-1.5.7-1-x86_64.pkg.tar.zst", sha256 = "5e370b2e725a0a7e5ff58d84653c9a0cd5a10b9cfe930f2d949a28ad2a11c1f2" }, { name = "msys2_m4", url = "https://repo.msys2.org/msys/x86_64/m4-1.4.21-1-x86_64.pkg.tar.zst", sha256 = "b561e8871c7599502d9fae7196ee965b3fed3d7af09154eb8d2f5e4d9e5e5106" }, { name = "msys2_make", url = "https://repo.msys2.org/msys/x86_64/make-4.4.1-3-x86_64.pkg.tar.zst", sha256 = "af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d" }, { name = "msys2_mpfr", url = "https://repo.msys2.org/msys/x86_64/mpfr-4.2.2-1-x86_64.pkg.tar.zst", sha256 = "8f1b6c17c53e00494a488e03dfdf8fc742027ed03a5bd7b1b3a6a33f595a7498" }, { name = "msys2_msys2_runtime", url = "https://repo.msys2.org/msys/x86_64/msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst", sha256 = "c0dbaa624e29be6d08cf5c65609dca6c749431109e4572bf446a3ca9b4c4fd7c" }, { name = "msys2_ncurses", url = "https://repo.msys2.org/msys/x86_64/ncurses-6.6-2-x86_64.pkg.tar.zst", sha256 = "828c92f09b17f00d3b49362fcfa4affa58e5e50e238f290ea36eb7a690da3acb" }, { name = "msys2_perl", url = "https://repo.msys2.org/msys/x86_64/perl-5.42.3-3-x86_64.pkg.tar.zst", sha256 = "6a4dbc38cdcc53d16239904b5c87d2277cffc49ed92c6a7796f8bf6b49517d5b" }, { name = "msys2_sed", url = "https://repo.msys2.org/msys/x86_64/sed-4.9-1-x86_64.pkg.tar.zst", sha256 = "3748af28f69e946ec5a42e6670c9bbf6da7352dc93baaa537f69e99c5483b9fc" }, { name = "msys2_zlib", url = "https://repo.msys2.org/msys/x86_64/zlib-1.4-1-x86_64.pkg.tar.zst", sha256 = "bafd3abf8b773ec28b6571d465a53a4e7afed4824cc1eec52f3bfbd6fa556ab9" }, { name = "msys2_zstd", url = "https://repo.msys2.org/msys/x86_64/zstd-1.5.7-1-x86_64.pkg.tar.zst", sha256 = "7b8ab77828c5a1efe53ebc53e3ea9d719bfbd609bf4c810eaa88d626188ed407" }]
 license = "GPL-3.0-or-later"
 
 [[tool-package]]
@@ -119,22 +119,22 @@ build-on = ["windows/msvc"]
 recipe = "apotocki/ninja"
 variant = "windows"
 version = "1.13.2"
-revision = 2
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "f9a383aab88256600f84848694e609f0d2ed2571", path = "recipes/ninja/1.13/windows" }
-recipe-sha256 = "e43d7921cf034a3b4c38b2cf433e2c8d33aed8c8f33771d050c822fbc690061e"
+revision = 4
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "81f6bfc71df7ff88a6f8c1261e9441843c09551f", path = "recipes/ninja/1.13/windows" }
+recipe-sha256 = "b11ac1a83a34c6b821d542ee21d3af2bf960d4538e677ed4ee67ecf584d1df9b"
 source = { git = "https://github.com/ninja-build/ninja", commit = "3441b633c2fe2c494e958780ba0f4227b1327634", tag = "v1.13.2" }
 license = "Apache-2.0"
-tool-dependencies = ["python@3.14.10"]
+tool-dependencies = ["cmake@4.5.1"]
 
 [[tool-package]]
 library = "python"
 build-on = ["windows/msvc"]
 recipe = "apotocki/python"
 variant = "windows"
-version = "3.14.10"
+version = "3.15.2"
 revision = 1
-recipe-source = { git = "https://github.com/otok-dev/recipes.git", commit = "32756a87cf5bd189ca4c9825159bf0713ea8cf5e", path = "recipes/python/3.14/windows" }
-recipe-sha256 = "b4f75c4f161b0dfd74b9023b9ec62b67a7d686ee476ea1466a62c2fac992c091"
-source = { url = "https://www.python.org/ftp/python/3.14.10/Python-3.14.10.tar.xz", sha256 = "de414a57119abef52784d8993e341d53aed635fc2b05c2607d9f98a2c5b72032" }
-resources = [{ name = "windows_arm64", url = "https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-arm64.zip", sha256 = "bbe116bb1248820359cbf25127ac5c7794ea161869d83686cfbc9a45203ff836" }, { name = "windows_x86_64", url = "https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip", sha256 = "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159" }]
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "376104f8244b5ddcfd098d9ab0082ce1f22d6d99", path = "recipes/python/3.15/windows" }
+recipe-sha256 = "1e60b1c9bee7aa70c0cddd03536a69212a7c76261149511ed000834598d651c3"
+source = { url = "https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz", sha256 = "8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de" }
+resources = [{ name = "windows_arm64", url = "https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-arm64.zip", sha256 = "089eae5e8aba8284c2ce59df008c1dc915af46fd9e8b1227e3a7f315211567c9" }, { name = "windows_x86_64", url = "https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip", sha256 = "d012f3aa29cf07436dae8aea1fec0fd195c2612a0b059b1f915ae0afb9ad1f62" }]
 license = "PSF-2.0"

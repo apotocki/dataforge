@@ -78,6 +78,7 @@ TEST(DataforgeTest, salsa20) { salsa20_test(); }
 TEST(DataforgeTest, sm4) { sm4_test(); }
 TEST(DataforgeTest, camellia) { camellia_test(); }
 TEST(DataforgeTest, aria) { aria_test(); }
+TEST(DataforgeTest, seed) { seed_test(); }
 
 TEST(DataforgeTest, group) { group_test(); }
 TEST(DataforgeTest, deflate) { deflate_test(); }
