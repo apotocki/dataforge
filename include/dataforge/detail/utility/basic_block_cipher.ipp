@@ -30,21 +30,83 @@ void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::xe_copy
 }
 
 template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
+void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::fill_padding(size_t offset, size_t psz)
+{
+    switch (pt) {
+    case padding_type::pkcs:
+        fill_input(offset, (int)psz, psz);
+        break;
+    case padding_type::iso7816:
+        fill_input(offset, 0x80, 1);
+        if (psz > 1) fill_input(offset + 1, 0, psz - 1);
+        break;
+    case padding_type::ansi_x923:
+        if (psz > 1) fill_input(offset, 0, psz - 1);
+        fill_input(offset + psz - 1, (int)psz, 1);
+        break;
+    case padding_type::iso10126:
+        if (psz > 1) {
+            std::random_device rd;
+            for (size_t i = 0; i < psz - 1; ++i) {
+                fill_input(offset + i, (int)(rd() & 0xff), 1);
+            }
+        }
+        fill_input(offset + psz - 1, (int)psz, 1);
+        break;
+    default: // zero
+        fill_input(offset, 0, psz);
+    }
+}
+
+template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
 template <typename ErrorH>
-inline std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::check_pkcs(ErrorH const& errh)
+inline std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::check_padding(ErrorH const& errh)
 {
     auto sp = std::span<const unsigned char>(oblock());
-    auto padval = sp.back();
-    size_t idx = 1;
-    for (; idx < padval && idx < sp.size(); ++idx) {
-        if (sp[sp.size() - idx - 1] != padval) break;
+    size_t padsz = 0;
+    if (pt == padding_type::iso7816) {
+        size_t idx = sp.size();
+        while (idx && !sp[idx - 1]) --idx;
+        if (idx && sp[idx - 1] == 0x80) padsz = sp.size() - idx + 1;
+    } else {
+        const size_t padval = sp.back();
+        if (padval && padval <= sp.size()) {
+            padsz = padval;
+            for (size_t idx = 1; idx < padval; ++idx) {
+                const auto b = sp[sp.size() - idx - 1];
+                if ((pt == padding_type::pkcs && b != padval) || (pt == padding_type::ansi_x923 && b)) {
+                    padsz = 0;
+                    break;
+                }
+            }
+        }
     }
-    if (idx == padval && idx) {
-        return sp.subspan(0, sp.size() - idx);
+    if (padsz) {
+        return sp.subspan(0, sp.size() - padsz);
     } else {
         errh.on_error("wrong padding", sp, errh);
         return {};
     }
+}
+
+template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
+void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::encrypt_bytes(const unsigned char* in, unsigned char* out)
+{
+    constexpr size_t max_wcount = 32 * 8 / algo_t::word_size;
+    word_type win[max_wcount], wout[max_wcount];
+    xe_copy<8, algo_t::word_size>(in, block_bsize(), win);
+    algo_t::encrypt_block(win, wout);
+    xe_copy<algo_t::word_size, 8>(wout, algo_t::block_wsize(), out);
+}
+
+template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
+void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::decrypt_bytes(const unsigned char* in, unsigned char* out)
+{
+    constexpr size_t max_wcount = 32 * 8 / algo_t::word_size;
+    word_type win[max_wcount], wout[max_wcount];
+    xe_copy<8, algo_t::word_size>(in, block_bsize(), win);
+    algo_t::decrypt_block(win, wout);
+    xe_copy<algo_t::word_size, 8>(wout, algo_t::block_wsize(), out);
 }
 
 // The counter is the IV block taken as a number. The words of iv_begin() hold the values loaded
@@ -248,7 +310,7 @@ void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::finaliz
         }
     }
 
-    if (auto psz = (bsz - bytes_in_buf) % bsz; psz || pt == padding_type::pkcs) {
+    if (auto psz = (bsz - bytes_in_buf) % bsz; psz || full_padding()) {
         if (pt == padding_type::none) {
             switch (cipher_mode())
             {
@@ -286,9 +348,9 @@ void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::finaliz
             if (pt == padding_type::zero) {
                 fill_input(offset * algo_t::word_size / 8 + bsz - psz, 0, psz);
             }
-            else if (pt == padding_type::pkcs) {
+            else if (full_padding()) {
                 if (!psz) psz = bsz;
-                fill_input(offset * algo_t::word_size / 8 + bsz - psz, (int)psz, psz);
+                fill_padding(offset * algo_t::word_size / 8 + bsz - psz, psz);
             }
             encrypt_block(iblock_begin());
         }
@@ -319,7 +381,7 @@ std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultipl
 
     switch (finalization_stage) {
     case 0:
-        if (auto psz = (bsz - bytes_in_buf) % bsz; psz || pt == padding_type::pkcs) {
+        if (auto psz = (bsz - bytes_in_buf) % bsz; psz || full_padding()) {
             if (pt == padding_type::none) {
                 switch (cipher_mode())
                 {
@@ -354,9 +416,9 @@ std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultipl
             
             if (pt == padding_type::zero) {
                 fill_input(bytes_in_buf, 0, psz);
-            } else if (pt == padding_type::pkcs) {
+            } else if (full_padding()) {
                 if (!psz) psz = bsz;
-                fill_input(bytes_in_buf, (int)psz, psz);
+                fill_padding(bytes_in_buf, psz);
             }
             if (oblock_ready) {
                 finalization_stage = 3;
@@ -455,7 +517,7 @@ void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::finaliz
     }
 
     if (!oblock_ready) {
-        if (pt == padding_type::pkcs || (bytes_in_buf && (cipher_mode_ & 1) == 0)) {
+        if (full_padding() || (bytes_in_buf && (cipher_mode_ & 1) == 0)) {
             errh.on_error("insufficient input data", errh);
         }
         if (!bytes_in_buf) return;
@@ -506,7 +568,10 @@ void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::finaliz
         cons(oblock());
         break;
     case padding_type::pkcs:
-        cons(check_pkcs(errh));
+    case padding_type::iso7816:
+    case padding_type::ansi_x923:
+    case padding_type::iso10126:
+        cons(check_padding(errh));
         break;
     default:
         errh.on_error("internal error: unexpected padding type value");
@@ -539,7 +604,7 @@ std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultipl
     if (!oblock_ready && !finalization_stage) {
         // we have to have at least 1 oblock of mode is pkcs
         // we have to have at least 1 oblock if input is not empty for ECB, CBC, PCBC 
-        if (pt == padding_type::pkcs || (bytes_in_buf && (cipher_mode_ & 1) == 0)) {
+        if (full_padding() || (bytes_in_buf && (cipher_mode_ & 1) == 0)) {
             errh.on_error("insufficient input data", errh);
         }
         // if input empty then output is also empty
@@ -586,9 +651,12 @@ std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultipl
             finalization_stage = 15;
             return oblock();
         case padding_type::pkcs:
+        case padding_type::iso7816:
+        case padding_type::ansi_x923:
+        case padding_type::iso10126:
             oblock_ready = 0;
             finalization_stage = 15;
-            return check_pkcs(errh);
+            return check_padding(errh);
         default:
             errh.on_error("internal error: unexpected padding type value");
             break;

@@ -11,11 +11,14 @@
 #include <memory>
 #include <algorithm>
 #include <bit>
+#include <optional>
+#include <random>
 
 #include "dataforge/ciphers/modes.hpp"
 
 #include "concepts.hpp"
 #include "data_ops.hpp"
+#include "bytewise_block_mode.hpp"
 
 namespace dataforge {
 
@@ -173,6 +176,10 @@ public:
 
     inline bool is_oblock_ready() const noexcept { return oblock_ready & 1; }
 
+    // one block through the cipher alone (no mode), bytes in and out; in and out may be the same
+    void encrypt_bytes(const unsigned char* in, unsigned char* out);
+    void decrypt_bytes(const unsigned char* in, unsigned char* out);
+
 private:
     inline unsigned char* fields_end() noexcept { return reinterpret_cast<unsigned char*>(this) + object_size; }
 
@@ -196,8 +203,17 @@ private:
     template <size_t SrcBitC, size_t DestBitC, typename SrcT, std::integral T>
     inline void xe_copy(SrcT const* vsrc, size_t n, T* buffer, size_t boffset = 0);
 
+    // the paddings that are always added and that decryption checks and removes
+    inline bool full_padding() const noexcept
+    {
+        return pt == padding_type::pkcs || pt == padding_type::iso7816 || pt == padding_type::ansi_x923 || pt == padding_type::iso10126;
+    }
+
+    // psz bytes (1 to the block size) of the padding pt from the byte offset of the input buffer
+    void fill_padding(size_t offset, size_t psz);
+
     template <typename ErrorH>
-    std::span<const unsigned char> check_pkcs(ErrorH const& errh);
+    std::span<const unsigned char> check_padding(ErrorH const& errh);
 
     static word_type increment_word(word_type val, bool reversed) noexcept;
     void increment_iv();
@@ -246,11 +262,19 @@ public:
     generic_block_encrypter(SrcQrkT const&, QrkT const& q)
         : ImplT { q }
         , generic_pusher<ErrorHandlerT>{ q }
-    { }
+    {
+        if (bytewise_block_mode::applies(q.mode)) ext_.emplace(q.mode, ImplT::alg().block_bsize());
+    }
 
     template <CompatibleSpan<char> SpanT, typename ConsumerT>
     inline void push(SpanT ivals, ConsumerT&& cons)
     {
+        if (ext_) {
+            ext_->out().clear();
+            ext_->template process<false>(ImplT::alg(), span_cast<const unsigned char>(ivals));
+            if (!ext_->out().empty()) cons(std::span<const unsigned char>{ ext_->out() });
+            return;
+        }
         ImplT::alg().push_data(ivals, [&cons, this](auto * block) {
             if (ImplT::alg().is_oblock_ready()) {
                 cons(ImplT::alg().oblock());
@@ -268,12 +292,19 @@ public:
     template <typename ConsumerT>
     void finish(ConsumerT && cons)
     {
+        if (ext_) {
+            ext_->out().clear();
+            ext_->template finish<false>(ImplT::alg(), *this);
+            if (!ext_->out().empty()) cons(std::span<const unsigned char>{ ext_->out() });
+            return;
+        }
         ImplT::alg().finalize_encryption(*this, std::forward<ConsumerT>(cons));
     }
 
     template <typename ProviderT>
     std::span<const output_element_type> pull(std::span<const input_element_type>& input, ProviderT p)
     {
+        if (ext_) return pull_bytewise<false>(input, p);
         for (;;) {
             if (input.empty()) {
                 input = span_cast<const input_element_type>(p());
@@ -288,7 +319,35 @@ public:
         }
     }
 
-    inline void reset() { ImplT::alg().reset(); }
+    inline void reset()
+    {
+        ImplT::alg().reset();
+        if (ext_) ext_->reset();
+    }
+
+private:
+    std::optional<bytewise_block_mode> ext_; // CBC-CS1/2/3, CFB-8, CFB-1
+
+    template <bool DecryptV, typename ProviderT>
+    std::span<const output_element_type> pull_bytewise(std::span<const input_element_type>& input, ProviderT& p)
+    {
+        auto& out = ext_->out();
+        out.clear();
+        while (!ext_->done()) {
+            if (input.empty()) {
+                input = span_cast<const input_element_type>(p());
+                if (input.empty()) {
+                    ext_->template finish<DecryptV>(ImplT::alg(), *this);
+                    ext_->set_done();
+                    return out;
+                }
+            }
+            ext_->template process<DecryptV>(ImplT::alg(), input);
+            input = {};
+            if (!out.empty()) return out;
+        }
+        return {};
+    }
 };
 
 template <typename ImplT, typename ErrorHandlerT>
@@ -304,11 +363,19 @@ public:
     generic_block_decrypter(QrkT const& q, DestQrkT const&)
         : ImplT{ q }
         , generic_pusher<ErrorHandlerT>{ q }
-    { }
+    {
+        if (bytewise_block_mode::applies(q.mode)) ext_.emplace(q.mode, ImplT::alg().block_bsize());
+    }
 
     template <CompatibleSpan<char> SpanT, typename ConsumerT>
     inline void push(SpanT ivals, ConsumerT&& cons)
     {
+        if (ext_) {
+            ext_->out().clear();
+            ext_->template process<true>(ImplT::alg(), span_cast<const unsigned char>(ivals));
+            if (!ext_->out().empty()) cons(std::span<const unsigned char>{ ext_->out() });
+            return;
+        }
         ImplT::alg().push_data(ivals, [&cons, this](auto block) {
             if (ImplT::alg().is_oblock_ready()) {
                 cons(ImplT::alg().oblock());
@@ -326,12 +393,19 @@ public:
     template <typename ConsumerT>
     void finish(ConsumerT cons)
     {
+        if (ext_) {
+            ext_->out().clear();
+            ext_->template finish<true>(ImplT::alg(), *this);
+            if (!ext_->out().empty()) cons(std::span<const unsigned char>{ ext_->out() });
+            return;
+        }
         ImplT::alg().finalize_decryption(*this, std::forward<ConsumerT>(cons));
     }
 
     template <typename ProviderT>
     std::span<const output_element_type> pull(std::span<const input_element_type>& input, ProviderT p)
     {
+        if (ext_) return pull_bytewise<true>(input, p);
         for (;;) {
             if (input.empty()) {
                 input = span_cast<const input_element_type>(p());
@@ -346,7 +420,35 @@ public:
         }
     }
 
-    inline void reset() { ImplT::alg().reset(); }
+    inline void reset()
+    {
+        ImplT::alg().reset();
+        if (ext_) ext_->reset();
+    }
+
+private:
+    std::optional<bytewise_block_mode> ext_; // CBC-CS1/2/3, CFB-8, CFB-1
+
+    template <bool DecryptV, typename ProviderT>
+    std::span<const output_element_type> pull_bytewise(std::span<const input_element_type>& input, ProviderT& p)
+    {
+        auto& out = ext_->out();
+        out.clear();
+        while (!ext_->done()) {
+            if (input.empty()) {
+                input = span_cast<const input_element_type>(p());
+                if (input.empty()) {
+                    ext_->template finish<DecryptV>(ImplT::alg(), *this);
+                    ext_->set_done();
+                    return out;
+                }
+            }
+            ext_->template process<DecryptV>(ImplT::alg(), input);
+            input = {};
+            if (!out.empty()) return out;
+        }
+        return {};
+    }
 };
 
 }

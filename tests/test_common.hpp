@@ -265,6 +265,9 @@ void hkdf_test();
 void ccm_test();
 void key_wrap_test();
 void cmac_test();
+void cts_test();
+void cfb_segment_test();
+void padding_test();
 
 void blowfish_test();
 void rc2_test();
