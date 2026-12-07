@@ -84,6 +84,7 @@ The classic block modes (CBC, CTR, ...) do not have this lock.
 | `aria(key, mode)` | `aria.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM | KS X 1213, RFC 5794 |
 | `seed(key, mode)` | `seed.hpp` | 16 bytes | 16 bytes | classic, GCM | KS X 1213-1, RFC 4269 |
 | `twofish(key, mode)` | `twofish.hpp` | 16 bytes | 1 to 32 bytes (padded with zeros to 16, 24 or 32) | classic, GCM | Twofish (AES finalist) |
+| `serpent(key, mode)` | `serpent.hpp` | 16 bytes | 0 to 32 bytes (padded with 0x01 and zeros) | classic, GCM | Serpent (AES finalist), NESSIE byte order |
 | `sm4(key, mode)` | `sm4.hpp` | 16 bytes | 16 bytes | classic, GCM | GB/T 32907-2016, RFC 8998 (SM4-GCM) |
 | `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM | GOST R 34.12-2015, RFC 8891 |
 | `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, GCM for `rc6<32>` | RC6 |
@@ -153,7 +154,7 @@ gcm(iv, aad = {}, tag_size = 16)
 ```
 
 Galois/Counter Mode, NIST SP 800-38D, for the 128-bit block ciphers: `aes(128, ...)`, `belt`,
-`kuznyechik`, `camellia`, `aria`, `seed`, `sm4`, `twofish`, `rc5<64>`, `rc6<32>`. The IV can have any non-zero length (12 bytes is the usual
+`kuznyechik`, `camellia`, `aria`, `seed`, `sm4`, `twofish`, `serpent`, `rc5<64>`, `rc6<32>`. The IV can have any non-zero length (12 bytes is the usual
 choice); the tag is 16, 15, 14, 13, 12, 8 or 4 bytes. One message is at most 2^32 - 2 blocks.
 
 ### MGM
@@ -286,5 +287,5 @@ The tests in `tests/test_ciphers.cpp`, `tests/test_block_ciphers.cpp` and
 implementations against the published vectors: FIPS 197 and the GCM paper (McGrew & Viega),
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
-RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
+RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
 vectors and RFC 6229. They are also the most complete usage examples.

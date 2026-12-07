@@ -50,6 +50,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\rc6.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\seed.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\salsa20.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\serpent.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\sm4.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\twofish.hpp" />
     <ClInclude Include="..\include\dataforge\compression\bzip2.hpp" />
@@ -112,6 +113,7 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\rc6.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\rc6.ipp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\salsa20.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ciphers\serpent.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\seed.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\sm4.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\twofish.hpp" />
