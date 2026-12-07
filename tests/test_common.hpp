@@ -283,6 +283,7 @@ void sm4_test();
 void camellia_test();
 void aria_test();
 void seed_test();
+void twofish_test();
 
 void group_test();
 void deflate_test();

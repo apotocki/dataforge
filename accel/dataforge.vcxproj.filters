@@ -171,6 +171,9 @@
     <ClInclude Include="..\include\dataforge\ciphers\sm4.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\twofish.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\compression\bzip2.hpp">
       <Filter>dataforge\compression</Filter>
     </ClInclude>
@@ -598,6 +601,9 @@
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\sm4.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\twofish.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\bsd_checksum\bytes_to_bsd_checksum_pusher.hpp">
