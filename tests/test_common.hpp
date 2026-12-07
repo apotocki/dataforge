@@ -267,6 +267,10 @@ void key_wrap_test();
 void cmac_test();
 void cts_test();
 void cfb_segment_test();
+void ocb_test();
+void eax_test();
+void siv_test();
+void gcm_siv_test();
 void padding_test();
 
 void blowfish_test();

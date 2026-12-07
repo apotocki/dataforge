@@ -9,6 +9,8 @@
 
 #include <array>
 #include <cstdint>
+#include <initializer_list>
+#include <vector>
 #include <type_traits>
 
 #include "../detail/quarks.hpp"
@@ -145,6 +147,47 @@ struct ccm_mode
     uint_least8_t tag_size = 16;
 };
 
+// OCB (OCB3), RFC 7253, for the 128-bit block ciphers. The nonce is 1 to 15 bytes, the tag 1 to 16
+// (16, 12 and 8 are the usual sizes). Encryption gives ciphertext || tag; decryption checks the tag.
+// The whole message is buffered and the output produced at the end; one message per encrypter.
+struct ocb_mode
+{
+    cbyte_span_t nonce;
+    cbyte_span_t aad; // additional authenticated data
+    uint_least8_t tag_size = 16;
+};
+
+// EAX (Bellare, Rogaway, Wagner), for the 128-bit block ciphers: CTR and OMAC (CMAC). The nonce can
+// have any length, the tag is 1 to 16 bytes. Encryption gives ciphertext || tag; decryption checks
+// the tag. The whole message is buffered and the output produced at the end; one message per encrypter.
+struct eax_mode
+{
+    cbyte_span_t nonce;
+    cbyte_span_t aad; // additional authenticated data
+    uint_least8_t tag_size = 16;
+};
+
+// SIV, RFC 5297 (AES-SIV-CMAC), for the 128-bit block ciphers: a deterministic, nonce misuse
+// resistant AEAD. The SIV key K1 || K2 is split: K1 (S2V, CMAC) is the cipher key, key2 = K2 (CTR)
+// must have the same size. ad: the associated data components of S2V in order; a nonce, if any, is
+// the last one. Encryption gives V || ciphertext (V: 16 bytes); decryption checks V. The same input
+// gives the same output, so one encrypter can encrypt any number of messages.
+struct siv_mode
+{
+    cbyte_span_t key2;
+    std::vector<cbyte_span_t> ad;
+};
+
+// AES-GCM-SIV, RFC 8452: a nonce misuse resistant AEAD, AES-128 and AES-256 only (16 or 32-byte key).
+// The nonce is 12 bytes, the tag 16 bytes; encryption gives ciphertext || tag. A repeated nonce reveals
+// only that the messages are equal, so one encrypter can encrypt any number of messages. The whole
+// message is buffered (two passes) and the output produced at the end.
+struct gcm_siv_mode
+{
+    cbyte_span_t nonce;
+    cbyte_span_t aad; // additional authenticated data
+};
+
 struct sde_mode
 {
     cbyte_span_t iv;
@@ -197,6 +240,10 @@ template <> struct is_cipher_mode<fmt_mode> : std::true_type {};
 template <> struct is_cipher_mode<xts_mode> : std::true_type {};
 template <> struct is_cipher_mode<kw_mode> : std::true_type {};
 template <> struct is_cipher_mode<ccm_mode> : std::true_type {};
+template <> struct is_cipher_mode<ocb_mode> : std::true_type {};
+template <> struct is_cipher_mode<eax_mode> : std::true_type {};
+template <> struct is_cipher_mode<siv_mode> : std::true_type {};
+template <> struct is_cipher_mode<gcm_siv_mode> : std::true_type {};
 
 template <typename T>
 concept CipherMode = is_cipher_mode<std::remove_cvref_t<T>>::value;
@@ -322,6 +369,65 @@ ccm_mode ccm(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = 16)
         cipher_detail::as_byte_span(std::forward<NonceT>(nonce)),
         cipher_detail::as_byte_span(std::forward<AadT>(aad)),
         static_cast<uint_least8_t>(tag_size <= 16 ? tag_size : 0) // 0 is rejected when the cipher is created
+    };
+}
+
+template <SpanConvertible NonceT, SpanConvertible AadT = cbyte_span_t>
+ocb_mode ocb(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = 16)
+{
+    return {
+        cipher_detail::as_byte_span(std::forward<NonceT>(nonce)),
+        cipher_detail::as_byte_span(std::forward<AadT>(aad)),
+        static_cast<uint_least8_t>(tag_size <= 16 ? tag_size : 0) // 0 is rejected when the cipher is created
+    };
+}
+
+template <SpanConvertible NonceT, SpanConvertible AadT = cbyte_span_t>
+eax_mode eax(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = 16)
+{
+    return {
+        cipher_detail::as_byte_span(std::forward<NonceT>(nonce)),
+        cipher_detail::as_byte_span(std::forward<AadT>(aad)),
+        static_cast<uint_least8_t>(tag_size <= 16 ? tag_size : 0) // 0 is rejected when the cipher is created
+    };
+}
+
+// siv(key2): no associated data
+template <SpanConvertible Key2T>
+siv_mode siv(Key2T&& key2)
+{
+    return { cipher_detail::as_byte_span(std::forward<Key2T>(key2)), {} };
+}
+
+// siv(key2, ad): one associated data component (even if empty)
+template <SpanConvertible Key2T, SpanConvertible AdT>
+siv_mode siv(Key2T&& key2, AdT&& ad)
+{
+    return { cipher_detail::as_byte_span(std::forward<Key2T>(key2)), { cipher_detail::as_byte_span(std::forward<AdT>(ad)) } };
+}
+
+// siv(key2, ad, nonce): the components ad and nonce (an empty nonce is left out)
+template <SpanConvertible Key2T, SpanConvertible AdT, SpanConvertible NonceT>
+siv_mode siv(Key2T&& key2, AdT&& ad, NonceT&& nonce)
+{
+    siv_mode m = siv(std::forward<Key2T>(key2), std::forward<AdT>(ad));
+    if (auto n = cipher_detail::as_byte_span(std::forward<NonceT>(nonce)); !n.empty()) m.ad.push_back(n);
+    return m;
+}
+
+// siv(key2, { ad1, ad2, ..., nonce }): the components as they are
+template <SpanConvertible Key2T>
+siv_mode siv(Key2T&& key2, std::initializer_list<cbyte_span_t> components)
+{
+    return { cipher_detail::as_byte_span(std::forward<Key2T>(key2)), std::vector<cbyte_span_t>(components) };
+}
+
+template <SpanConvertible NonceT, SpanConvertible AadT = cbyte_span_t>
+gcm_siv_mode gcm_siv(NonceT&& nonce, AadT&& aad = {})
+{
+    return {
+        cipher_detail::as_byte_span(std::forward<NonceT>(nonce)),
+        cipher_detail::as_byte_span(std::forward<AadT>(aad))
     };
 }
 

@@ -63,6 +63,10 @@ TEST(DataforgeTest, cmac) { cmac_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }
+TEST(DataforgeTest, ocb) { ocb_test(); }
+TEST(DataforgeTest, eax) { eax_test(); }
+TEST(DataforgeTest, siv) { siv_test(); }
+TEST(DataforgeTest, gcm_siv) { gcm_siv_test(); }
 TEST(DataforgeTest, blake) { blake_test(); }
 
 TEST(DataforgeTest, rc2) { rc2_test(); }

@@ -16,6 +16,8 @@
 //   static constexpr const char* name;
 //   static constexpr const char* iv_reuse_error;   // optional: one encryption per converter
 //   void init(ModeT const& mode);                  // may throw std::invalid_argument
+//   template <class AlgoFactoryT, typename QrkT> void setup(QrkT const& q);  // optional: after the
+//                                                  // cipher is created (more cipher instances, key checks)
 //   const char* encrypt(CipherT& c, std::vector<unsigned char>& data);  // in place; error or nullptr
 //   const char* decrypt(CipherT& c, std::vector<unsigned char>& data);
 
@@ -338,6 +340,9 @@ public:
         auto const& q = cipher_quark(src, dest);
         policy_.init(q.mode);
         cipher_ = make_block_cipher_instance<AlgoFactoryT>(q, q.key, PolicyT::name);
+        if constexpr (requires { policy_.template setup<AlgoFactoryT>(q); }) {
+            policy_.template setup<AlgoFactoryT>(q);
+        }
     }
 
     message_cipher_converter(message_cipher_converter const&) = default;

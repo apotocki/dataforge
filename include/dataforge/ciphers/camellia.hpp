@@ -23,7 +23,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct camellia_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, xts_mode, ccm_mode, kw_mode, kwp_mode>, "camellia: unsupported mode (supported: block modes, GCM, XTS, CCM, KW, KWP)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, xts_mode, ccm_mode, kw_mode, kwp_mode, ocb_mode, eax_mode, siv_mode>, "camellia: unsupported mode (supported: block modes, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -48,7 +48,7 @@ auto camellia(KT&& key, ModeT mode = ecb())
 #include "../detail/utility/basic_block_cipher.hpp"
 #include "../detail/utility/gcm_policy.hpp"
 #include "../detail/utility/xts.hpp"
-#include "../detail/utility/message_cipher.hpp"
+#include "../detail/utility/message_aead.hpp"
 
 namespace dataforge {
 
@@ -124,6 +124,43 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<camellia_qrk<ErrorHandlerT, kwp_mode>, DestQrkT>
 {
     using type = kwp_decrypter<camellia_cipher_type_factory, ErrorHandlerT>;
+};
+
+// OCB (RFC 7253), EAX, SIV (RFC 5297): whole-message AEAD modes, 128-bit block
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, camellia_qrk<ErrorHandlerT, ocb_mode>>
+{
+    using type = ocb_encrypter<camellia_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<camellia_qrk<ErrorHandlerT, ocb_mode>, DestQrkT>
+{
+    using type = ocb_decrypter<camellia_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, camellia_qrk<ErrorHandlerT, eax_mode>>
+{
+    using type = eax_encrypter<camellia_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<camellia_qrk<ErrorHandlerT, eax_mode>, DestQrkT>
+{
+    using type = eax_decrypter<camellia_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, camellia_qrk<ErrorHandlerT, siv_mode>>
+{
+    using type = siv_encrypter<camellia_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<camellia_qrk<ErrorHandlerT, siv_mode>, DestQrkT>
+{
+    using type = siv_decrypter<camellia_cipher_type_factory, ErrorHandlerT>;
 };
 
 }

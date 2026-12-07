@@ -77,7 +77,8 @@ as `"GCM: IV reuse, ..."` or `"chacha20: nonce reuse, ..."` instead of encryptin
 same keystream. Create a new quark with a fresh IV for the next message. Decrypters can be
 reused: after `finish()` they start over.
 
-The classic block modes (CBC, CTR, ...) do not have this lock.
+The classic block modes (CBC, CTR, ...) do not have this lock, nor do SIV and GCM-SIV: they are
+nonce misuse resistant (see below).
 
 ---
 
@@ -85,15 +86,15 @@ The classic block modes (CBC, CTR, ...) do not have this lock.
 
 | Quark | Header | Block | Key | Modes | Standard |
 |---|---|---|---|---|---|
-| `aes(block_bits, key, mode)` | `aes.hpp` | 16 bytes (Rijndael: 16, 24 or 32) | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP | FIPS 197 |
+| `aes(block_bits, key, mode)` | `aes.hpp` | 16 bytes (Rijndael: 16, 24 or 32) | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV, GCM-SIV | FIPS 197 |
 | `belt(key, mode)` | `belt.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, belt modes | STB 34.101.31 |
-| `kuznyechik(key, mode)` | `kuznyechik.hpp` | 16 bytes | 32 bytes | classic, GCM, MGM, XTS, CCM, KW, KWP | GOST R 34.12-2015, RFC 7801 |
-| `camellia(key, mode)` | `camellia.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP | RFC 3713, ISO/IEC 18033-3 |
-| `aria(key, mode)` | `aria.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP | KS X 1213, RFC 5794 |
-| `seed(key, mode)` | `seed.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS, CCM, KW, KWP | KS X 1213-1, RFC 4269 |
-| `twofish(key, mode)` | `twofish.hpp` | 16 bytes | 1 to 32 bytes (padded with zeros to 16, 24 or 32) | classic, GCM, XTS, CCM, KW, KWP | Twofish (AES finalist) |
-| `serpent(key, mode)` | `serpent.hpp` | 16 bytes | 0 to 32 bytes (padded with 0x01 and zeros) | classic, GCM, XTS, CCM, KW, KWP | Serpent (AES finalist), NESSIE byte order |
-| `sm4(key, mode)` | `sm4.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS, CCM, KW, KWP | GB/T 32907-2016, RFC 8998 (SM4-GCM) |
+| `kuznyechik(key, mode)` | `kuznyechik.hpp` | 16 bytes | 32 bytes | classic, GCM, MGM, XTS, CCM, KW, KWP, OCB, EAX, SIV | GOST R 34.12-2015, RFC 7801 |
+| `camellia(key, mode)` | `camellia.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | RFC 3713, ISO/IEC 18033-3 |
+| `aria(key, mode)` | `aria.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | KS X 1213, RFC 5794 |
+| `seed(key, mode)` | `seed.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | KS X 1213-1, RFC 4269 |
+| `twofish(key, mode)` | `twofish.hpp` | 16 bytes | 1 to 32 bytes (padded with zeros to 16, 24 or 32) | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | Twofish (AES finalist) |
+| `serpent(key, mode)` | `serpent.hpp` | 16 bytes | 0 to 32 bytes (padded with 0x01 and zeros) | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | Serpent (AES finalist), NESSIE byte order |
+| `sm4(key, mode)` | `sm4.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | GB/T 32907-2016, RFC 8998 (SM4-GCM) |
 | `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM | GOST R 34.12-2015, RFC 8891 |
 | `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, GCM for `rc6<32>` | RC6 |
 | `rc5<W>(rounds, key, mode)` | `rc5.hpp` | 2W bits | any | classic, GCM for `rc5<64>` | RC5 |
@@ -213,6 +214,61 @@ CCM puts the length of the message into its first block, so it cannot start befo
 ends: the whole message is kept in memory and the output comes at the end (in `finish()` or at the
 end of the pull input). For the same reason decryption outputs nothing unless the tag matches.
 
+### OCB
+
+```cpp
+ocb(nonce, aad = {}, tag_size = 16)
+```
+
+OCB (OCB3), RFC 7253, for the 128-bit block ciphers (`aes(128, ...)`, `kuznyechik`, `camellia`,
+`aria`, `seed`, `sm4`, `twofish`, `serpent`): one pass, about one cipher call per block. The nonce
+is 1 to 15 bytes (12 is the usual choice), the tag 1 to 16 bytes (16, 12, 8 are the RFC parameter
+sets). Encryption gives `ciphertext || tag`.
+
+### EAX
+
+```cpp
+eax(nonce, aad = {}, tag_size = 16)
+```
+
+EAX (Bellare, Rogaway, Wagner): CTR encryption and an OMAC (CMAC) of the nonce, the AAD and the
+ciphertext, for the same ciphers as OCB. The nonce can have any length (also empty), the tag is
+1 to 16 bytes. Encryption gives `ciphertext || tag`.
+
+### SIV
+
+```cpp
+siv(key2)                              // no associated data
+siv(key2, ad)                          // one component (even if empty)
+siv(key2, ad, nonce)                   // ad, then nonce; an empty nonce is left out
+siv(key2, { ad1, ad2, ..., nonce })    // the components as they are
+```
+
+SIV, RFC 5297 (AES-SIV-CMAC), for the same ciphers as OCB: deterministic authenticated encryption.
+The SIV key `K1 || K2` is split like the XTS key: the cipher key is K1 (S2V, CMAC), `key2` is K2
+(CTR) and has the same size; AES-SIV-CMAC-256 is `aes(128, k1, siv(k2, ...))` with two 16-byte
+keys. The associated data is a vector of strings, and a nonce, if any, is its last component.
+Encryption gives `V || ciphertext` (V: the 16-byte synthetic IV, which is also the tag).
+
+The same key, components and plaintext always give the same output: without a nonce SIV is a key
+wrap with associated data, and a repeated nonce reveals only that two messages are equal. So one
+encrypter encrypts any number of messages.
+
+### GCM-SIV
+
+```cpp
+gcm_siv(nonce, aad = {})
+```
+
+AES-GCM-SIV, RFC 8452, for `aes(128, key, ...)` with a 16 or 32-byte key (AEAD_AES_128_GCM_SIV,
+AEAD_AES_256_GCM_SIV): POLYVAL and CTR with per-nonce keys derived from the key. The nonce is
+12 bytes, the tag 16 bytes; encryption gives `ciphertext || tag`. Like SIV it is nonce misuse
+resistant (a repeated nonce reveals only that the messages are equal), so one encrypter encrypts any
+number of messages. POLYVAL is computed bit by bit here: correct, not fast.
+
+OCB, EAX, SIV and GCM-SIV keep the whole message in memory, as CCM does (SIV and GCM-SIV need two
+passes anyway): the output comes at the end, and decryption outputs nothing unless the tag matches.
+
 ### XTS
 
 ```cpp
@@ -309,7 +365,8 @@ Characters must be converted to digit values (and back) before and after the cip
 
 ## Authenticated encryption (AEAD)
 
-GCM, CCM, MGM, belt-dwp, belt-che, ChaCha20-Poly1305 and XChaCha20-Poly1305 work the same way:
+GCM, CCM, OCB, EAX, GCM-SIV, MGM, belt-dwp, belt-che, ChaCha20-Poly1305 and XChaCha20-Poly1305 work the
+same way (SIV too, with `V || ciphertext` instead of `ciphertext || tag`):
 
 - encryption outputs `ciphertext || tag`;
 - decryption takes `ciphertext || tag`, keeps the last `tag_size` bytes back while streaming and
@@ -317,10 +374,10 @@ GCM, CCM, MGM, belt-dwp, belt-che, ChaCha20-Poly1305 and XChaCha20-Poly1305 work
 - **the plaintext produced before that check is not authenticated yet.** If the check fails
   (`"authentication failed"`), discard everything received for this message;
 - an input shorter than the tag gives `"insufficient input data"`;
-- one encrypter encrypts one message (see above).
+- one encrypter encrypts one message (see above), except with SIV and GCM-SIV.
 
-CCM is the exception to the held back stream: it buffers the whole message, so its decryption outputs
-the plaintext only after the tag has been checked.
+CCM, OCB, EAX, SIV and GCM-SIV are the exception to the held back stream: they buffer the whole
+message, so their decryption outputs the plaintext only after the tag has been checked.
 
 ---
 
@@ -444,6 +501,9 @@ with its `' '`, which would become a byte of the salt.
 | `CCM: the message is too long for the nonce size` | CCM: the length does not fit into 15 - n bytes |
 | `KW: integrity check failed`, `KWP: integrity check failed` | unwrapping: wrong KEK or damaged data |
 | `KW: the key data must be a multiple of 8 bytes, at least 16`, `KW: the wrapped data must be ...`, `KWP: the key data must not be empty`, `KWP: the wrapped data must be ...` | key wrap input sizes |
+| `OCB: wrong nonce size, 1 to 15 bytes expected`, `OCB: wrong tag size, 1 to 16 bytes expected`, `EAX: wrong tag size, 1 to 16 bytes expected` | OCB, EAX parameters (`std::invalid_argument`) |
+| `SIV: the two keys must be of the same size` | SIV: K1 and K2 differ in size (`std::invalid_argument`) |
+| `GCM-SIV: wrong nonce size, 12 bytes expected`, `GCM-SIV: the key must be 16 or 32 bytes` | GCM-SIV parameters (`std::invalid_argument`) |
 | `CMAC: the cipher must be given without a mode`, `CMAC: the tag size must not exceed the block size`, `CMAC requires a 64 or 128-bit block cipher` | CMAC parameters (`std::invalid_argument`) |
 | `xts: a data unit must be at least 16 bytes` | XTS: the input (or its last sector) is 1 to 15 bytes |
 | `xts: the two keys must differ`, `xts: the two keys must be of the same size`, `xts: wrong tweak size, ...`, `xts requires a 128-bit block cipher` | XTS parameters (`std::invalid_argument`) |
@@ -453,9 +513,9 @@ with its `' '`, which would become a byte of the salt.
 ## Test vectors
 
 The tests in `tests/test_ciphers.cpp`, `tests/test_block_ciphers.cpp`, `tests/test_xts.cpp`,
-`tests/test_block_modes.cpp` and `tests/test_stream_ciphers.cpp` check the
+`tests/test_block_modes.cpp`, `tests/test_aead_modes.cpp` and `tests/test_stream_ciphers.cpp` check the
 implementations against the published vectors: FIPS 197 and the GCM paper (McGrew & Viega),
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
 RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
-vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. They are also the most complete usage examples.
+vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). They are also the most complete usage examples.

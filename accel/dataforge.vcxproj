@@ -205,6 +205,7 @@
     <ClInclude Include="..\include\dataforge\detail\utility\xts.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\block_cipher_instance.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\bytewise_block_mode.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\message_aead.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\message_cipher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\cmac.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\concepts.hpp" />
