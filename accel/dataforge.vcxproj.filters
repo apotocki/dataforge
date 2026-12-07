@@ -360,6 +360,9 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.hpp">
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\hashes\hmac.hpp">
+      <Filter>dataforge\detail\hashes</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.ipp">
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
@@ -637,6 +640,9 @@
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\gost.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\hmac.hpp">
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\md2.hpp">

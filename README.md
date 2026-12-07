@@ -97,7 +97,7 @@ DataForge combines multiple types of data transformations in one consistent fram
   WBL, KWP, SDE, BDE, FMT)
 - Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, RC4
 - Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, AES-GCM and the other modes above
-- MACs and key derivation: Poly1305, belt-mac, belt-krp, HChaCha20, HSalsa20
+- MACs and key derivation: HMAC (over any of the hashes), Poly1305, belt-mac, belt-krp, HChaCha20, HSalsa20
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules
 (key and IV lifetime, tags, one message per encrypter).

@@ -22,6 +22,14 @@ std::vector<unsigned char> back;
 Each cipher has its own header in `dataforge/ciphers/`; `modes.hpp` (the mode objects) comes
 with every block cipher header.
 
+!!! warning "Functionality, not hardening"
+    The ciphers are written for correctness and checked against the published test vectors.
+    They are not hardened against timing and other side-channel attacks: most block ciphers
+    (AES, Kuznyechik, Camellia, ARIA, SEED, SM4, Twofish, Blowfish, belt) and the GCM
+    multiplication (GHASH) look up tables indexed by secret data, and keys and intermediate
+    values are not wiped from memory. They suit tools where the user encrypts and decrypts
+    their own data; for production encryption use a specialized, hardened library.
+
 ---
 
 ## Conventions
@@ -284,6 +292,7 @@ apply. With random nonces prefer `xchacha20_poly1305`: 24 bytes are safe to choo
 
 | Function | Header | Output |
 |---|---|---|
+| `int8 \| hmac(hash, key)` | `hashes/hmac.hpp` | HMAC (RFC 2104) over any hash quark: `sha256`, `sha3_512`, `streebog256`, `belt_hash` (belt-hmac), `blake2b512`, ...; the tag has the size of the digest |
 | `int8 \| poly1305(key)` | `poly1305.hpp` | 16-byte Poly1305 tag (RFC 8439); the 32-byte key is used for one message only |
 | `int8 \| belt_mac(key)` | `belt.hpp` | 8-byte belt-mac (STB 34.101.31) |
 | `belt_krp(key, size, level, header)` | `belt.hpp` | belt-krp: a key of `size` bytes bound to a 12-byte level and a 16-byte header |
@@ -297,6 +306,22 @@ std::string tag;
 
 A second message through the same `poly1305` converter is refused
 (`"poly1305: one-time key reuse, ..."`).
+
+HMAC takes the hash as its quark (include the hash header too) and a key of any length; a key
+longer than the block of the hash is hashed first. The keyed state is computed once, when the
+converter is made, so one converter authenticates many messages (`finish()` after each):
+
+```cpp
+#include "dataforge/hashes/hmac.hpp"
+#include "dataforge/hashes/sha2.hpp"
+
+std::string tag;
+(quark_push_iterator{ int8 | hmac(sha256, "key"sv) | base16l, std::back_inserter(tag) }
+    << "The quick brown fox jumps over the lazy dog"sv).finish();
+// f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8
+```
+
+MD6 (its own converter) and SHAKE (an extendable-output function) are not accepted.
 
 ---
 
@@ -326,4 +351,4 @@ implementations against the published vectors: FIPS 197 and the GCM paper (McGre
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
 RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
-vectors and RFC 6229. They are also the most complete usage examples.
+vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. They are also the most complete usage examples.
