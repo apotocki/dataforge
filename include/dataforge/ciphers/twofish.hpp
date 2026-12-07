@@ -23,7 +23,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct twofish_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode>, "twofish: unsupported mode (supported: block modes, GCM)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, xts_mode>, "twofish: unsupported mode (supported: block modes, GCM, XTS)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -47,6 +47,7 @@ auto twofish(KT&& key, ModeT mode = ecb())
 #include "../detail/ciphers/twofish.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
 #include "../detail/utility/gcm_policy.hpp"
+#include "../detail/utility/xts.hpp"
 
 namespace dataforge {
 
@@ -72,6 +73,19 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<twofish_qrk<ErrorHandlerT, gcm_mode>, DestQrkT>
 {
     using type = aead_decrypter<shared_algorithm<gcm_block_cipher<twofish_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+// XTS (IEEE 1619): twofish(key1, xts(key2, sector, sector_size))
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, twofish_qrk<ErrorHandlerT, xts_mode>>
+{
+    using type = xts_encrypter<twofish_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<twofish_qrk<ErrorHandlerT, xts_mode>, DestQrkT>
+{
+    using type = xts_decrypter<twofish_cipher_type_factory, ErrorHandlerT>;
 };
 
 }

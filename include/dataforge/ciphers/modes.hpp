@@ -7,6 +7,8 @@
 ==============================================================================*/
 #pragma once
 
+#include <array>
+#include <cstdint>
 #include <type_traits>
 
 #include "../detail/quarks.hpp"
@@ -18,6 +20,7 @@
 //     magma(key, mgm(nonce, aad))
 //     belt(key, dwp(iv, aad))
 //     belt(key, kwp(header))
+//     aes(128, key1, xts(key2, sector, 512))
 //
 // The type of the mode object is part of the cipher quark type, so the converter
 // that implements the mode is chosen at compile time (see cvt_resolver specializations
@@ -124,6 +127,22 @@ struct fmt_mode
     cbyte_span_t iv;
 };
 
+// XTS, IEEE 1619-2018 / NIST SP 800-38E: the tweakable mode for disk sectors, 128-bit block
+// ciphers only. The cipher key is key1, key2 (of the same size) encrypts the tweak; the XTS-AES key
+// K1 || K2 is split between them. The tweak of a data unit is its sequence number (sector) as a
+// 128-bit little-endian number, or 16 bytes given as they are. sector_size 0: the whole input is one
+// data unit; otherwise the input is cut into units of sector_size bytes (the last one can be
+// shorter), the tweak incremented for each. A unit must be at least 16 bytes; a unit that is not a
+// multiple of 16 bytes ends with ciphertext stealing. No padding and no authentication. key1 and key2
+// must differ (checked when the cipher is created).
+struct xts_mode
+{
+    cbyte_span_t key2;
+    std::array<unsigned char, 16> tweak{};
+    size_t tweak_size = 16; // the size of the tweak given, checked when the cipher is created
+    size_t sector_size = 0;
+};
+
 template <typename T> struct is_cipher_mode : std::false_type {};
 template <> struct is_cipher_mode<block_cipher_mode> : std::true_type {};
 template <> struct is_cipher_mode<gcm_mode> : std::true_type {};
@@ -135,6 +154,7 @@ template <> struct is_cipher_mode<kwp_mode> : std::true_type {};
 template <> struct is_cipher_mode<sde_mode> : std::true_type {};
 template <> struct is_cipher_mode<bde_mode> : std::true_type {};
 template <> struct is_cipher_mode<fmt_mode> : std::true_type {};
+template <> struct is_cipher_mode<xts_mode> : std::true_type {};
 
 template <typename T>
 concept CipherMode = is_cipher_mode<std::remove_cvref_t<T>>::value;
@@ -248,6 +268,26 @@ template <SpanConvertible IVT>
 bde_mode bde(IVT&& iv)
 {
     return { cipher_detail::as_byte_span(std::forward<IVT>(iv)) };
+}
+
+// xts(key2, sector, sector_size): the tweak of the first data unit is the sector number
+template <SpanConvertible Key2T>
+xts_mode xts(Key2T&& key2, uint_least64_t sector = 0, size_t sector_size = 0)
+{
+    xts_mode m{ cipher_detail::as_byte_span(std::forward<Key2T>(key2)), {}, 16, sector_size };
+    for (size_t i = 0; i < 8; ++i) m.tweak[i] = static_cast<unsigned char>(sector >> (8 * i));
+    return m;
+}
+
+// xts(key2, tweak, sector_size): the 16-byte tweak of the first data unit as it is
+template <SpanConvertible Key2T, SpanConvertible TweakT>
+xts_mode xts(Key2T&& key2, TweakT&& tweak, size_t sector_size = 0)
+{
+    xts_mode m{ cipher_detail::as_byte_span(std::forward<Key2T>(key2)), {}, 0, sector_size };
+    auto tw = cipher_detail::as_byte_span(std::forward<TweakT>(tweak));
+    m.tweak_size = tw.size();
+    for (size_t i = 0; i < tw.size() && i < 16; ++i) m.tweak[i] = tw[i];
+    return m;
 }
 
 template <SpanConvertible IVT = cbyte_span_t>

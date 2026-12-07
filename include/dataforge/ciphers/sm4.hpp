@@ -22,7 +22,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct sm4_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode>, "sm4: unsupported mode (supported: block modes, GCM)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, xts_mode>, "sm4: unsupported mode (supported: block modes, GCM, XTS)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -46,6 +46,7 @@ auto sm4(KT&& key, ModeT mode = ecb())
 #include "../detail/ciphers/sm4.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
 #include "../detail/utility/gcm_policy.hpp"
+#include "../detail/utility/xts.hpp"
 
 namespace dataforge {
 
@@ -71,6 +72,19 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<sm4_qrk<ErrorHandlerT, gcm_mode>, DestQrkT>
 {
     using type = aead_decrypter<shared_algorithm<gcm_block_cipher<sm4_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+// XTS (IEEE 1619): sm4(key1, xts(key2, sector, sector_size))
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, sm4_qrk<ErrorHandlerT, xts_mode>>
+{
+    using type = xts_encrypter<sm4_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<sm4_qrk<ErrorHandlerT, xts_mode>, DestQrkT>
+{
+    using type = xts_decrypter<sm4_cipher_type_factory, ErrorHandlerT>;
 };
 
 }

@@ -16,6 +16,7 @@
 #include "dataforge/ciphers/twofish.hpp"
 #include "dataforge/ciphers/serpent.hpp"
 #include "dataforge/ciphers/cast5.hpp"
+#include "dataforge/ciphers/idea.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -1052,6 +1053,95 @@ void cast5_test()
 
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | cast5(from_hex("01020304"), ecb()) / int8, from_hex("00"), 1), "cast5: wrong key size");
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | cast5(from_hex(std::string(34, '0')), ecb()) / int8, from_hex("00"), 1), "cast5: wrong key size");
+}
+
+
+// IDEA: the example of the IDEA paper (Lai, Massey), a sample of the Botan vectors, CBC and OFB
+// computed with OpenSSL
+void idea_test()
+{
+    const std::string_view ecb_vectors[][3] = {
+        { "00010002000300040005000600070008", "0000000100020003", "11fbed2b01986de5" },
+        { "ed1bcc9e9267925f3132ba3a8cf9b764", "7409000000000000", "e18315c171b83765" },
+        { "00010002000300040005000600070008", "050a0f14191e2328", "7b7314925de59c09" },
+        { "09f745f9d80e874001c4008995657b20", "4645d6fd4b431d49", "da31365f4fe20b03" },
+        { "b023e8b5627738f655280ab14768569c", "0fc2061537f6cdb7", "dea26f56ab3d71e4" },
+        { "cc287cf7e36f70591d5e67fcd7bf4bc9", "9cc6f4cf3ebf7246", "9bbf1e0d107a06f4" },
+        { "8e5126bd9fe220ecbc2153cdeda49fd9", "1a0cb89b6e03e337", "7702bed5fbaf6e7b" },
+        { "fedf724c31db14eb591c156c67ef6750", "35b116f3f4481906", "d001e3acd70af4ba" },
+        { "b2bfd1313c129c13a35a4b59f608f930", "8307456c3ae8c4e8", "02c4f752d9bee3ac" },
+        { "3e70468a0d26e01832f5a6e35d3fbd99", "5bd41996465764cb", "bceffe91a2f6fe87" },
+        { "09853aee4b50b52b3086c3860b8bdf97", "8ff4bfd40b22e74e", "30c7a64c5c6861a5" },
+        { "1e96a8a8bb01aa88feb15712f0a6da8d", "c26400002e57c5a4", "a08ad2ceb56a4b19" },
+        { "abc74042e5b79998889438020acda9fb", "1a24d2868b8229c2", "b2a10b890dc9e641" },
+        { "7a01c0b58b936543b8201d9aa9bc3163", "10a5f919718785bf", "b3e6ed4a5c006a75" },
+        { "e1b6991593a5d361c08c3cb0812d6944", "862c924495ba12a7", "4c3660678af3ad0d" },
+        { "39a2d8a3047c1dfacbeb37861e8b43d6", "35f3d96407c21ef9", "c7244325b6dd77f6" },
+        { "527d10ed0649948237d77bb836b90312", "cc3e9f4728ac9653", "5a359381c542d310" },
+        { "4c09c4df6b6cb3a0518e75a3110c00a6", "f912dc1d46120017", "8159899680cfb85d" },
+        { "34243f927e529230dc4b5aa91d29b9a1", "5e29070652d84b8b", "afaf619c3c3b3ea9" },
+        { "8475d6c9961a26235244a253fa965a97", "aca911063728c943", "0e11408aad0d31a9" },
+        { "248a15a95f5ef2f53f7712fa6e9762b3", "f1f2db3bed1c265d", "83d9f9abfe402754" },
+        { "d90c92a972c201d184f0c85cd21b0c96", "e4b7ec33c430f7be", "109b7807ce1e146d" },
+        { "df597069ee83b6e29b0d298e0000ecb0", "6353feb6005c7715", "72195116b5244d9e" },
+        { "5a11649d78f485a4c70a00009576b4ee", "083000bb9a0fffe9", "6a881071a5920d4b" },
+        { "787b47b4ba5c7ae900000e3f96ffecdf", "00096c31ca9679bd", "3d1e54f215e69460" },
+        { "66dee1483bd3000003917e8882d77bb0", "f4d0a7ba7db0000a", "c5426d2c403ed09d" },
+        { "cbfc29e10000a00051235edaa9b4e90c", "579d81c500b37b08", "284761eca5ae4d8d" },
+        { "92980000cbe225278a7b3c7a7de69a35", "a8e7005578c53974", "d0d4dd42ca42b8b7" },
+        { "00004ef57c7e3a7ba01419c60c080f2d", "00a709fbf07436df", "3571e5635d0bf407" },
+        { "63597101b3a8336fe99e8a76875b0000", "8890123697f5000c", "a95049d6ac47e7ae" },
+        { "c13a59987aef8c4b4ec3a87700004629", "c9ecd9ea00fd7324", "3c929a746c599e13" },
+        { "2af96d2e03087b4af6000000bcf73eda", "2eec00c410cc826f", "278a95bf49240e42" },
+        { "f2cc3e9a54c972af00001ed95a7136dc", "00e3f77b95074963", "97d6fec499da8b04" },
+        { "c4e9f884cff600006b2118dbd4c23172", "c201377f005800ac", "35886b5494d1077f" },
+        { "87bd381600003de9342fed8f961d979c", "83daf01e0006cb29", "69143710ee5a8c73" },
+        { "56cf000016bb754c80dcf86b50e0bce9", "ca4400fb5b4f3ccd", "f21ba22c66243d7f" },
+        { "0000f2708a6d18d1baeeef6c618c0eec", "00940b86cb15dbcc", "91df44e34428321b" },
+        { "5abf097e08456b3d2365c54d7ad80000", "4d2daad3fa020031", "7497f67ffe71486a" },
+        { "df75364489ce5ca5499c1e9900007956", "85218e2800777319", "5d4d710b47111d9e" },
+        { "4da603d49f6830e3b14f000001b18bfd", "dfee00e54435255e", "39cc7776bec81c90" },
+        { "0098ec83bc69794459037f407f240900", "c779a209e5254e00", "030b0a813e7302e2" },
+    };
+    for (auto const& v : ecb_vectors) {
+        SCOPED_TRACE(v[0]);
+        auto key = from_hex(v[0]);
+        DATAFORGE_TEST(base16l | int8 | idea(key, ecb(padding_type::none)) / int8 | base16l, v[1], v[2]);
+        DATAFORGE_TEST(base16l | int8 / idea(key, ecb(padding_type::none)) | int8 | base16l, v[2], v[1]);
+    }
+
+    // openssl enc -idea-cbc / -idea-ofb -nopad -K 2bd6459f82c5b300952c49104881ff48 -iv f0e1d2c3b4a59687
+    {
+        auto key = from_hex("2bd6459f82c5b300952c49104881ff48");
+        auto iv = from_hex("f0e1d2c3b4a59687");
+        auto pt = "54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e2030313233"sv;
+        auto cbc_ct = "0a6d1df0193936c7ea09fc759455827dc4840e83e766da0aac49fb96df4e91c571142747eaea87335a4ac7bdf6089854"sv;
+        auto ofb_ct = "442e023f2ea97743ab07a50e8a9e90ab9a1dac3cc2058f98d74aa7f486268e36a957ce89ce126a111ceedb39d45bb41b81"sv;
+        DATAFORGE_TEST(base16l | int8 | idea(key, cbc(iv, padding_type::none)) / int8 | base16l, pt.substr(0, 96), cbc_ct);
+        DATAFORGE_TEST(base16l | int8 / idea(key, cbc(iv, padding_type::none)) | int8 | base16l, cbc_ct, pt.substr(0, 96));
+        DATAFORGE_TEST(base16l | int8 | idea(key, ofb(iv)) / int8 | base16l, pt, ofb_ct);
+        DATAFORGE_TEST(base16l | int8 / idea(key, ofb(iv)) | int8 | base16l, ofb_ct, pt);
+    }
+
+    // the decryption subkeys invert the multiplication with 0 (2^16) and 1 correctly: keys of 0 and ff bytes
+    for (std::string_view khex : { "00000000000000000000000000000000"sv, "ffffffffffffffffffffffffffffffff"sv,
+                                   "000102030405060708090a0b0c0d0e0f"sv }) {
+        auto key = from_hex(khex);
+        auto iv = from_hex("0001020304050607");
+        std::vector<unsigned char> pt(29);
+        for (size_t i = 0; i < pt.size(); ++i) pt[i] = static_cast<unsigned char>(i * 53 + 23);
+        for (auto mode : { cbc(iv, padding_type::pkcs), ecb(padding_type::pkcs), pcbc(iv, padding_type::pkcs), ctr(iv), cfb(iv), ofb(iv) }) {
+            auto ct = from_hex(push_chunked(int8 | idea(key, mode) / int8, pt, 5));
+            EXPECT_EQ(push_chunked(idea(key, mode) | int8, ct, 3), to_hex(pt)) << static_cast<int>(mode.cmt);
+        }
+        std::vector<unsigned char> zeros(64, 0), ones(64, 0xff);
+        for (auto const& p : { zeros, ones }) {
+            auto ct = from_hex(push_chunked(int8 | idea(key, ecb(padding_type::none)) / int8, p, 8));
+            EXPECT_EQ(push_chunked(idea(key, ecb(padding_type::none)) | int8, ct, 8), to_hex(p));
+        }
+    }
+
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | idea(from_hex("0102030405060708"), ecb()) / int8, from_hex("00"), 1), "idea: wrong key size");
 }
 
 }
