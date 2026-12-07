@@ -73,7 +73,10 @@ public:
     {
         if (m.nonce.size() < 7 || m.nonce.size() > 13) throw std::invalid_argument("CCM: wrong nonce size, 7 to 13 bytes expected");
         if (m.tag_size < 4 || m.tag_size > 16 || (m.tag_size & 1)) throw std::invalid_argument("CCM: wrong tag size, 4, 6, 8, 10, 12, 14 or 16 bytes expected");
-        mode_ = m;
+        // copies: the mode's spans needn't outlive init (the message is transformed at its end)
+        nonce_.assign(m.nonce.begin(), m.nonce.end());
+        aad_.assign(m.aad.begin(), m.aad.end());
+        tag_size_ = m.tag_size;
     }
 
     template <typename CipherT>
@@ -83,14 +86,14 @@ public:
         unsigned char tag[16];
         mac(c, data.data(), data.size(), tag);
         ctr(c, data.data(), data.size(), tag);
-        data.insert(data.end(), tag, tag + mode_.tag_size);
+        data.insert(data.end(), tag, tag + tag_size_);
         return nullptr;
     }
 
     template <typename CipherT>
     const char* decrypt(CipherT& c, std::vector<unsigned char>& data)
     {
-        const size_t t = mode_.tag_size;
+        const size_t t = tag_size_;
         if (data.size() < t) return "insufficient input data";
         const size_t plen = data.size() - t;
         if (const char* err = check_length(plen)) return err;
@@ -109,7 +112,7 @@ public:
     }
 
 private:
-    size_t q() const noexcept { return 15 - mode_.nonce.size(); } // the size of the length field
+    size_t q() const noexcept { return 15 - nonce_.size(); } // the size of the length field
 
     const char* check_length(size_t plen) const noexcept
     {
@@ -122,9 +125,9 @@ private:
     void mac(CipherT& c, const unsigned char* p, size_t plen, unsigned char* tag) const
     {
         unsigned char y[16], b[16];
-        const size_t n = mode_.nonce.size();
-        b[0] = static_cast<unsigned char>((mode_.aad.empty() ? 0 : 64) + 8 * ((mode_.tag_size - 2) / 2) + (q() - 1));
-        std::memcpy(b + 1, mode_.nonce.data(), n);
+        const size_t n = nonce_.size();
+        b[0] = static_cast<unsigned char>((aad_.empty() ? 0 : 64) + 8 * ((tag_size_ - 2) / 2) + (q() - 1));
+        std::memcpy(b + 1, nonce_.data(), n);
         message_cipher_detail::store_be(b + 1 + n, q(), plen);
         c.encrypt_bytes(b, y);
 
@@ -139,19 +142,19 @@ private:
         };
         auto flush = [&]() { if (fill) { c.encrypt_bytes(y, y); fill = 0; } }; // zero padding
 
-        if (const size_t a = mode_.aad.size(); a) {
+        if (const size_t a = aad_.size(); a) {
             unsigned char enc[10];
             size_t elen;
             if (a < 0xff00) { message_cipher_detail::store_be(enc, 2, a); elen = 2; }
             else if (static_cast<uint_least64_t>(a) <= 0xffffffffu) { enc[0] = 0xff; enc[1] = 0xfe; message_cipher_detail::store_be(enc + 2, 4, a); elen = 6; }
             else { enc[0] = 0xff; enc[1] = 0xff; message_cipher_detail::store_be(enc + 2, 8, a); elen = 10; }
             absorb(enc, elen);
-            absorb(mode_.aad.data(), a);
+            absorb(aad_.data(), a);
             flush();
         }
         absorb(p, plen);
         flush();
-        std::memcpy(tag, y, mode_.tag_size);
+        std::memcpy(tag, y, tag_size_);
     }
 
     // counter mode: tag ^= S0, data ^= S1 S2 ...
@@ -159,12 +162,12 @@ private:
     void ctr(CipherT& c, unsigned char* p, size_t plen, unsigned char* tag) const
     {
         unsigned char ctr[16], s[16];
-        const size_t n = mode_.nonce.size();
+        const size_t n = nonce_.size();
         ctr[0] = static_cast<unsigned char>(q() - 1);
-        std::memcpy(ctr + 1, mode_.nonce.data(), n);
+        std::memcpy(ctr + 1, nonce_.data(), n);
         std::memset(ctr + 1 + n, 0, q());
         c.encrypt_bytes(ctr, s);
-        for (size_t i = 0; i < mode_.tag_size; ++i) tag[i] ^= s[i];
+        for (size_t i = 0; i < tag_size_; ++i) tag[i] ^= s[i];
         for (size_t pos = 0; pos < plen; pos += 16) {
             for (size_t i = 15; ++ctr[i] == 0 && i > 1 + n; --i); // the counter is the last q bytes
             c.encrypt_bytes(ctr, s);
@@ -173,7 +176,9 @@ private:
         }
     }
 
-    ccm_mode mode_;
+    std::vector<unsigned char> nonce_;
+    std::vector<unsigned char> aad_;
+    size_t tag_size_ = 16;
 };
 
 // ---- the key wraps
