@@ -27,6 +27,19 @@ namespace aead_detail {
 using message_cipher_detail::equal_ct;
 using message_cipher_detail::wipe;
 
+// own copies of the nonce and the AAD: the mode's spans needn't outlive the converter's construction
+// (the message is transformed at its end)
+struct nonce_aad
+{
+    std::vector<unsigned char> nonce, aad;
+
+    void assign(cbyte_span_t n, cbyte_span_t a)
+    {
+        nonce.assign(n.begin(), n.end());
+        aad.assign(a.begin(), a.end());
+    }
+};
+
 inline void xor_block(unsigned char* a, const unsigned char* b, size_t n = 16) noexcept
 {
     for (size_t i = 0; i < n; ++i) a[i] ^= b[i];
@@ -132,7 +145,8 @@ public:
     {
         if (m.nonce.empty() || m.nonce.size() > 15) throw std::invalid_argument("OCB: wrong nonce size, 1 to 15 bytes expected");
         if (m.tag_size < 1 || m.tag_size > 16) throw std::invalid_argument("OCB: wrong tag size, 1 to 16 bytes expected");
-        mode_ = m;
+        p_.assign(m.nonce, m.aad);
+        tag_size_ = m.tag_size;
     }
 
     template <typename CipherT>
@@ -140,14 +154,14 @@ public:
     {
         unsigned char tag[16];
         crypt<false>(c, data.data(), data.size(), tag);
-        data.insert(data.end(), tag, tag + mode_.tag_size);
+        data.insert(data.end(), tag, tag + tag_size_);
         return nullptr;
     }
 
     template <typename CipherT>
     const char* decrypt(CipherT& c, std::vector<unsigned char>& data)
     {
-        const size_t t = mode_.tag_size;
+        const size_t t = tag_size_;
         if (data.size() < t) return "insufficient input data";
         const size_t plen = data.size() - t;
         unsigned char received[16], tag[16];
@@ -188,10 +202,10 @@ private:
     void initial_offset(CipherT& c, unsigned char* offset) const
     {
         unsigned char nb[16] = {}, ktop[16], stretch[24];
-        const size_t n = mode_.nonce.size();
-        nb[0] = static_cast<unsigned char>(((mode_.tag_size * 8) % 128) << 1);
+        const size_t n = p_.nonce.size();
+        nb[0] = static_cast<unsigned char>(((tag_size_ * 8) % 128) << 1);
         nb[15 - n] |= 1;
-        std::memcpy(nb + 16 - n, mode_.nonce.data(), n);
+        std::memcpy(nb + 16 - n, p_.nonce.data(), n);
         const unsigned bottom = nb[15] & 0x3f;
         nb[15] &= 0xc0;
         c.encrypt_bytes(nb, ktop);
@@ -208,8 +222,8 @@ private:
     {
         unsigned char offset[16] = {}, t[16];
         std::memset(sum, 0, 16);
-        const unsigned char* a = mode_.aad.data();
-        const size_t alen = mode_.aad.size();
+        const unsigned char* a = p_.aad.data();
+        const size_t alen = p_.aad.size();
         size_t i = 1, pos = 0;
         for (; pos + 16 <= alen; pos += 16, ++i) {
             aead_detail::xor_block(offset, l(std::countr_zero(i)));
@@ -262,7 +276,8 @@ private:
         aead_detail::xor_block(tag, t);
     }
 
-    ocb_mode mode_;
+    aead_detail::nonce_aad p_;
+    size_t tag_size_ = 16;
     unsigned char lstar_[16], ldollar_[16];
     std::vector<unsigned char> l_; // L_0, L_1, ...
 };
@@ -278,7 +293,8 @@ public:
     void init(eax_mode const& m)
     {
         if (m.tag_size < 1 || m.tag_size > 16) throw std::invalid_argument("EAX: wrong tag size, 1 to 16 bytes expected");
-        mode_ = m;
+        p_.assign(m.nonce, m.aad);
+        tag_size_ = m.tag_size;
     }
 
     template <typename CipherT>
@@ -290,14 +306,14 @@ public:
         unsigned char cm[16];
         omac_t(c, 2, data.data(), data.size(), cm);
         aead_detail::xor_block(tag, cm);
-        data.insert(data.end(), tag, tag + mode_.tag_size);
+        data.insert(data.end(), tag, tag + tag_size_);
         return nullptr;
     }
 
     template <typename CipherT>
     const char* decrypt(CipherT& c, std::vector<unsigned char>& data)
     {
-        const size_t t = mode_.tag_size;
+        const size_t t = tag_size_;
         if (data.size() < t) return "insufficient input data";
         const size_t clen = data.size() - t;
         unsigned char n[16], tag[16], cm[16];
@@ -332,12 +348,13 @@ private:
     void header(CipherT& c, unsigned char* n, unsigned char* tag)
     {
         omac_.init(c);
-        omac_t(c, 0, mode_.nonce.data(), mode_.nonce.size(), n);
-        omac_t(c, 1, mode_.aad.data(), mode_.aad.size(), tag);
+        omac_t(c, 0, p_.nonce.data(), p_.nonce.size(), n);
+        omac_t(c, 1, p_.aad.data(), p_.aad.size(), tag);
         aead_detail::xor_block(tag, n);
     }
 
-    eax_mode mode_;
+    aead_detail::nonce_aad p_;
+    size_t tag_size_ = 16;
     aead_detail::omac omac_;
 };
 
@@ -352,14 +369,17 @@ public:
     void init(siv_mode const& m)
     {
         if (m.ad.size() > 126) throw std::invalid_argument("SIV: too many associated data components, 126 at most");
-        mode_ = m;
+        key2_ = m.key2; // used by setup() only, during the construction
+        ad_.clear();
+        for (auto const& s : m.ad) ad_.emplace_back(s.begin(), s.end());
     }
 
     template <class F, typename QrkT>
     void setup(QrkT const& q)
     {
-        if (mode_.key2.size() != q.key.size()) throw std::invalid_argument("SIV: the two keys must be of the same size");
-        ctr_ = make_block_cipher_instance<AlgoFactoryT>(q, mode_.key2, name);
+        if (key2_.size() != q.key.size()) throw std::invalid_argument("SIV: the two keys must be of the same size");
+        ctr_ = make_block_cipher_instance<AlgoFactoryT>(q, key2_, name);
+        key2_ = {};
     }
 
     template <typename CipherT>
@@ -397,7 +417,7 @@ private:
         m.init(c);
         unsigned char d[16] = {}, t[16];
         m.mac(c, d, 16, d); // D = CMAC(zero)
-        for (auto const& s : mode_.ad) {
+        for (auto const& s : ad_) {
             aead_detail::dbl(d, d);
             m.mac(c, s.data(), s.size(), t);
             aead_detail::xor_block(d, t);
@@ -428,7 +448,8 @@ private:
         aead_detail::ctr128(*ctr_, q, p, len);
     }
 
-    siv_mode mode_;
+    cbyte_span_t key2_;
+    std::vector<std::vector<unsigned char>> ad_; // own copies of the components
     std::shared_ptr<block_cipher_instance<AlgoFactoryT>> ctr_;
 };
 
@@ -519,7 +540,7 @@ public:
     {
         if (m.nonce.size() != 12) throw std::invalid_argument("GCM-SIV: wrong nonce size, 12 bytes expected");
         if (static_cast<uint_least64_t>(m.aad.size()) > (uint_least64_t{ 1 } << 36)) throw std::invalid_argument("GCM-SIV: the additional data is too long");
-        mode_ = m;
+        p_.assign(m.nonce, m.aad);
     }
 
     template <class F, typename QrkT>
@@ -527,7 +548,13 @@ public:
     {
         if (q.key.size() != 16 && q.key.size() != 32) throw std::invalid_argument("GCM-SIV: the key must be 16 or 32 bytes");
         key_size_ = q.key.size();
-        make_ = [q](cbyte_span_t key) { return make_block_cipher_instance<AlgoFactoryT>(q, key, name); };
+        // the quark is kept for the algorithm parameters; its spans (the key, the mode's nonce and AAD)
+        // are not read after the construction: the instance gets the derived key
+        make_ = [q](cbyte_span_t key) {
+            auto qk = q;
+            qk.key = key;
+            return make_block_cipher_instance<AlgoFactoryT>(qk, key, name);
+        };
     }
 
     template <typename CipherT>
@@ -572,7 +599,7 @@ private:
     void derive(CipherT& c, unsigned char* auth, unsigned char* enc) const
     {
         unsigned char b[16], out[16];
-        std::memcpy(b + 4, mode_.nonce.data(), 12);
+        std::memcpy(b + 4, p_.nonce.data(), 12);
         const size_t count = 2 + key_size_ / 8;
         for (size_t i = 0; i < count; ++i) {
             b[0] = static_cast<unsigned char>(i); b[1] = b[2] = b[3] = 0;
@@ -585,10 +612,10 @@ private:
     void compute_tag(CipherT& ec, const unsigned char* auth, const unsigned char* p, size_t len, unsigned char* tag) const
     {
         aead_detail::polyval pv{ auth };
-        pv.update_padded(mode_.aad.data(), mode_.aad.size());
+        pv.update_padded(p_.aad.data(), p_.aad.size());
         pv.update_padded(p, len);
         unsigned char lb[16];
-        const uint_least64_t abits = static_cast<uint_least64_t>(mode_.aad.size()) * 8, pbits = static_cast<uint_least64_t>(len) * 8;
+        const uint_least64_t abits = static_cast<uint_least64_t>(p_.aad.size()) * 8, pbits = static_cast<uint_least64_t>(len) * 8;
         for (size_t i = 0; i < 8; ++i) {
             lb[i] = static_cast<unsigned char>(abits >> (8 * i));
             lb[8 + i] = static_cast<unsigned char>(pbits >> (8 * i));
@@ -596,7 +623,7 @@ private:
         pv.update(lb);
         unsigned char s[16];
         pv.final(s);
-        aead_detail::xor_block(s, mode_.nonce.data(), 12);
+        aead_detail::xor_block(s, p_.nonce.data(), 12);
         s[15] &= 0x7f;
         ec.encrypt_bytes(s, tag);
     }
@@ -623,7 +650,7 @@ private:
         for (size_t i = 0; i < 32; ++i) e[i] = 0;
     }
 
-    gcm_siv_mode mode_;
+    aead_detail::nonce_aad p_;
     size_t key_size_ = 16;
     std::function<std::shared_ptr<block_cipher_instance<AlgoFactoryT>>(cbyte_span_t)> make_;
 };

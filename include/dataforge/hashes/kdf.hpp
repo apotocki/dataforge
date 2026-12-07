@@ -7,6 +7,8 @@
 ==============================================================================*/
 #pragma once
 
+#include <array>
+
 // Key derivation with HMAC over any of the hashes (include the header of the hash too):
 //
 // PBKDF2 (RFC 8018), a key from a password:
@@ -47,6 +49,9 @@ struct pbkdf2_qrk : cvt_qrk<void>
 
     void check() const { kdf_detail::pbkdf2_check(hash, iterations, size); }
 
+    // the span parameters, copied by the converter
+    std::array<cbyte_span_t*, 1> param_spans() noexcept { return { &salt }; }
+
     std::vector<unsigned char> derive(cbyte_span_t password) const
     {
         return kdf_detail::pbkdf2(hash, password, salt, iterations, size);
@@ -67,6 +72,9 @@ struct hkdf_qrk : cvt_qrk<void>
     {}
 
     void check() const { kdf_detail::hkdf_check(hash, size); }
+
+    // the span parameters, copied by the converter
+    std::array<cbyte_span_t*, 2> param_spans() noexcept { return { &salt, &info }; }
 
     std::vector<unsigned char> derive(cbyte_span_t secret) const
     {

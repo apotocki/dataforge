@@ -271,6 +271,7 @@ void ocb_test();
 void eax_test();
 void siv_test();
 void gcm_siv_test();
+void param_lifetime_test();
 void padding_test();
 
 void blowfish_test();

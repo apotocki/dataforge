@@ -139,7 +139,8 @@ std::vector<unsigned char> hkdf(HashQrkT const& hash, cbyte_span_t ikm, cbyte_sp
 }
 
 // The converter of the KDF quarks: the input (the password, IKM or PRK) is collected, the key
-// is derived and output by finish(). The parameters are checked when the converter is made.
+// is derived and output by finish(). The parameters are checked when the converter is made, and the
+// span parameters (salt, info) are copied then: the caller's buffers needn't outlive the construction.
 template <typename QrkT>
 class kdf_converter
 {
@@ -152,11 +153,31 @@ public:
         : q_{ q }
     {
         q_.check();
+        auto ps = q_.param_spans();
+        params_.resize(ps.size());
+        for (size_t i = 0; i < ps.size(); ++i) params_[i].assign(ps[i]->begin(), ps[i]->end());
+        repoint();
     }
 
-    kdf_converter(kdf_converter const&) = default;
-    kdf_converter& operator=(kdf_converter const&) = default;
-    kdf_converter(kdf_converter&&) = default;
+    kdf_converter(kdf_converter const& o)
+        : q_{ o.q_ }, params_{ o.params_ }, secret_{ o.secret_ }
+    {
+        repoint();
+    }
+
+    kdf_converter& operator=(kdf_converter const& o)
+    {
+        if (this != &o) {
+            wipe();
+            q_ = o.q_;
+            params_ = o.params_;
+            secret_ = o.secret_;
+            repoint();
+        }
+        return *this;
+    }
+
+    kdf_converter(kdf_converter&&) = default; // the moved buffers keep their addresses
     kdf_converter& operator=(kdf_converter&&) = default;
 
     ~kdf_converter() { wipe(); }
@@ -186,6 +207,13 @@ public:
     void reset() { wipe(); }
 
 private:
+    // the quark's spans refer to the own copies
+    void repoint() noexcept
+    {
+        auto ps = q_.param_spans();
+        for (size_t i = 0; i < ps.size(); ++i) *ps[i] = cbyte_span_t{ params_[i].data(), params_[i].size() };
+    }
+
     void wipe() noexcept
     {
         if (!secret_.empty()) secure_zero(secret_.data(), secret_.size());
@@ -193,6 +221,7 @@ private:
     }
 
     QrkT q_;
+    std::vector<std::vector<unsigned char>> params_;
     std::vector<unsigned char> secret_;
 };
 

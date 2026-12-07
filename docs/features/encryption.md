@@ -47,11 +47,13 @@ The `/` operator puts the cipher quark in the direction of the conversion:
 For stream ciphers both directions xor the keystream with the input, so the result is the same;
 the direction still matters for the one-message rule below.
 
-### Keys, IVs, nonces and AAD are referenced, not copied
+### Keys, IVs, nonces and AAD are referenced by the quark, copied by the converter
 
-The quark keeps spans of the key, IV, nonce and associated data. The buffers must outlive the
-quark and the iterators built from it; most converters copy what they need (expanded keys,
-cipher states) when they are created, but do not rely on it. Do not pass temporaries:
+The quark keeps spans of the key, IV, nonce, associated data (and the salt and info of the KDFs).
+The buffers must outlive the quark until the converter is built from it: a push or pull iterator,
+or a converter inside a type-erased wrapper. The converter copies what it uses later (expanded keys,
+cipher states, the nonce and the AAD of the whole-message modes), so after that the buffers can go
+(`tests/test_param_lifetime.cpp` checks it). Do not pass temporaries to a quark factory:
 
 ```cpp
 auto q = aes(128, std::vector<unsigned char>(16), cbc(iv));   // wrong: the key is a temporary

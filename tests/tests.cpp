@@ -67,6 +67,7 @@ TEST(DataforgeTest, ocb) { ocb_test(); }
 TEST(DataforgeTest, eax) { eax_test(); }
 TEST(DataforgeTest, siv) { siv_test(); }
 TEST(DataforgeTest, gcm_siv) { gcm_siv_test(); }
+TEST(DataforgeTest, param_lifetime) { param_lifetime_test(); }
 TEST(DataforgeTest, blake) { blake_test(); }
 
 TEST(DataforgeTest, rc2) { rc2_test(); }
