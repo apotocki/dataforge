@@ -89,6 +89,7 @@ The classic block modes (CBC, CTR, ...) do not have this lock.
 | `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM | GOST R 34.12-2015, RFC 8891 |
 | `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, GCM for `rc6<32>` | RC6 |
 | `rc5<W>(rounds, key, mode)` | `rc5.hpp` | 2W bits | any | classic, GCM for `rc5<64>` | RC5 |
+| `cast5(key, mode)` | `cast5.hpp` | 8 bytes | 5 to 16 bytes (12 rounds up to 10 bytes) | classic | CAST-128, RFC 2144 |
 | `blowfish(cm, key, mode)` | `blowfish.hpp` | 8 bytes | up to 56 bytes | classic | Blowfish |
 | `des(levels, key, mode, ed)` | `des.hpp` | 8 bytes | 8 bytes per level | classic | FIPS 46-3 |
 | `rc2(key, mode)` | `rc2.hpp` | 8 bytes | up to 128 bytes | classic | RFC 2268 |
@@ -287,5 +288,5 @@ The tests in `tests/test_ciphers.cpp`, `tests/test_block_ciphers.cpp` and
 implementations against the published vectors: FIPS 197 and the GCM paper (McGrew & Viega),
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
-RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
+RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
 vectors and RFC 6229. They are also the most complete usage examples.

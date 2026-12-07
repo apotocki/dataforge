@@ -141,6 +141,9 @@
     <ClInclude Include="..\include\dataforge\ciphers\camellia.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\cast5.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\des.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -556,6 +559,9 @@
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\camellia.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\cast5.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\des.hpp">

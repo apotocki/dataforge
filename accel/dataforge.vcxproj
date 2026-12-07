@@ -39,6 +39,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\chacha.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\blowfish.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\camellia.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\cast5.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\des.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\kuznyechik.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\magma.hpp" />
@@ -99,6 +100,7 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\blowfish.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\blowfish.ipp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\camellia.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ciphers\cast5.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\des.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\des.ipp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.hpp" />

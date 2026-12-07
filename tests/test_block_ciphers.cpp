@@ -15,6 +15,7 @@
 #include "dataforge/ciphers/seed.hpp"
 #include "dataforge/ciphers/twofish.hpp"
 #include "dataforge/ciphers/serpent.hpp"
+#include "dataforge/ciphers/cast5.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -40,6 +41,23 @@ std::string sm4_iterate(std::string_view key_hex, std::string_view pt_hex, size_
     for (size_t n = 0; n < count; ++n) c.encrypt_block(w, w);
     for (int i = 0; i < 4; ++i) for (int j = 0; j < 4; ++j) b[4 * i + j] = static_cast<unsigned char>(w[i] >> (24 - 8 * j));
     return to_hex(b);
+}
+
+// the CAST-128 block function without a mode, for the RFC 2144 B.2 maintenance test
+struct cast5_direct : cast5_cipher<cast5_direct>
+{
+    cast5_direct() : cast5_cipher<cast5_direct>{ 0 } {}
+};
+
+// encrypt(d, k) of RFC 2144 B.2: the 8-byte half at d, in place, under the 16-byte key k
+void cast5_encrypt_half(unsigned char* d, const unsigned char* k)
+{
+    cast5_direct c;
+    c.expand_key(std::span{ k, 16 });
+    uint_least32_t w[2];
+    for (int i = 0; i < 2; ++i) w[i] = (uint_least32_t(d[4 * i]) << 24) | (uint_least32_t(d[4 * i + 1]) << 16) | (uint_least32_t(d[4 * i + 2]) << 8) | d[4 * i + 3];
+    c.encrypt_block(w, w);
+    for (int i = 0; i < 2; ++i) for (int j = 0; j < 4; ++j) d[4 * i + j] = static_cast<unsigned char>(w[i] >> (24 - 8 * j));
 }
 
 }
@@ -879,6 +897,161 @@ void serpent_test()
     }
 
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | serpent(from_hex(std::string(66, '0')), ecb()) / int8, from_hex("00"), 1), "serpent: wrong key size");
+}
+
+
+// CAST-128 (CAST5): RFC 2144 B.1 and the B.2 maintenance test, the Linux kernel ECB, CBC and CTR vectors
+void cast5_test()
+{
+    // Linux crypto/testmgr.h cast5_tv_template (ECB; the first three are RFC 2144 B.1)
+    {
+        const std::string_view kecb[][4] = {
+            { "0123456712345678234567893456789a", "",
+              "0123456789abcdef",
+              "238b4fe5847e44b2" },
+            { "01234567123456782345", "",
+              "0123456789abcdef",
+              "eb6a711a2c02271b" },
+            { "0123456712", "",
+              "0123456789abcdef",
+              "7ac816d16e9b302e" },
+            { "85623f1cf9d61cf9d6b3906d4a906d4a", "",
+              "56ed841b8f26bd31c85ff66a01980ca33ad145dc730a7e15ac20b74ee559f0871e9229c034cb62f96d049b0fa63dd448"
+              "df760d8118af23ba51e85cf38a21952cc337ce65fc70079e12a940d74be27910841bb226bd54eb5ff68d01982fc63ad1"
+              "68ff730aa115ac43da4ee57c13871eb529c057ee62f990049b32c93dd46b02760da418af46dd51e87f168a21b82cc35a"
+              "f165fc93079e35cc40d76e057910a71bb249e054eb82198d24bb2fc65df468ff960aa138cf43da71087c13aa1eb54ce3"
+              "57ee851c9027be32c960f76b02990da43bd246dd740b7f16ad21b84fe65af1881f932ac135cc63fa6e059c10a73ed549"
+              "e0770e8219b024bb52e95df48b22962dc438cf66fd71089f13aa41d84ce37a11851cb327be55ec60f78e029930c73bd2"
+              "6900740ba216ad44db4fe67d14881fb62ac158ef63fa91059c33ca3ed56c03770ea519b047de52e980178b22b92dc45b"
+              "f266fd94089f36cd41d86f067a11a81cb34ae155ec831a8e25bc30c75ef56900970ba239d044db72097d14ab1fb64de4"
+              "58ef861d9128bf33ca61f86c039a0ea53cd347de750c8017ae22b950e75bf28920942bc236cd64fb6f069d11a83fd64a"
+              "e1780f831ab125bc53ea5ef58c00972ec539d067fe7209a014ab42d94de47b12861db428bf56ed61f88f039a31c83cd3"
+              "6a01750ca317ae45dc50e77e158920b7",
+              "8dfc819ccbaa5a1c7e95cf40ab4d6fead3d9b09ab7c7e02ed13934928ffa14f1d5d27b591f3528c220d94206c90b1004"
+              "f879cd3286754cb67b1c52b19164224b13c7ae980eb5cf6f3ff44396730da205dbfd28902c56b9375b690cad8467ff15"
+              "4ad4a7d3dd99473aed3435786b91c932e1bfbcb404856a39c0ba51d00f4ed1e21cfd0e0507f410eda217fff564c61a22"
+              "ad78e7d711e999b9aaec6ff83bbfce7793e8ad1d506caebcba5c80d19165511be80acd9996713db678753755c1f59040"
+              "34f47ec8cc3a5f6e36a1a1c23a72428e0e3788e8ce83cbade0697750c70c99ca195b30259aef9b0cef8f744ccf494eb9"
+              "c5ae9e2e789ab948d581e4371dbf27d9c5d66543458cbbb655f406bb49538b1b07a996695bcb0fbc9385900f0a68402a"
+              "95ed2d88bf71d0bbecb0776c79fc3c05493fb824ef8e09a21def920296d47fc803b2cadb175c52cfdd703763aaa58320"
+              "5202f6b9e76e0ab67903a0daa37921bde3373ac0f72c32be8be8a600c732d506bbe3ab062182b83231342aa71f6499bf"
+              "fada3d75f748d5484b527ef67cab6759c5dca8c663854adff0405fcfe35852677a2432c5ec9ea96f5856dd941f718df4"
+              "6eff2ca7a5d8baaf1d8ba246b5c49f578dd8b33c020dbb84c7bdb49a6ebbb1379579c4a7ea1ddc335d0b3f038f30f9ae"
+              "4ffe249c9a02e557f5bc25d60256571c" },
+        };
+        for (auto const& v : kecb) {
+            SCOPED_TRACE(v[0]);
+            auto key = from_hex(v[0]);
+            auto iv = from_hex(v[1]);
+            DATAFORGE_TEST(base16l | int8 | cast5(key, ecb(padding_type::none)) / int8 | base16l, v[2], v[3]);
+            DATAFORGE_TEST(base16l | int8 / cast5(key, ecb(padding_type::none)) | int8 | base16l, v[3], v[2]);
+        }
+    }
+
+    // Linux crypto/testmgr.h cast5_cbc_tv_template (CBC)
+    {
+        const std::string_view kcbc[][4] = {
+            { "85623f1cf9d61cf9d6b3906d4a906d4a", "e22489ee53b81d5f",
+              "56ed841b8f26bd31c85ff66a01980ca33ad145dc730a7e15ac20b74ee559f0871e9229c034cb62f96d049b0fa63dd448"
+              "df760d8118af23ba51e85cf38a21952cc337ce65fc70079e12a940d74be27910841bb226bd54eb5ff68d01982fc63ad1"
+              "68ff730aa115ac43da4ee57c13871eb529c057ee62f990049b32c93dd46b02760da418af46dd51e87f168a21b82cc35a"
+              "f165fc93079e35cc40d76e057910a71bb249e054eb82198d24bb2fc65df468ff960aa138cf43da71087c13aa1eb54ce3"
+              "57ee851c9027be32c960f76b02990da43bd246dd740b7f16ad21b84fe65af1881f932ac135cc63fa6e059c10a73ed549"
+              "e0770e8219b024bb52e95df48b22962dc438cf66fd71089f13aa41d84ce37a11851cb327be55ec60f78e029930c73bd2"
+              "6900740ba216ad44db4fe67d14881fb62ac158ef63fa91059c33ca3ed56c03770ea519b047de52e980178b22b92dc45b"
+              "f266fd94089f36cd41d86f067a11a81cb34ae155ec831a8e25bc30c75ef56900970ba239d044db72097d14ab1fb64de4"
+              "58ef861d9128bf33ca61f86c039a0ea53cd347de750c8017ae22b950e75bf28920942bc236cd64fb6f069d11a83fd64a"
+              "e1780f831ab125bc53ea5ef58c00972ec539d067fe7209a014ab42d94de47b12861db428bf56ed61f88f039a31c83cd3"
+              "6a01750ca317ae45dc50e77e158920b7",
+              "0528ce619080e178b92a977cb083d81ade587fd7fd72b8fbdaf06e77144782ba290e256eb439d97f05a7a73ac15d9e39"
+              "a7fb0d0500f3586760ec737746859b6a083ebe59fbe49634b405491a9743ada0a91e6e74f194eca8b58a20ea896b19aa"
+              "a7f1336790230dee81d5784fd363ea46b5b26ebbca760610962a0abaf9415a1d367c56145483faa127ddba8a9029d6a6"
+              "fa483e1e236e98a8a7d967925c13b471a8aa894aa4b3497c7d7fce6f292e7e37c85260d9e7ca6098edcde86083ad344d"
+              "964a992bb71475666c2c1aba4bbb4956e186a20ed0f007d31838099c0e8b86079012374927986918b0ccfbd3bd04a085"
+              "4b229707b697e9950f8836a94400c6e927535c5b1fd3e2eed0cd6330a9c0dd49fe16a4070de25d97de89ba2ef3a95ebe"
+              "03550e02414a4506beea32f2dc915c20940230d2fc29fa8e34a031b834baae54b5881fdc43dc229fdcced3faa4a8bc8a"
+              "c75a4321a5b1dbc3843bb49bb5a7f10ab637211955c2bd994924bb7cb38eefd23acfa031280e25a211b418171a659256"
+              "e8e0529c61182ab11a0122451762526c9144cf98c7c0792632666f237f9436883cc9d0b7453031863dc6a39862841a8b"
+              "1688c7a3e94fe086a493a8345acadfca4638d2f4e02d1ec97cef53b7607241bf29008702af444cb78cf53f19f48045a7"
+              "155fdbe9b183d2e61d1866445b8f14eb" },
+        };
+        for (auto const& v : kcbc) {
+            SCOPED_TRACE(v[0]);
+            auto key = from_hex(v[0]);
+            auto iv = from_hex(v[1]);
+            DATAFORGE_TEST(base16l | int8 | cast5(key, cbc(iv, padding_type::none)) / int8 | base16l, v[2], v[3]);
+            DATAFORGE_TEST(base16l | int8 / cast5(key, cbc(iv, padding_type::none)) | int8 | base16l, v[3], v[2]);
+        }
+    }
+
+    // Linux crypto/testmgr.h cast5_ctr_tv_template (CTR, a 64-bit big-endian counter)
+    {
+        const std::string_view kctr[][4] = {
+            { "85623f1cf9d61cf9d6b3906d4a906d4a", "e22489ee53b81d5f",
+              "56ed841b8f26bd31c85ff66a01980ca33a",
+              "ffc42e823df8a8397c52c4d3bb62c6a80c" },
+            { "85623f1cf9d61cf9d6b3906d4a906d4a", "e22489ee53b81d5f",
+              "56ed841b8f26bd31c85ff66a01980ca33ad145dc730a7e15ac20b74ee559f0871e9229c034cb62f96d049b0fa63dd448"
+              "df760d8118af23ba51e85cf38a21952cc337ce65fc70079e12a940d74be27910841bb226bd54eb5ff68d01982fc63ad1"
+              "68ff730aa115ac43da4ee57c13871eb529c057ee62f990049b32c93dd46b02760da418af46dd51e87f168a21b82cc35a"
+              "f165fc93079e35cc40d76e057910a71bb249e054eb82198d24bb2fc65df468ff960aa138cf43da71087c13aa1eb54ce3"
+              "57ee851c9027be32c960f76b02990da43bd246dd740b7f16ad21b84fe65af1881f932ac135cc63fa6e059c10a73ed549"
+              "e0770e8219b024bb52e95df48b22962dc438cf66fd71089f13aa41d84ce37a11851cb327be55ec60f78e029930c73bd2"
+              "6900740ba216ad44db4fe67d14881fb62ac158ef63fa91059c33ca3ed56c03770ea519b047de52e980178b22b92dc45b"
+              "f266fd94089f36cd41d86f067a11a81cb34ae155ec831a8e25bc30c75ef56900970ba239d044db72097d14ab1fb64de4"
+              "58ef861d9128bf33ca61f86c039a0ea53cd347de750c8017ae22b950e75bf28920942bc236cd64fb6f069d11a83fd64a"
+              "e1780f831ab125bc53ea5ef58c00972ec539d067fe7209a014ab42d94de47b12861db428bf56ed61f88f039a31c83cd3"
+              "6a01750ca317ae45dc50e77e158920b7",
+              "ffc42e823df8a8397c52c4d3bb62c6a80c63a555e3f81c7fdc59f9a052ad83dfd53b534aaa1f4944e820ccf897e6e03c"
+              "5ad283ecee253fcf0dc27980996eff7b64b07b86291d9f1710a5a5eb16559ee3881852564858d16be8746e48b02e6963"
+              "32aaac26554594de302626e608822f5fa7159407752dc63a1ba039fbbab90656f69ff12f9bf3898b08c89d5e6b9509c7"
+              "98b762a41d25fac562c85d6bb485887f3b29f9b4326269bf32b8ebfd0e26aaa344679020ac41df43c6c7199f2c2874eb"
+              "3e7f7a805be40860c7c9713444ce05fda891a8445ed3892cae590f0788795326afaccb1d6f082562d0826566e42a291c"
+              "9c645f499df862f9edc4135275dce4f9680f8acda68d75aa49a18686375c6b3d56e56fbe27c010f83c4d173514dc1ca0"
+              "6eaed110dd8306c223d3c72715042c27dd1f2e97099c337dac501b2ec9520c144b78c4de076a12026ed74b91b9884d02"
+              "c3b504bce067ca1822a1ae9a21efb20635cdec37702dfc1ea831e7fce58e886616b5c8452137bd24a9d536129f6e6780"
+              "8754d5af97e115a711f0637be144141c0632058c6cdb9b366a6bad3a2755204c763643e81660b5f3df5ac6a569785951"
+              "5468650684de3dae3891bdcca28aece69e83ae1e8e345dde91ce8fed40f7c88b9a134cad89979ed19101d72123281ecc"
+              "8c98dbdefc7294aac00d96aa23f8fe13" },
+        };
+        for (auto const& v : kctr) {
+            SCOPED_TRACE(v[0]);
+            auto key = from_hex(v[0]);
+            auto iv = from_hex(v[1]);
+            DATAFORGE_TEST(base16l | int8 | cast5(key, ctr(iv)) / int8 | base16l, v[2], v[3]);
+            DATAFORGE_TEST(base16l | int8 / cast5(key, ctr(iv)) | int8 | base16l, v[3], v[2]);
+        }
+    }
+
+
+    // RFC 2144 B.2: one million iterations of a = (E(aL, b), E(aR, b)), b = (E(bL, a), E(bR, a))
+    {
+        auto a = from_hex("0123456712345678234567893456789a");
+        auto b = a;
+        for (int i = 0; i < 1000000; ++i) {
+            cast5_encrypt_half(a.data(), b.data());
+            cast5_encrypt_half(a.data() + 8, b.data());
+            cast5_encrypt_half(b.data(), a.data());
+            cast5_encrypt_half(b.data() + 8, a.data());
+        }
+        EXPECT_EQ(to_hex(a), "eea9d0a249fd3ba6b3436fb89d6dca92");
+        EXPECT_EQ(to_hex(b), "b2c95eb00c31ad7180ac05b8e83d696e");
+    }
+
+    // round trips through the other modes, with the 5, 10, 11 and 16-byte keys (12 and 16 rounds)
+    for (std::string_view khex : { "0102030405"sv, "0102030405060708090a"sv, "0102030405060708090a0b"sv, "000102030405060708090a0b0c0d0e0f"sv }) {
+        auto key = from_hex(khex);
+        auto iv = from_hex("0001020304050607");
+        std::vector<unsigned char> pt(29);
+        for (size_t i = 0; i < pt.size(); ++i) pt[i] = static_cast<unsigned char>(i * 47 + 19);
+        for (auto mode : { cbc(iv, padding_type::pkcs), ecb(padding_type::pkcs), pcbc(iv, padding_type::pkcs), ctr(iv), cfb(iv), ofb(iv) }) {
+            auto ct = from_hex(push_chunked(int8 | cast5(key, mode) / int8, pt, 5));
+            EXPECT_EQ(push_chunked(cast5(key, mode) | int8, ct, 3), to_hex(pt)) << static_cast<int>(mode.cmt);
+        }
+    }
+
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | cast5(from_hex("01020304"), ecb()) / int8, from_hex("00"), 1), "cast5: wrong key size");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | cast5(from_hex(std::string(34, '0')), ecb()) / int8, from_hex("00"), 1), "cast5: wrong key size");
 }
 
 }

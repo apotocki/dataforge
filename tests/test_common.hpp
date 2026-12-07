@@ -285,6 +285,7 @@ void aria_test();
 void seed_test();
 void twofish_test();
 void serpent_test();
+void cast5_test();
 
 void group_test();
 void deflate_test();
