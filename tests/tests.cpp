@@ -64,6 +64,10 @@ TEST(DataforgeTest, argon2) { argon2_test(); }
 TEST(DataforgeTest, ccm) { ccm_test(); }
 TEST(DataforgeTest, key_wrap) { key_wrap_test(); }
 TEST(DataforgeTest, cmac) { cmac_test(); }
+TEST(DataforgeTest, gmac) { gmac_test(); }
+TEST(DataforgeTest, xsalsa20_poly1305) { xsalsa20_poly1305_test(); }
+TEST(DataforgeTest, ascon) { ascon_test(); }
+TEST(DataforgeTest, aegis) { aegis_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }

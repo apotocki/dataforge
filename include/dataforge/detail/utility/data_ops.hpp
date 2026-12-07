@@ -307,7 +307,8 @@ inline WordT left_rotate(WordT x, SomeIntegerT bits)
     if constexpr (sizeof(WordT) * CHAR_BIT != BitC) {
         x &= (WordT(1) << BitC) - 1;
     }
-    return (x << (bits % BitC)) | (x >> (BitC - (bits % BitC)));
+    const auto r = static_cast<unsigned int>(bits % BitC);
+    return (x << r) | (x >> ((BitC - r) % BitC)); // r == 0: no shift by the full width
 }
 
 template <size_t BitC, typename WordT, typename SomeIntegerT>
@@ -317,7 +318,8 @@ inline WordT right_rotate(WordT x, SomeIntegerT bits)
     if constexpr (sizeof(WordT) * CHAR_BIT != BitC) {
         x &= (WordT(1) << BitC) - 1;
     }
-    return (x >> (bits % BitC)) | (x << (BitC - (bits % BitC)));
+    const auto r = static_cast<unsigned int>(bits % BitC);
+    return (x >> r) | (x << ((BitC - r) % BitC));
 }
 
 template <size_t BitC, std::integral T>

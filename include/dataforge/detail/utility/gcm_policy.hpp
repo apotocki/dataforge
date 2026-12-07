@@ -18,146 +18,15 @@
 
 namespace dataforge {
 
-class gcm_policy
+namespace gcm_detail {
+
+// GHASH (NIST SP 800-38D section 6.4) with 4-bit tables (Shoup's method): x = (x ^ block) * H
+class ghash
 {
     static constexpr size_t bsz = 16;
 
 public:
-    static constexpr size_t block_size = bsz;
-    static constexpr const char* name = "GCM";
-    static constexpr const char* iv_reuse_error = "GCM: IV reuse, create a new quark with a fresh IV to encrypt another message";
-
-    template <typename CipherT>
-    void init(CipherT& c, gcm_mode const& mode)
-    {
-        tag_size_ = mode.tag_size;
-        switch (tag_size_) {
-        case 16: case 15: case 14: case 13: case 12: case 8: case 4: break;
-        default: throw std::invalid_argument("GCM: wrong tag size");
-        }
-        if (mode.iv.empty()) {
-            throw std::invalid_argument("GCM: empty IV");
-        }
-
-        unsigned char block[bsz] = {};
-        c.encrypt_bytes(block, block); // H = E(K, 0^128)
-        init_tables(block);
-
-        unsigned char j0[bsz] = {};
-        if (mode.iv.size() == 12) {
-            std::memcpy(j0, mode.iv.data(), 12);
-            j0[15] = 1;
-        } else {
-            ghash_bytes(j0, mode.iv);
-            std::memset(block, 0, bsz);
-            aead_detail::store_be64(block + 8, uint64_t(mode.iv.size()) * 8);
-            ghash_block(j0, block);
-        }
-        c.encrypt_bytes(j0, ekj0_);
-        std::memcpy(ctr0_, j0, bsz);
-        inc32(ctr0_);
-
-        std::memset(x0_, 0, bsz);
-        ghash_bytes(x0_, mode.aad);
-        aad_bits_ = uint64_t(mode.aad.size()) * 8;
-    }
-
-    size_t tag_size() const noexcept { return tag_size_; }
-
-    void reset() noexcept
-    {
-        std::memcpy(ctr_, ctr0_, bsz);
-        std::memcpy(x_, x0_, bsz);
-        c_bits_ = 0;
-    }
-
-    template <typename CipherT>
-    const char* encrypt_block(CipherT& c, const unsigned char* in, unsigned char* out)
-    {
-        if (const char* err = count(bsz); err) return err;
-        ctr_crypt(c, in, out, bsz);
-        ghash_block(x_, out);
-        return nullptr;
-    }
-
-    template <typename CipherT>
-    const char* decrypt_block(CipherT& c, const unsigned char* in, unsigned char* out)
-    {
-        if (const char* err = count(bsz); err) return err;
-        ghash_block(x_, in);
-        ctr_crypt(c, in, out, bsz);
-        return nullptr;
-    }
-
-    template <typename CipherT>
-    const char* finalize_encryption(CipherT& c, const unsigned char* in, size_t n, unsigned char* out)
-    {
-        if (n) {
-            if (const char* err = count(n); err) return err;
-            ctr_crypt(c, in, out, n);
-            ghash_bytes(x_, std::span<const unsigned char>{ out, n });
-        }
-        compute_tag(out + n);
-        return nullptr;
-    }
-
-    template <typename CipherT>
-    const char* finalize_decryption(CipherT& c, const unsigned char* in, size_t n, const unsigned char* tag, unsigned char* out)
-    {
-        if (const char* err = count(n); err) return err;
-        ghash_bytes(x_, std::span<const unsigned char>{ in, n });
-        unsigned char expected[bsz];
-        compute_tag(expected);
-        if (!aead_detail::equal_tags(expected, tag, tag_size_)) {
-            return "authentication failed";
-        }
-        ctr_crypt(c, in, out, n);
-        return nullptr;
-    }
-
-private:
-    // the plaintext is limited to 2^32 - 2 blocks (the 32-bit counter must not wrap)
-    const char* count(size_t n) noexcept
-    {
-        static constexpr uint64_t max_bits = ((uint64_t(1) << 32) - 2) * bsz * 8;
-        if (max_bits - c_bits_ < n * 8) return "GCM: message too long";
-        c_bits_ += n * 8;
-        return nullptr;
-    }
-
-    void compute_tag(unsigned char* out) noexcept
-    {
-        unsigned char lenblock[bsz];
-        aead_detail::store_be64(lenblock, aad_bits_);
-        aead_detail::store_be64(lenblock + 8, c_bits_);
-        ghash_block(x_, lenblock);
-        for (size_t i = 0; i < tag_size_; ++i) {
-            out[i] = static_cast<unsigned char>(x_[i] ^ ekj0_[i]);
-        }
-    }
-
-    // out[0..n) = in[0..n) ^ E(K, ctr); ctr = inc32(ctr)
-    template <typename CipherT>
-    void ctr_crypt(CipherT& c, const unsigned char* in, unsigned char* out, size_t n)
-    {
-        unsigned char ks[bsz];
-        c.encrypt_bytes(ctr_, ks);
-        inc32(ctr_);
-        for (size_t i = 0; i < n; ++i) {
-            out[i] = static_cast<unsigned char>(in[i] ^ ks[i]);
-        }
-    }
-
-    static void inc32(unsigned char* cb) noexcept
-    {
-        for (size_t i = bsz; i > bsz - 4; --i) {
-            if (++cb[i - 1]) break;
-        }
-    }
-
-    // ---- GHASH: 4-bit tables (Shoup's method)
-
-    void init_tables(const unsigned char* h) noexcept
+    void init(const unsigned char* h) noexcept
     {
         uint64_t vh = aead_detail::load_be64(h), vl = aead_detail::load_be64(h + 8);
         hh_[0] = hl_[0] = 0;
@@ -207,26 +76,169 @@ private:
         aead_detail::store_be64(x + 8, zl);
     }
 
-    void ghash_block(unsigned char* x, const unsigned char* block) const noexcept
+    void block(unsigned char* x, const unsigned char* b) const noexcept
     {
-        for (size_t i = 0; i < bsz; ++i) x[i] ^= block[i];
+        for (size_t i = 0; i < bsz; ++i) x[i] ^= b[i];
         gf_mult(x);
     }
 
     // processes data padded with zeros to a multiple of the block size
-    void ghash_bytes(unsigned char* x, std::span<const unsigned char> data) const noexcept
+    void bytes(unsigned char* x, std::span<const unsigned char> data) const noexcept
     {
         for (; data.size() >= bsz; data = data.subspan(bsz)) {
-            ghash_block(x, data.data());
+            block(x, data.data());
         }
         if (!data.empty()) {
-            unsigned char block[bsz] = {};
-            std::memcpy(block, data.data(), data.size());
-            ghash_block(x, block);
+            unsigned char last[bsz] = {};
+            std::memcpy(last, data.data(), data.size());
+            block(x, last);
         }
     }
 
-    uint64_t hh_[16], hl_[16];  // GHASH tables for H
+private:
+    uint64_t hh_[16], hl_[16]; // the tables of H
+};
+
+}
+
+class gcm_policy
+{
+    static constexpr size_t bsz = 16;
+
+public:
+    static constexpr size_t block_size = bsz;
+    static constexpr const char* name = "GCM";
+    static constexpr const char* iv_reuse_error = "GCM: IV reuse, create a new quark with a fresh IV to encrypt another message";
+
+    template <typename CipherT>
+    void init(CipherT& c, gcm_mode const& mode)
+    {
+        tag_size_ = mode.tag_size;
+        switch (tag_size_) {
+        case 16: case 15: case 14: case 13: case 12: case 8: case 4: break;
+        default: throw std::invalid_argument("GCM: wrong tag size");
+        }
+        if (mode.iv.empty()) {
+            throw std::invalid_argument("GCM: empty IV");
+        }
+
+        unsigned char block[bsz] = {};
+        c.encrypt_bytes(block, block); // H = E(K, 0^128)
+        gh_.init(block);
+
+        unsigned char j0[bsz] = {};
+        if (mode.iv.size() == 12) {
+            std::memcpy(j0, mode.iv.data(), 12);
+            j0[15] = 1;
+        } else {
+            gh_.bytes(j0, mode.iv);
+            std::memset(block, 0, bsz);
+            aead_detail::store_be64(block + 8, uint64_t(mode.iv.size()) * 8);
+            gh_.block(j0, block);
+        }
+        c.encrypt_bytes(j0, ekj0_);
+        std::memcpy(ctr0_, j0, bsz);
+        inc32(ctr0_);
+
+        std::memset(x0_, 0, bsz);
+        gh_.bytes(x0_, mode.aad);
+        aad_bits_ = uint64_t(mode.aad.size()) * 8;
+    }
+
+    size_t tag_size() const noexcept { return tag_size_; }
+
+    void reset() noexcept
+    {
+        std::memcpy(ctr_, ctr0_, bsz);
+        std::memcpy(x_, x0_, bsz);
+        c_bits_ = 0;
+    }
+
+    template <typename CipherT>
+    const char* encrypt_block(CipherT& c, const unsigned char* in, unsigned char* out)
+    {
+        if (const char* err = count(bsz); err) return err;
+        ctr_crypt(c, in, out, bsz);
+        gh_.block(x_, out);
+        return nullptr;
+    }
+
+    template <typename CipherT>
+    const char* decrypt_block(CipherT& c, const unsigned char* in, unsigned char* out)
+    {
+        if (const char* err = count(bsz); err) return err;
+        gh_.block(x_, in);
+        ctr_crypt(c, in, out, bsz);
+        return nullptr;
+    }
+
+    template <typename CipherT>
+    const char* finalize_encryption(CipherT& c, const unsigned char* in, size_t n, unsigned char* out)
+    {
+        if (n) {
+            if (const char* err = count(n); err) return err;
+            ctr_crypt(c, in, out, n);
+            gh_.bytes(x_, std::span<const unsigned char>{ out, n });
+        }
+        compute_tag(out + n);
+        return nullptr;
+    }
+
+    template <typename CipherT>
+    const char* finalize_decryption(CipherT& c, const unsigned char* in, size_t n, const unsigned char* tag, unsigned char* out)
+    {
+        if (const char* err = count(n); err) return err;
+        gh_.bytes(x_, std::span<const unsigned char>{ in, n });
+        unsigned char expected[bsz];
+        compute_tag(expected);
+        if (!aead_detail::equal_tags(expected, tag, tag_size_)) {
+            return "authentication failed";
+        }
+        ctr_crypt(c, in, out, n);
+        return nullptr;
+    }
+
+private:
+    // the plaintext is limited to 2^32 - 2 blocks (the 32-bit counter must not wrap)
+    const char* count(size_t n) noexcept
+    {
+        static constexpr uint64_t max_bits = ((uint64_t(1) << 32) - 2) * bsz * 8;
+        if (max_bits - c_bits_ < n * 8) return "GCM: message too long";
+        c_bits_ += n * 8;
+        return nullptr;
+    }
+
+    void compute_tag(unsigned char* out) noexcept
+    {
+        unsigned char lenblock[bsz];
+        aead_detail::store_be64(lenblock, aad_bits_);
+        aead_detail::store_be64(lenblock + 8, c_bits_);
+        gh_.block(x_, lenblock);
+        for (size_t i = 0; i < tag_size_; ++i) {
+            out[i] = static_cast<unsigned char>(x_[i] ^ ekj0_[i]);
+        }
+    }
+
+    // out[0..n) = in[0..n) ^ E(K, ctr); ctr = inc32(ctr)
+    template <typename CipherT>
+    void ctr_crypt(CipherT& c, const unsigned char* in, unsigned char* out, size_t n)
+    {
+        unsigned char ks[bsz];
+        c.encrypt_bytes(ctr_, ks);
+        inc32(ctr_);
+        for (size_t i = 0; i < n; ++i) {
+            out[i] = static_cast<unsigned char>(in[i] ^ ks[i]);
+        }
+    }
+
+    static void inc32(unsigned char* cb) noexcept
+    {
+        for (size_t i = bsz; i > bsz - 4; --i) {
+            if (++cb[i - 1]) break;
+        }
+    }
+
+    gcm_detail::ghash gh_;      // GHASH with H
     unsigned char ekj0_[bsz];   // E(K, J0)
     unsigned char ctr0_[bsz];   // inc32(J0): the first counter block
     unsigned char ctr_[bsz];    // current counter block

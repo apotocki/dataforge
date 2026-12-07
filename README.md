@@ -87,8 +87,9 @@ DataForge combines multiple types of data transformations in one consistent fram
 ### 4. Hash Functions
 - MD2, MD4, MD5, MD6
 - RIPEMD, Tiger
-- SHA1, SHA2, SHA3
+- SHA1, SHA2, SHA3 (also SHAKE128 / SHAKE256)
 - Belt, GOST, Streebog, Whirlpool, Blake
+- Ascon-Hash256, Ascon-XOF128, Ascon-CXOF128 (NIST SP 800-232)
 
 ### 5. Encryption / Decryption
 - Block ciphers: AES (Rijndael), Belt (STB 34.101.31), Kuznyechik and Magma (GOST R 34.12-2015),
@@ -96,8 +97,10 @@ DataForge combines multiple types of data transformations in one consistent fram
 - Modes: ECB, CBC (also with ciphertext stealing CS1/CS2/CS3), PCBC, CFB (also CFB-8, CFB-1), OFB, CTR; XTS (disk sectors); authenticated GCM, CCM, OCB, EAX, SIV, AES-GCM-SIV and MGM; key wrap KW and KWP (RFC 3394, RFC 5649); the Belt modes (DWP, CHE,
   WBL, KWP, SDE, BDE, FMT)
 - Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, RC4
-- Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, AES-GCM and the other modes above
-- MACs and key derivation: HMAC (over any of the hashes), CMAC (over the block ciphers), PBKDF2, HKDF, Poly1305, belt-mac, belt-krp, HChaCha20, HSalsa20
+- Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, XSalsa20-Poly1305 (the NaCl / libsodium secretbox),
+  Ascon-AEAD128 (NIST SP 800-232), AEGIS-128L and AEGIS-256, AES-GCM and the other modes above
+- MACs: HMAC (over any of the hashes), CMAC and GMAC (over the block ciphers), KMAC, SipHash, Poly1305, belt-mac
+- Key derivation and password hashing: PBKDF2, HKDF, scrypt, Argon2 (d, i, id), belt-krp, HChaCha20, HSalsa20
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules
 (key and IV lifetime, tags, one message per encrypter).

@@ -6,6 +6,8 @@
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
 
+#include <type_traits>
+
 #include "../utility/data_ops.hpp"
 
 namespace dataforge {
@@ -56,6 +58,20 @@ void rc6_cipher<DerivedT, W>::expand_key(std::span<const unsigned char> key)
     }
 }
 
+namespace rc6_detail {
+
+// f(x) = x (2x + 1) mod 2^w; computed in unsigned: a 16-bit word would be promoted to int and the
+// product could overflow it
+template <typename WordT>
+inline WordT f(WordT x) noexcept
+{
+    using mul_t = std::conditional_t<(sizeof(WordT) < sizeof(unsigned int)), unsigned int, WordT>;
+    const mul_t m = x;
+    return static_cast<WordT>(m * (2 * m + 1));
+}
+
+}
+
 template <typename DerivedT, uint_least8_t W>
 void rc6_cipher<DerivedT, W>::encrypt_block(const word_type* in, word_type* out) noexcept
 {
@@ -66,8 +82,8 @@ void rc6_cipher<DerivedT, W>::encrypt_block(const word_type* in, word_type* out)
     B += s()[0]; D += s()[1];
     for (uint_least16_t i = 1; i <= r_; ++i)
     {
-        word_type t = left_rotate<W, word_type>(B * (2 * B + 1), defs_t::lgw);
-        word_type u = left_rotate<W, word_type>(D * (2 * D + 1), defs_t::lgw);
+        word_type t = left_rotate<W, word_type>(rc6_detail::f(B), defs_t::lgw);
+        word_type u = left_rotate<W, word_type>(rc6_detail::f(D), defs_t::lgw);
         A = left_rotate<W, word_type>(A ^ t, u) + s()[2 * i];
         C = left_rotate<W, word_type>(C ^ u, t) + s()[2 * i + 1];
         word_type temp = A;
@@ -88,8 +104,8 @@ void rc6_cipher<DerivedT, W>::decrypt_block(const word_type* in, word_type* out)
     {
         word_type temp = D;
         D = C; C = B; B = A; A = temp;
-        word_type u = left_rotate<W, word_type>(D * (2 * D + 1), defs_t::lgw);
-        word_type t = left_rotate<W, word_type>(B * (2 * B + 1), defs_t::lgw);
+        word_type u = left_rotate<W, word_type>(rc6_detail::f(D), defs_t::lgw);
+        word_type t = left_rotate<W, word_type>(rc6_detail::f(B), defs_t::lgw);
         C = u ^ right_rotate<W, word_type>(C - s()[2 * i + 1], t);
         A = t ^ right_rotate<W, word_type>(A - s()[2 * i], u);
     }

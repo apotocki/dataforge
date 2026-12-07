@@ -15,6 +15,11 @@
 #include "dataforge/ciphers/chacha.hpp"
 #include "dataforge/ciphers/cmac.hpp"
 #include "dataforge/ciphers/kuznyechik.hpp"
+#include "dataforge/ciphers/gmac.hpp"
+#include "dataforge/ciphers/salsa20.hpp"
+#include "dataforge/ciphers/ascon.hpp"
+#include "dataforge/ciphers/aegis.hpp"
+#include "dataforge/hashes/ascon.hpp"
 #include "dataforge/hashes/sha2.hpp"
 #include "dataforge/hashes/hmac.hpp"
 #include "dataforge/hashes/kdf.hpp"
@@ -119,7 +124,20 @@ void param_lifetime_test()
                [](buffers const& b) { return int8 / aes(128, b[0], kw()) | int8; },
                { k16 }, bytes(32, 1, 0), "KW");
 
+    check_both([](buffers const& b) { return int8 | xsalsa20_poly1305(b[0], b[1]) / int8; },
+               [](buffers const& b) { return int8 / xsalsa20_poly1305(b[0], b[1]) | int8; },
+               { k32, bytes(24, 23, 8) }, msg, "XSalsa20-Poly1305");
+
     // the streaming modes
+    check_both([](buffers const& b) { return int8 | ascon_aead128(b[0], b[1], b[2]) / int8; },
+               [](buffers const& b) { return int8 / ascon_aead128(b[0], b[1], b[2]) | int8; },
+               { k16, n16, aad }, msg, "Ascon-AEAD128");
+    check_both([](buffers const& b) { return int8 | aegis128l(b[0], b[1], b[2]) / int8; },
+               [](buffers const& b) { return int8 / aegis128l(b[0], b[1], b[2]) | int8; },
+               { k16, n16, aad }, msg, "AEGIS-128L");
+    check_both([](buffers const& b) { return int8 | aegis256(b[0], b[1], b[2], 16) / int8; },
+               [](buffers const& b) { return int8 / aegis256(b[0], b[1], b[2], 16) | int8; },
+               { k32, bytes(32, 29, 3), aad }, msg, "AEGIS-256");
     check_both([](buffers const& b) { return int8 | aes(128, b[0], gcm(b[1], b[2])) / int8; },
                [](buffers const& b) { return int8 / aes(128, b[0], gcm(b[1], b[2])) | int8; },
                { k16, n12, aad }, msg, "GCM");
@@ -142,6 +160,8 @@ void param_lifetime_test()
     // MACs and key derivation
     check([](buffers const& b) { return int8 | cmac(aes(128, b[0])); }, { k16 }, msg, "CMAC");
     check([](buffers const& b) { return int8 | hmac(sha256, b[0]); }, { k32 }, msg, "HMAC");
+    check([](buffers const& b) { return int8 | gmac(aes(128, b[0]), b[1]); }, { k16, n12 }, msg, "GMAC");
+    check([](buffers const& b) { return int8 | ascon_cxof128(40, b[0]); }, { aad }, msg, "Ascon-CXOF128");
     check([](buffers const& b) { return int8 | pbkdf2(sha256, b[0], 3, 40); }, { n16 }, msg, "PBKDF2");
     check([](buffers const& b) { return int8 | hkdf(sha256, b[0], b[1], 50); }, { n16, aad }, msg, "HKDF");
     check([](buffers const& b) { return int8 | hkdf_expand(sha256, b[0], 50); }, { aad }, k32, "HKDF-Expand");

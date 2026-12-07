@@ -30,7 +30,8 @@
 //   static constexpr const char* iv_reuse_error;
 //   void init(CipherT& c, ModeT const& mode);                   // may throw std::invalid_argument
 //                                    // (aead_stream_cipher: void init(QrkT const& q))
-//   size_t tag_size() const;
+//   size_t tag_size() const;                                    // at most block_size, or
+//   static constexpr size_t max_tag_size;                       // optional: when the tag can be longer
 //   void reset();                                               // back to the state after init()
 //   const char* encrypt_block(CipherT& c, const uchar* in, uchar* out);  // bsz bytes; error or nullptr
 //   const char* decrypt_block(CipherT& c, const uchar* in, uchar* out);
@@ -135,7 +136,12 @@ class aead_core
 {
 public:
     static constexpr size_t bsz = PolicyT::block_size; // block size in bytes
-    static_assert(bsz <= 16);
+    // the longest tag: PolicyT::max_tag_size if the policy gives it, else the block size
+    static constexpr size_t max_tag = [] {
+        if constexpr (requires { PolicyT::max_tag_size; }) return size_t{ PolicyT::max_tag_size };
+        else return bsz;
+    }();
+    static_assert(bsz <= 32 && max_tag <= 32);
 
     // Restarts the message with the same key and IV. Fine for decryption; an encrypter
     // that has already produced output becomes locked.
@@ -349,8 +355,8 @@ private:
         return err ? 0 : tail;
     }
 
-    unsigned char inbuf_[2 * bsz];  // pending input (decryption: up to a block plus the tag)
-    unsigned char outbuf_[2 * bsz]; // output block, or the final tail plus the tag
+    unsigned char inbuf_[bsz + max_tag];  // pending input (decryption: up to a block plus the tag)
+    unsigned char outbuf_[bsz + max_tag]; // output block, or the final tail plus the tag
     size_t nin_ = 0;
     size_t tag_size_ = 0;
     bool done_ = false;

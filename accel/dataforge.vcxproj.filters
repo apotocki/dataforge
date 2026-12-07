@@ -126,6 +126,12 @@
     <ClInclude Include="..\include\dataforge\ciphers\aes.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\aegis.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\ascon.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\aria.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -136,6 +142,9 @@
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\cmac.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\gmac.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\blowfish.hpp">
@@ -507,6 +516,12 @@
     <ClInclude Include="..\include\dataforge\detail\utility\cmac.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\gmac.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\message_converter.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
@@ -558,6 +573,12 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\aes.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\aegis.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\ascon.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\aes.ipp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
@@ -592,6 +613,9 @@
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\poly1305.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\xsalsa20_poly1305.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\blowfish.hpp">
@@ -691,6 +715,9 @@
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\ascon.hpp">
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\md2.hpp">

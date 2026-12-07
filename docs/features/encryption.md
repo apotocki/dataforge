@@ -367,8 +367,9 @@ Characters must be converted to digit values (and back) before and after the cip
 
 ## Authenticated encryption (AEAD)
 
-GCM, CCM, OCB, EAX, GCM-SIV, MGM, belt-dwp, belt-che, ChaCha20-Poly1305 and XChaCha20-Poly1305 work the
-same way (SIV too, with `V || ciphertext` instead of `ciphertext || tag`):
+GCM, CCM, OCB, EAX, GCM-SIV, MGM, belt-dwp, belt-che, ChaCha20-Poly1305, XChaCha20-Poly1305,
+Ascon-AEAD128, AEGIS-128L and AEGIS-256 work the same way (SIV too, with `V || ciphertext`, and
+XSalsa20-Poly1305 with `tag || ciphertext` instead of `ciphertext || tag`):
 
 - encryption outputs `ciphertext || tag`;
 - decryption takes `ciphertext || tag`, keeps the last `tag_size` bytes back while streaming and
@@ -378,8 +379,9 @@ same way (SIV too, with `V || ciphertext` instead of `ciphertext || tag`):
 - an input shorter than the tag gives `"insufficient input data"`;
 - one encrypter encrypts one message (see above), except with SIV and GCM-SIV.
 
-CCM, OCB, EAX, SIV and GCM-SIV are the exception to the held back stream: they buffer the whole
-message, so their decryption outputs the plaintext only after the tag has been checked.
+CCM, OCB, EAX, SIV, GCM-SIV and XSalsa20-Poly1305 are the exception to the held back stream: they
+buffer the whole message, so their decryption outputs the plaintext only after the tag has been
+checked.
 
 ---
 
@@ -415,6 +417,40 @@ xchacha20_poly1305(key, nonce, aad = {})     // 24-byte nonce
 The 16-byte tag is appended to the ciphertext; the [AEAD rules](#authenticated-encryption-aead)
 apply. With random nonces prefer `xchacha20_poly1305`: 24 bytes are safe to choose at random.
 
+### XSalsa20-Poly1305 (secretbox)
+
+```cpp
+xsalsa20_poly1305(key, nonce)                // salsa20.hpp: a 32-byte key, a 24-byte nonce
+```
+
+The `crypto_secretbox_easy` of libsodium (NaCl `crypto_secretbox` without its 16 leading zero
+bytes): the output is the 16-byte tag followed by the ciphertext, there is no associated data. The
+tag comes first, so the whole message is collected, in both directions; decryption outputs nothing
+unless the tag is right.
+
+### Ascon-AEAD128
+
+```cpp
+ascon_aead128(key, nonce, aad = {})          // ascon.hpp: a 16-byte key and nonce, a 16-byte tag
+```
+
+NIST SP 800-232 (2025), the lightweight standard: small state, fast in software without AES
+instructions. The hash functions of the same standard are in `hashes/ascon.hpp`:
+`int8 | ascon_hash256` (32 bytes), `ascon_xof128(size)` and `ascon_cxof128(size, custom)` (a
+customization string of at most 256 bytes). They follow SP 800-232, not the Ascon v1.2 of the
+competition (other byte order and constants, other results).
+
+### AEGIS-128L, AEGIS-256
+
+```cpp
+aegis128l(key, nonce, aad = {}, tag_size = 32)   // aegis.hpp: a 16-byte key and nonce
+aegis256(key, nonce, aad = {}, tag_size = 32)    // a 32-byte key and nonce: random nonces are safe
+```
+
+draft-irtf-cfrg-aegis-aead, as `crypto_aead_aegis128l` / `crypto_aead_aegis256` of libsodium; the
+tag is 32 bytes (the default, as libsodium) or 16. Built on the AES round function; here it uses
+lookup tables (as the AES implementation of the library) and no AES instructions.
+
 ---
 
 ## MACs and key derivation
@@ -422,6 +458,7 @@ apply. With random nonces prefer `xchacha20_poly1305`: 24 bytes are safe to choo
 | Function | Header | Output |
 |---|---|---|
 | `int8 \| hmac(hash, key)` | `hashes/hmac.hpp` | HMAC (RFC 2104) over any hash quark: `sha256`, `sha3_512`, `streebog256`, `belt_hash` (belt-hmac), `blake2b512`, ...; the tag has the size of the digest |
+| `int8 \| gmac(cipher, iv, tag_size = 16)` | `gmac.hpp` | GMAC (NIST SP 800-38D): the GCM tag of the input as associated data, over a 128-bit block cipher quark without a mode: `gmac(aes(128, key), iv)`; tag_size 16, 15, 14, 13, 12, 8 or 4; one message per IV (a second one is refused) |
 | `int8 \| cmac(cipher, tag_size = 0)` | `cmac.hpp` | CMAC (NIST SP 800-38B, RFC 4493) over a block cipher quark without a mode with a 64 or 128-bit block: `cmac(aes(128, key))`, `cmac(des(3, key))`; the MAC of GOST R 34.13-2015 is `cmac(kuznyechik(key), 8)`, `cmac(magma(key), 4)`; tag_size 0 is the block size |
 | `int8 \| pbkdf2(hash, salt, iterations, size)` | `hashes/kdf.hpp` | PBKDF2 (RFC 8018) with HMAC: a key of `size` bytes from the password (the input) |
 | `int8 \| hkdf(hash, salt, info, size)` | `hashes/kdf.hpp` | HKDF (RFC 5869): a key of `size` bytes (at most 255 digests) from the secret IKM (the input) |
@@ -539,6 +576,10 @@ with its `'\0'`, which would become a byte of the salt.
 | `scrypt: N must be a power of 2 greater than 1`, `scrypt: r and p must be positive`, `scrypt: N must be less than 2^(16 r)`, `scrypt: p * r must be less than 2^30`, `scrypt: the key size must be positive` | scrypt parameters (`std::invalid_argument`) |
 | `argon2: the salt must be at least 8 bytes`, `argon2: the tag size must be at least 4 bytes`, `argon2: the number of passes must be at least 1`, `argon2: the parallelism must be 1 to 2^24 - 1`, `argon2: the memory must be at least 8 KiB per lane` | Argon2 parameters (`std::invalid_argument`) |
 | `kmac: the output size must be positive`, `siphash: wrong key size, 16 bytes expected`, `siphash: the number of rounds must be at least 1` | KMAC, SipHash parameters (`std::invalid_argument`) |
+| `GMAC: wrong tag size`, `GMAC: empty IV`, `GMAC: the cipher must be given without a mode`, `GMAC requires a 128-bit block cipher` | GMAC parameters (`std::invalid_argument`) |
+| `GMAC: IV reuse, ...`, `xsalsa20-poly1305: nonce reuse, ...`, `ascon-aead128: nonce reuse, ...`, `aegis-128l: nonce reuse, ...`, `aegis-256: nonce reuse, ...` | a second message through one GMAC converter or encrypter |
+| `ascon-aead128: wrong key size, 16 bytes expected`, `... wrong nonce size, 16 bytes expected`, `aegis-128l: wrong key size, ...`, `aegis-256: wrong nonce size, ...`, `aegis-...: wrong tag size, 16 or 32 bytes expected` | Ascon, AEGIS parameters (`std::invalid_argument`) |
+| `ascon: the output size must be positive`, `ascon-cxof128: the customization string must be at most 256 bytes` | Ascon XOF parameters (`std::invalid_argument`) |
 | `CMAC: the cipher must be given without a mode`, `CMAC: the tag size must not exceed the block size`, `CMAC requires a 64 or 128-bit block cipher` | CMAC parameters (`std::invalid_argument`) |
 | `xts: a data unit must be at least 16 bytes` | XTS: the input (or its last sector) is 1 to 15 bytes |
 | `xts: the two keys must differ`, `xts: the two keys must be of the same size`, `xts: wrong tweak size, ...`, `xts requires a 128-bit block cipher` | XTS parameters (`std::invalid_argument`) |
@@ -553,4 +594,4 @@ implementations against the published vectors: FIPS 197 and the GCM paper (McGre
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
 RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
-vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_scrypt_argon2.cpp` checks scrypt against RFC 7914 and the Botan / OpenSSL vectors, and Argon2d, Argon2i and Argon2id against RFC 9106 and the Botan / Go x/crypto vectors (tags of 4 to 320 bytes, up to 64 lanes, with and without the secret and the associated data). `tests/test_siphash_kmac.cpp` checks SipHash-2-4 (64 and 128-bit) against the vectors of the reference implementation and KMAC against NIST SP 800-185 and the Botan / OpenSSL vectors; other SipHash round counts, KMACXOF and long outputs against independent implementations (Python, pycryptodome). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). They are also the most complete usage examples.
+vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_gmac.cpp` checks GMAC against the Botan vectors (Bouncy Castle) and pycryptodome (truncated tags, other IV sizes), and against the GCM tag over an empty plaintext for AES, Camellia, ARIA, SM4 and Kuznyechik. `tests/test_modern_aead.cpp` checks XSalsa20-Poly1305 against the libsodium secretbox test and PyNaCl, Ascon-AEAD128, Ascon-Hash256, Ascon-XOF128 and Ascon-CXOF128 against the KAT files of the Ascon reference implementation (ascon-c, SP 800-232), and AEGIS-128L / AEGIS-256 against draft-irtf-cfrg-aegis-aead-18 Appendix A (16 and 32-byte tags, the vectors that must fail) and libsodium via PyNaCl. `tests/test_scrypt_argon2.cpp` checks scrypt against RFC 7914 and the Botan / OpenSSL vectors, and Argon2d, Argon2i and Argon2id against RFC 9106 and the Botan / Go x/crypto vectors (tags of 4 to 320 bytes, up to 64 lanes, with and without the secret and the associated data). `tests/test_siphash_kmac.cpp` checks SipHash-2-4 (64 and 128-bit) against the vectors of the reference implementation and KMAC against NIST SP 800-185 and the Botan / OpenSSL vectors; other SipHash round counts, KMACXOF and long outputs against independent implementations (Python, pycryptodome). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). They are also the most complete usage examples.
