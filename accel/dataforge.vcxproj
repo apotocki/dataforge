@@ -41,6 +41,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\camellia.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\cast5.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\des.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\idea.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\kuznyechik.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\magma.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\modes.hpp" />
@@ -103,6 +104,7 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\cast5.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\des.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\des.ipp" />
+    <ClInclude Include="..\include\dataforge\detail\ciphers\idea.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.ipp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\magma.hpp" />
@@ -197,6 +199,7 @@
     <ClInclude Include="..\include\dataforge\detail\utility\gcm_policy.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\mgm_policy.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\stream_cipher.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\xts.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\concepts.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\data_ops.hpp" />

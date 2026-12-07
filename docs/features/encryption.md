@@ -77,19 +77,20 @@ The classic block modes (CBC, CTR, ...) do not have this lock.
 
 | Quark | Header | Block | Key | Modes | Standard |
 |---|---|---|---|---|---|
-| `aes(block_bits, key, mode)` | `aes.hpp` | 16 bytes (Rijndael: 16, 24 or 32) | 16, 24, 32 bytes | classic, GCM | FIPS 197 |
+| `aes(block_bits, key, mode)` | `aes.hpp` | 16 bytes (Rijndael: 16, 24 or 32) | 16, 24, 32 bytes | classic, GCM, XTS | FIPS 197 |
 | `belt(key, mode)` | `belt.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, belt modes | STB 34.101.31 |
-| `kuznyechik(key, mode)` | `kuznyechik.hpp` | 16 bytes | 32 bytes | classic, GCM, MGM | GOST R 34.12-2015, RFC 7801 |
-| `camellia(key, mode)` | `camellia.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM | RFC 3713, ISO/IEC 18033-3 |
-| `aria(key, mode)` | `aria.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM | KS X 1213, RFC 5794 |
-| `seed(key, mode)` | `seed.hpp` | 16 bytes | 16 bytes | classic, GCM | KS X 1213-1, RFC 4269 |
-| `twofish(key, mode)` | `twofish.hpp` | 16 bytes | 1 to 32 bytes (padded with zeros to 16, 24 or 32) | classic, GCM | Twofish (AES finalist) |
-| `serpent(key, mode)` | `serpent.hpp` | 16 bytes | 0 to 32 bytes (padded with 0x01 and zeros) | classic, GCM | Serpent (AES finalist), NESSIE byte order |
-| `sm4(key, mode)` | `sm4.hpp` | 16 bytes | 16 bytes | classic, GCM | GB/T 32907-2016, RFC 8998 (SM4-GCM) |
+| `kuznyechik(key, mode)` | `kuznyechik.hpp` | 16 bytes | 32 bytes | classic, GCM, MGM, XTS | GOST R 34.12-2015, RFC 7801 |
+| `camellia(key, mode)` | `camellia.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS | RFC 3713, ISO/IEC 18033-3 |
+| `aria(key, mode)` | `aria.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS | KS X 1213, RFC 5794 |
+| `seed(key, mode)` | `seed.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS | KS X 1213-1, RFC 4269 |
+| `twofish(key, mode)` | `twofish.hpp` | 16 bytes | 1 to 32 bytes (padded with zeros to 16, 24 or 32) | classic, GCM, XTS | Twofish (AES finalist) |
+| `serpent(key, mode)` | `serpent.hpp` | 16 bytes | 0 to 32 bytes (padded with 0x01 and zeros) | classic, GCM, XTS | Serpent (AES finalist), NESSIE byte order |
+| `sm4(key, mode)` | `sm4.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS | GB/T 32907-2016, RFC 8998 (SM4-GCM) |
 | `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM | GOST R 34.12-2015, RFC 8891 |
 | `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, GCM for `rc6<32>` | RC6 |
 | `rc5<W>(rounds, key, mode)` | `rc5.hpp` | 2W bits | any | classic, GCM for `rc5<64>` | RC5 |
 | `cast5(key, mode)` | `cast5.hpp` | 8 bytes | 5 to 16 bytes (12 rounds up to 10 bytes) | classic | CAST-128, RFC 2144 |
+| `idea(key, mode)` | `idea.hpp` | 8 bytes | 16 bytes | classic | IDEA, ISO/IEC 18033-3 |
 | `blowfish(cm, key, mode)` | `blowfish.hpp` | 8 bytes | up to 56 bytes | classic | Blowfish |
 | `des(levels, key, mode, ed)` | `des.hpp` | 8 bytes | 8 bytes per level | classic | FIPS 46-3 |
 | `rc2(key, mode)` | `rc2.hpp` | 8 bytes | up to 128 bytes | classic | RFC 2268 |
@@ -157,6 +158,40 @@ gcm(iv, aad = {}, tag_size = 16)
 Galois/Counter Mode, NIST SP 800-38D, for the 128-bit block ciphers: `aes(128, ...)`, `belt`,
 `kuznyechik`, `camellia`, `aria`, `seed`, `sm4`, `twofish`, `serpent`, `rc5<64>`, `rc6<32>`. The IV can have any non-zero length (12 bytes is the usual
 choice); the tag is 16, 15, 14, 13, 12, 8 or 4 bytes. One message is at most 2^32 - 2 blocks.
+
+### XTS
+
+```cpp
+xts(key2, sector = 0, sector_size = 0)
+xts(key2, tweak16, sector_size = 0)
+```
+
+The tweakable mode for disk sectors, IEEE 1619-2018 / NIST SP 800-38E (XTS-AES), for the 128-bit
+block ciphers: `aes(128, ...)`, `kuznyechik`, `camellia`, `aria`, `seed`, `sm4`, `twofish`,
+`serpent`. The cipher key is K1, `key2` (K2, the same size) encrypts the tweak: XTS-AES-256 is
+`aes(128, k1, xts(k2, ...))` with two 32-byte keys (a 64-byte XTS key is `K1 || K2`).
+
+- The tweak of a data unit is its sequence number (`sector`, a 128-bit little-endian number), or
+  16 bytes given as they are.
+- `sector_size = 0`: the whole input is one data unit. Otherwise the input is cut into data units
+  of `sector_size` bytes (512, 4096, ...), the last one can be shorter, and the tweak goes up by
+  one for each: a whole disk image goes through one pipeline, and `sector` is where it starts.
+- A data unit is at least 16 bytes; one that is not a multiple of 16 bytes ends with ciphertext
+  stealing, so the output is as long as the input. No padding, no IV, no authentication: the same
+  sector content under the same key and sector number always gives the same ciphertext, and a
+  modified ciphertext decrypts to garbage without an error.
+- K1 and K2 must differ (IEEE 1619-2018, NIST SP 800-38E): equal keys are rejected with
+  `xts: the two keys must differ`. So the first IEEE 1619 vector (two zero keys) is rejected too.
+
+```cpp
+std::vector<unsigned char> k1 = ..., k2 = ...;   // XTS-AES-256: two independent random 32-byte keys
+std::vector<unsigned char> image = ...;      // sectors 100, 101, ... of 512 bytes
+
+std::vector<unsigned char> ct, pt;
+(quark_push_iterator{ int8 | aes(128, k1, xts(k2, 100, 512)) / int8, std::back_inserter(ct) } << image).finish();
+(quark_push_iterator{ aes(128, k1, xts(k2, 100, 512)) | int8, std::back_inserter(pt) } << ct).finish();
+// ct.size() == image.size(), pt == image
+```
 
 ### MGM
 
@@ -278,15 +313,17 @@ A second message through the same `poly1305` converter is refused
 | `<name>: wrong key size ...`, `wrong IV size`, `wrong nonce size ...`, `wrong tag size` | wrong parameters (`std::invalid_argument`) |
 | `MGM: the most significant bit of the nonce must be zero` | MGM nonce |
 | `GCM: empty IV` | GCM without an IV |
+| `xts: a data unit must be at least 16 bytes` | XTS: the input (or its last sector) is 1 to 15 bytes |
+| `xts: the two keys must differ`, `xts: the two keys must be of the same size`, `xts: wrong tweak size, ...`, `xts requires a 128-bit block cipher` | XTS parameters (`std::invalid_argument`) |
 
 ---
 
 ## Test vectors
 
-The tests in `tests/test_ciphers.cpp`, `tests/test_block_ciphers.cpp` and
+The tests in `tests/test_ciphers.cpp`, `tests/test_block_ciphers.cpp`, `tests/test_xts.cpp` and
 `tests/test_stream_ciphers.cpp` check the
 implementations against the published vectors: FIPS 197 and the GCM paper (McGrew & Viega),
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
-RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
+RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
 vectors and RFC 6229. They are also the most complete usage examples.

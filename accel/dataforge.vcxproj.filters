@@ -147,6 +147,9 @@
     <ClInclude Include="..\include\dataforge\ciphers\des.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\idea.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\kuznyechik.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -465,6 +468,9 @@
     <ClInclude Include="..\include\dataforge\detail\utility\stream_cipher.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\xts.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
@@ -568,6 +574,9 @@
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\des.ipp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\idea.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.hpp">

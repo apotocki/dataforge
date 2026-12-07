@@ -1,52 +1,73 @@
 # Quarks
 
 A **quark** is a fundamental building block of a transformation.  
-Quarks describe an **operation** (e.g., endian conversion, encoding, encryption) and can be composed into pipelines.
+A quark names a **representation** of data (32-bit integers, big-endian bytes, Base64 text,
+AES-encrypted bytes, ...), and quarks are composed into pipelines that convert from one
+representation to the next.
 
 ---
 
 ## Types of Quarks
 
 ### 1. Inline quarks
-Predefined, stateless objects used directly:
+Predefined objects used directly:
 
 ```cpp
-int32   // 32-bit integer
-le      // little-endian
-be      // big-endian
-base32  // base32 encoding
+int8, int16, int32, int64   // integers of 8..64 bits (uint8_t .. uint64_t elements)
+le, be                      // little-endian / big-endian bytes of the integers
+base16u, base16l            // hexadecimal text, upper / lower case
+base32, base64              // Base32, Base64 text (and base58, ascii85, z85, ...)
 ```
 
 Example:
 
 ```cpp
-int32 | le | base32
+int32 | le | base32   // 32-bit integers -> little-endian bytes -> Base32 text
 ```
 
 ---
 
 ### 2. Stateful quarks
-Created with constructors when parameters are required:
+Created by factory functions when parameters are required:
 
 ```cpp
-aes(128, key, cbc(iv, padding_type::pkcs))
-aes(128, key, gcm(iv, aad))
+aes(128, key, cbc(iv, padding_type::pkcs))   // AES-128-CBC with PKCS#7 padding
+aes(128, key, gcm(iv, aad))                  // AES-128-GCM
+deflated()                                   // deflate compression
 ```
+
+`key`, `iv` and `aad` are byte ranges (`std::vector<unsigned char>`, `std::string`, ...); the
+quark keeps a view of them, so they must live as long as the pipeline. See
+[Encryption](features/encryption.md) for all the ciphers and modes.
 
 ---
 
 ## Composition
 
-Quarks can be chained using the `|` operator:
+Quarks are chained with the `|` operator; `a | b` converts from representation `a` to
+representation `b`:
 
 ```cpp
-int16 | be | hex
+int16 | be | base16u
 ```
 
 This means:  
-1. Convert to 16-bit integer  
-2. Apply big-endian transformation  
-3. Encode as hexadecimal string
+1. Read 16-bit integers  
+2. Lay each one out as two big-endian bytes  
+3. Encode the bytes as hexadecimal text
+
+So `{ 1, 2, 0xabcd }` becomes `"00010002ABCD"`; with `le` instead of `be` it is
+`"01000200CDAB"`. The reverse chain `base16u | be | int16` decodes the text back into integers.
+
+For a transformation whose result is again bytes (a cipher, a compressor), `q / int8` takes
+the output of `q` as bytes, so that the chain can go on:
+
+```cpp
+int8 | aes(128, key, cbc(iv, padding_type::pkcs)) / int8 | base16l   // encrypt, then hex
+base16l | int8 / aes(128, key, cbc(iv, padding_type::pkcs)) | int8   // un-hex, then decrypt
+```
+
+More in [Pipelines](advanced/pipelines.md).
 
 ---
 
