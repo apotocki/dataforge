@@ -36,6 +36,7 @@ TEST(DataforgeTest, base_xx_pull) { base_xx_pull_test(); }
 TEST(DataforgeTest, endian_encoding) { endian_encoding_test(); }
 
 TEST(DataforgeTest, utf) { utf_test(); }
+TEST(DataforgeTest, utf_ill_formed) { utf_ill_formed_test(); }
 TEST(DataforgeTest, graheme_break) { grapheme_break_test(); }
 TEST(DataforgeTest, icu) { icu_test(); }
 

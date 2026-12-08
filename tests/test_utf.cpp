@@ -153,6 +153,62 @@ void utf_test()
     DATAFORGE_TEST(be | utf16 | utf32 | le/int8 | base64 | int8/le | utf32 | utf16, utf16be, std::span{ utf16text });
 }
 
+// Ill-formed UTF-8/16/32: the default handler throws; replace_error_handler puts U+FFFD in the
+// output, one per maximal ill-formed subpart, and the unit that broke a sequence starts anew.
+void utf_ill_formed_test()
+{
+    // strict (the default handler); the pull test reads the first output portion only, so the
+    // error is at the start
+    CONV_EXCEPTION_TEST(utf8 | utf16, span_cast<const char8_t>("\xC3"_sp), "unfinished utf8 sequence");
+    CONV_EXCEPTION_TEST(utf8 | utf16, span_cast<const char8_t>("\xC0\xAF"_sp), "wrong utf8 character"); // overlong
+    CONV_EXCEPTION_TEST(utf8 | utf16, span_cast<const char8_t>("\xED\xA0\x80"_sp), "wrong utf8 character"); // a surrogate
+    CONV_EXCEPTION_TEST(utf8 | utf32, span_cast<const char8_t>("\xF4\x90\x80\x80"_sp), "wrong utf8 character"); // > U+10FFFF
+    const char16_t lone_high_first[] = { 0xD800, u'B' };
+    CONV_EXCEPTION_TEST(utf16 | utf8, std::span{ lone_high_first }, "wrong utf16 character (low surrogate is expected)");
+    const char16_t lone_high[] = { u'A', 0xD800, u'B' };
+    const char32_t bad32[] = { 0x110000, U'A' };
+    CONV_EXCEPTION_TEST(utf32 | utf8, std::span{ bad32 }, "wrong utf32 character");
+
+    // replace
+    utf8_qrk<replace_error_handler> utf8r;
+    utf16_qrk<replace_error_handler> utf16r;
+    utf32_qrk<replace_error_handler> utf32r;
+
+    auto u8 = [](std::string_view s) { return span_cast<const char8_t>(std::span{ s.data(), s.size() }); };
+
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("\xE2\x82\xAC ok"), u8("\xE2\x82\xAC ok")); // well-formed: as is
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("a\xC3" "b"), u8("a\xEF\xBF\xBD" "b")); // 'b' isn't lost
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("\x80"), u8("\xEF\xBF\xBD"));
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("\xC0\xAF"), u8("\xEF\xBF\xBD\xEF\xBF\xBD"));
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("\xE0\x80\xAF"), u8("\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD"));
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("\xED\xA0\x80"), u8("\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD"));
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("\xF4\x90\x80\x80"), u8("\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD"));
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("ab\xE2\x82"), u8("ab\xEF\xBF\xBD")); // unfinished at the end: one
+    DATAFORGE_TEST(utf8r | utf16 | utf8, u8("\xF0\x9F\x98\x80\xF0\x9F" "A"), u8("\xF0\x9F\x98\x80\xEF\xBF\xBD" "A"));
+
+    const char32_t r32[] = { U'a', 0xFFFD, U'b' };
+    DATAFORGE_TEST(utf8r | utf32, u8("a\xC3" "b"), std::span{ r32 });
+
+    DATAFORGE_TEST(utf16r | utf8, std::span{ lone_high }, u8("A\xEF\xBF\xBD" "B"));
+    const char16_t lone_low[] = { 0xDC00, u'x' };
+    DATAFORGE_TEST(utf16r | utf8, std::span{ lone_low }, u8("\xEF\xBF\xBDx"));
+    const char16_t high_high[] = { 0xD83D, 0xD83D, 0xDE00 }; // the second high surrogate pairs with the low one
+    DATAFORGE_TEST(utf16r | utf8, std::span{ high_high }, u8("\xEF\xBF\xBD\xF0\x9F\x98\x80"));
+    const char16_t high_at_end[] = { u'A', 0xD800 };
+    DATAFORGE_TEST(utf16r | utf8, std::span{ high_at_end }, u8("A\xEF\xBF\xBD"));
+    const char32_t r16_32[] = { U'A', 0xFFFD, U'B' };
+    DATAFORGE_TEST(utf16r | utf32, std::span{ lone_high }, std::span{ r16_32 });
+
+    const char32_t bad32r[] = { U'A', 0xD800, 0x110000, U'B' };
+    DATAFORGE_TEST(utf32r | utf8, std::span{ bad32r }, u8("A\xEF\xBF\xBD\xEF\xBF\xBD" "B"));
+    const char16_t r32_16[] = { u'A', 0xFFFD, 0xFFFD, u'B' };
+    DATAFORGE_TEST(utf32r | utf16, std::span{ bad32r }, std::span{ r32_16 });
+
+    utf8_qrk<replace_error_handler> utf8q;
+    utf8q.errh_.replacement = U'?';
+    DATAFORGE_TEST(utf8q | utf16 | utf8, u8("a\xFF" "b"), u8("a?b"));
+}
+
 struct grapheme_accum
 {
     std::vector<std::vector<unsigned char>> graphemes;

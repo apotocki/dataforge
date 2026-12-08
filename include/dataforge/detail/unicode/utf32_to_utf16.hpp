@@ -7,7 +7,7 @@
 ==============================================================================*/
 #pragma once
 
-#include "utf16.hpp"
+#include "utf_codec.hpp"
 
 namespace dataforge {
 
@@ -18,6 +18,7 @@ class utf32_to_utf16
 {
     using base_t = generic_pusher<ErrorHandlerT>;
     using base_t::on_error;
+    using base_t::on_invalid;
 
 public:
     template <typename ErrorHandlerT2>
@@ -36,18 +37,10 @@ public:
     template <typename ConsumerT>
     void push(char32_t uchar, ConsumerT cons)
     {
-        if (uchar < UTF16_SUR_HIGH_START32 || (uchar > UTF16_SUR_LOW_END32 && uchar <= 0xffff)) {
-            cons(static_cast<char16_t>(uchar));
+        if (is_unicode_scalar_value(uchar)) {
+            emit_utf16(uchar, cons);
         } else {
-            if (uchar >= 0x00010000UL && uchar <= 0x0010ffff) {
-                const char16_t elems[] = {
-                    static_cast<char16_t>(UTF16_LEAD_OFFSET + (uchar >> 10)),
-                    static_cast<char16_t>(UTF16_SUR_LOW_START + (uchar & 0x3FF))
-                };
-                cons(std::span{ elems, 2 });
-            } else {
-                on_error("wrong utf32 character", uchar);
-            }
+            on_invalid([&cons](char32_t c) { emit_utf16(c, cons); }, "wrong utf32 character", uchar);
         }
     }
 

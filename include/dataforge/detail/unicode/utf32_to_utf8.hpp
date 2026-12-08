@@ -7,6 +7,8 @@
 ==============================================================================*/
 #pragma once
 
+#include "utf_codec.hpp"
+
 namespace dataforge {
 
 template <typename ErrorHandlerT>
@@ -16,6 +18,7 @@ class utf32_to_utf8
 {
     using base_t = generic_pusher<ErrorHandlerT>;
     using base_t::on_error;
+    using base_t::on_invalid;
 
 public:
     template <typename ErrorHandlerT2>
@@ -34,25 +37,10 @@ public:
     template <typename ConsumerT>
     void push(char32_t uchar, ConsumerT cons)
     {
-        if (uchar <= 0x007F) {
-            cons(static_cast<char8_t>(uchar));
-        } else if (uchar <= 0x07FF) {
-            char8_t c1 = static_cast<char8_t>((uchar & 0x3F) | 0x80); uchar >>= 6;
-            const char8_t elems[] = { static_cast<char8_t>((uchar & 0x1F) | 0xC0), c1 };
-            cons(std::span{ elems, 2 });
-        } else if (uchar <= 0xFFFF) {
-            char8_t c2 = static_cast<char8_t>((uchar & 0x3F) | 0x80); uchar >>= 6;
-            char8_t c1 = static_cast<char8_t>((uchar & 0x3F) | 0x80); uchar >>= 6;
-            const char8_t elems[] = { static_cast<char8_t>((uchar & 0x0F) | 0xE0), c1, c2 };
-            cons(std::span{ elems, 3 });
-        } else if (uchar <= 0x10FFFF) {
-            char8_t c3 = static_cast<char8_t>((uchar & 0x3F) | 0x80); uchar >>= 6;
-            char8_t c2 = static_cast<char8_t>((uchar & 0x3F) | 0x80); uchar >>= 6;
-            char8_t c1 = static_cast<char8_t>((uchar & 0x3F) | 0x80); uchar >>= 6;
-            const char8_t elems[] = { static_cast<char8_t>((uchar & 0x07) | 0xF0), c1, c2, c3 };
-            cons(std::span{ elems, 4 });
+        if (is_unicode_scalar_value(uchar)) {
+            emit_utf8(uchar, cons);
         } else {
-            on_error("wrong utf32 character", uchar);
+            on_invalid([&cons](char32_t c) { emit_utf8(c, cons); }, "wrong utf32 character", uchar);
         }
     }
 

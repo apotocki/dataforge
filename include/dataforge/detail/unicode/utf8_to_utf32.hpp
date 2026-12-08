@@ -7,28 +7,30 @@
 ==============================================================================*/
 #pragma once
 
+#include "utf_codec.hpp"
+
 namespace dataforge {
 
 template <typename ErrorHandlerT>
 class utf8_to_utf32
     : public generic_pusher<ErrorHandlerT>
-    , public basic_puller<utf8_to_utf32<ErrorHandlerT>, char8_t, char32_t, 1>
+    , public basic_puller<utf8_to_utf32<ErrorHandlerT>, char8_t, char32_t, 2> // a replacement + the byte fed again
 {
     using base_t = generic_pusher<ErrorHandlerT>;
     using base_t::on_error;
+    using base_t::on_invalid;
 
-    char32_t num : 2;
-    char32_t data : 30;
+    utf8_decoder dec_;
 
 public:
     template <typename SomeErrorHandlerT>
     explicit utf8_to_utf32(utf8_qrk<ErrorHandlerT> const& quark, utf32_qrk<SomeErrorHandlerT> const&)
-        : base_t{ quark }, num{ 0 }, data{ 0 }
+        : base_t{ quark }
     {}
 
     void reset()
     {
-        data = num = 0;
+        dec_.reset();
     }
 
     template <CompatibleSpan<char8_t> SpanT, typename ConsumerT>
@@ -42,37 +44,25 @@ public:
     template <typename ConsumerT>
     void push(char8_t c, ConsumerT cons)
     {
-        char32_t c32 = c & 0xff;
-        if (!num) {
-            if (c32 < 0x80) {
-                return cons(c32);
-            } else if ((c32 & 0xe0) == 0xc0) {
-                if (c32 != 0xc1 && c32 != 0xc0) {
-                    num = 1; data = c32 & 0x1f;
-                }
-            } else if ((c32 & 0xf0) == 0xe0) {
-                num = 2; data = c32 & 0x0f;
-            } else if ((c32 & 0xf8) == 0xf0 && c32 < 0xf5) {
-                num = 3; data = c32 & 0x07;
-            } else {
-                on_error("wrong utf8 character", c, *this);
+        auto emit = [&cons](char32_t cp) { cons(cp); };
+        for (;;) {
+            int32_t r = dec_.feed(static_cast<uint8_t>(c));
+            if (r >= 0) {
+                cons(static_cast<char32_t>(r));
+                return;
             }
-        } else if ((c32 & 0xc0) == 0x80) {
-            data <<= 6;
-            data |= (c32 & 0x3f);
-            if (!--num) {
-                return cons(data);
-            }
-        } else {
-            on_error("wrong utf8 character", c, *this);
+            if (r == utf8_decoder::need_more) return;
+            on_invalid(emit, "wrong utf8 character", c, *this);
+            if (r != utf8_decoder::ill_formed_unfinished) return;
         }
     }
 
     template <typename ConsumerT>
-    void finish(ConsumerT&&)
+    void finish(ConsumerT cons)
     {
-        if (num) {
-            on_error("unfinished utf8 sequence", *this);
+        if (dec_.unfinished()) {
+            dec_.reset();
+            on_invalid([&cons](char32_t cp) { cons(cp); }, "unfinished utf8 sequence", *this);
         }
     }
 };
