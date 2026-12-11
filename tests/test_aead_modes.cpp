@@ -2411,6 +2411,12 @@ void siv_test()
 
     EXPECT_THROW_PREFIX((void)convert(int8 | aes(128, key, siv(key32)) / int8, key), "SIV: the two keys must be of the same size");
     EXPECT_THROW_PREFIX((void)convert(int8 / aes(128, key, siv(key2)) | int8, make_data(15)), "insufficient input data");
+    // an empty K2 is not a key of the same size (on either side); empty K1 and K2 are not AES keys
+    const std::span<const unsigned char> no_key{};
+    EXPECT_THROW_PREFIX((void)convert(int8 | aes(128, key, siv(no_key)) / int8, key), "SIV: the two keys must be of the same size");
+    EXPECT_THROW_PREFIX((void)convert(int8 / aes(128, key, siv(no_key)) | int8, make_data(32)), "SIV: the two keys must be of the same size");
+    EXPECT_THROW_PREFIX((void)convert(int8 | aes(128, no_key, siv(no_key)) / int8, key), "aes: wrong key size");
+    EXPECT_THROW_PREFIX((void)convert(int8 | aes(128, make_data(15), ecb()) / int8, key), "aes: wrong key size");
 }
 
 void gcm_siv_test()

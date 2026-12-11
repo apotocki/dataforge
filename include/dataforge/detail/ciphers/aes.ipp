@@ -6,6 +6,8 @@
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
 
+#include <stdexcept>
+
 #include "../utility/data_ops.hpp"
 
 namespace dataforge::aes_detail {
@@ -369,10 +371,14 @@ template <typename QrkT>
 aes_cipher<DerivedT>::aes_cipher(QrkT const& q)
     : nb{ static_cast<uint_least16_t>(q.blocksize_in_bits / 32) }
 {
-    assert(q.blocksize_in_bits == 128 || q.blocksize_in_bits == 192 || q.blocksize_in_bits == 256);
+    if (q.blocksize_in_bits != 128 && q.blocksize_in_bits != 192 && q.blocksize_in_bits != 256) {
+        throw std::invalid_argument("aes: wrong block size, 128, 192 or 256 bits expected");
+    }
 
     size_t keysize_in_bytes = q.key.size();
-    assert(keysize_in_bytes == 16 || keysize_in_bytes == 24 || keysize_in_bytes == 32);
+    if (keysize_in_bytes != 16 && keysize_in_bytes != 24 && keysize_in_bytes != 32) {
+        throw std::invalid_argument("aes: wrong key size, 16, 24 or 32 bytes expected");
+    }
 
     nk = static_cast<uint_least16_t>(keysize_in_bytes / 4);
     nr = (nk > nb ? nk : nb) + 6;
