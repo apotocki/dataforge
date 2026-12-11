@@ -238,6 +238,7 @@ void base_xx_pull_test();
 void endian_encoding_test();
 
 void utf_test();
+void utf_ill_formed_test();
 void grapheme_break_test();
 void icu_test();
 

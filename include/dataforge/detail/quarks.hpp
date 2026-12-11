@@ -221,6 +221,18 @@ public:
     {
         static_cast<ErrorHandlerT const&>(*this)(std::forward<ArgsT>(args) ...);
     }
+
+    // Reports an ill-formed input sequence (args as for on_error). A handler that returns instead
+    // of throwing and gives a replacement_codepoint() (replace_error_handler) has that code point
+    // passed to `emit`, which puts it in the output; without one the sequence is dropped.
+    template <typename EmitT, typename ... ArgsT>
+    inline void on_invalid(EmitT&& emit, ArgsT&& ... args) const
+    {
+        on_error(std::forward<ArgsT>(args) ...);
+        if constexpr (requires (ErrorHandlerT const& h) { h.replacement_codepoint(); }) {
+            emit(static_cast<char32_t>(static_cast<ErrorHandlerT const&>(*this).replacement_codepoint()));
+        }
+    }
 };
 
 template <>
@@ -233,6 +245,12 @@ protected:
 public:
     template <typename ... ArgsT>
     inline void on_error(ArgsT&& ...) const
+    {
+        throw std::runtime_error("unhandled error");
+    }
+
+    template <typename EmitT, typename ... ArgsT>
+    inline void on_invalid(EmitT&&, ArgsT&& ...) const
     {
         throw std::runtime_error("unhandled error");
     }
