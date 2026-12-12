@@ -876,6 +876,9 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\gost3410.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\keys.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\pubkey\der.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
@@ -894,7 +897,16 @@
     <ClInclude Include="..\include\dataforge\pubkey\ecdsa.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\encrypted_key.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\pubkey\gost3410.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\keys.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\pem.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp">
