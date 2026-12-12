@@ -61,6 +61,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\hc.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\rabbit.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\sosemanuk.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\zuc.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\magma.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\modes.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\poly1305.hpp" />
@@ -143,6 +144,7 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\hc.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\rabbit.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\sosemanuk.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ciphers\zuc.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.ipp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\magma.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ciphers\magma.ipp" />
@@ -192,6 +194,7 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\kmac.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\kupyna.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\skein.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\sm3.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.ipp" />
@@ -268,6 +271,12 @@
     <ClInclude Include="..\include\dataforge\hashes\kmac.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\kupyna.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\skein.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\sm3.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ecc\limbs.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ecc\mont_field.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ecc\weierstrass.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\sm2.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\sm2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\ascon.hpp" />

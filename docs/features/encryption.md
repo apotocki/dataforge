@@ -427,6 +427,8 @@ checked.
 | `hc256(key, iv)` | `hc.hpp` | 32 bytes | 32 bytes (IV) | | eSTREAM |
 | `rabbit(key[, iv])` | `rabbit.hpp` | 16 bytes | 8 bytes (IV), optional | | eSTREAM, RFC 4503 |
 | `sosemanuk(key, iv)` | `sosemanuk.hpp` | 1 to 32 bytes | 16 bytes (IV) | | eSTREAM |
+| `zuc(key, iv)` | `zuc.hpp` | 16 bytes (ZUC-128) or 32 bytes (ZUC-256) | 16 bytes; 25 or 23 bytes for ZUC-256 | | GM/T 0001-2012, 3GPP 128-EEA3; ZUC-256 (2018) |
+| `eea3(key, count, bearer, direction)` | `zuc.hpp` | 16 bytes | from COUNT (32 bits), BEARER (5 bits), DIRECTION (0 or 1) | | 3GPP 128-EEA3 |
 
 ```cpp
 int8 | chacha20(key, nonce) / int8          // encryption
@@ -443,6 +445,10 @@ chacha20(key, nonce) | int8                 // decryption
   Crypto++). RFC 4503 prints the Rabbit vectors with the bytes reversed; HC-256 builds the key and IV
   words in the peculiar order of its reference code. `rabbit(key)` without an IV is a different
   keystream from `rabbit(key, zero IV)`.
+- ZUC writes its 32-bit keystream words big-endian. The ZUC-256 IV is 25 bytes as in its
+  specification (IV0..IV16, then eight 6-bit values IV17..IV24, each byte below 64) or 23 bytes, the
+  packing of GmSSL (the eight 6-bit values in 6 bytes, the high bits first). EEA3 and EIA3 are
+  defined for any number of bits; the quarks take whole bytes.
 
 ### ChaCha20-Poly1305
 
@@ -506,6 +512,8 @@ lookup tables (as the AES implementation of the library) and no AES instructions
 | `int8 \| blake3_keyed(key, size = 32)`, `int8 \| blake3_derive_key(context, size = 32)` | `hashes/blake3.hpp` | BLAKE3 keyed_hash (a 32-byte key) and derive_key (the input is the key material); `blake3(size = 32)` is the hash; any output size |
 | `int8 \| skein512(bits, key)`, `skein256`, `skein1024` | `hashes/skein.hpp` | Skein-MAC (Skein 1.3) with a key of any length; without a key the Skein hash; the output size in bits |
 | `int8 \| siphash(key, c = 2, d = 4)`, `siphash128(key, c = 2, d = 4)` | `hashes/siphash.hpp` | SipHash-c-d with a 16-byte key: an 8 or 16-byte tag (the little-endian words, as the reference implementation outputs them) |
+| `int8 \| eia3(key, count, bearer, direction)` | `zuc.hpp` | the 4-byte 128-EIA3 MAC (3GPP; ZUC-128) |
+| `int8 \| zuc_mac(key, iv, tag_size = 4)` | `zuc.hpp` | the ZUC MAC with a raw IV: ZUC-128 (a 4-byte tag, the EIA3 algorithm) or ZUC-256 (a 4, 8 or 16-byte tag; the IV as for `zuc`) |
 | `int8 \| poly1305(key)` | `poly1305.hpp` | 16-byte Poly1305 tag (RFC 8439); the 32-byte key is used for one message only |
 | `int8 \| belt_mac(key)` | `belt.hpp` | 8-byte belt-mac (STB 34.101.31) |
 | `belt_krp(key, size, level, header)` | `belt.hpp` | belt-krp: a key of `size` bytes bound to a 12-byte level and a 16-byte header |
@@ -590,6 +598,60 @@ with its `'\0'`, which would become a byte of the salt.
 
 ---
 
+## Public key: SM2
+
+`pubkey/sm2.hpp`: SM2 (GB/T 32918-2016, GM/T 0003-2012) over the curve sm2p256v1 with SM3 (the hash
+is `int8 | sm3` of `hashes/sm3.hpp`; `hmac(sm3, key)` works too). The private key is 32 bytes
+(big-endian, in [1, n - 2]); the public key is 65 bytes `04 || x || y` (64 bytes `x || y` and the
+compressed `02 / 03 || x` are accepted too).
+
+```cpp
+#include "dataforge/pubkey/sm2.hpp"
+
+auto priv = sm2_generate_private_key();                 // std::array<unsigned char, 32>
+auto pub = sm2_public_key(priv);                        // std::array<unsigned char, 65>
+
+std::vector<unsigned char> sig, ct, pt;
+(quark_push_iterator{ int8 | sm2_sign(priv), std::back_inserter(sig) } << message).finish();
+(quark_push_iterator{ int8 | sm2_verify(pub, sig), std::back_inserter(pt) } << message).finish(); // throws if wrong
+(quark_push_iterator{ int8 | sm2_encrypt(pub), std::back_inserter(ct) } << message).finish();
+(quark_push_iterator{ int8 | sm2_decrypt(priv), std::back_inserter(pt) } << ct).finish();
+```
+
+| Function | Output |
+|---|---|
+| `int8 \| sm2_sign(priv, id = "1234567812345678", format = raw, rng = {})` | the signature of the input: the message is hashed as a stream (Z_A first), the signature comes out in `finish()`; `raw` is r \|\| s (64 bytes), `der` the SEQUENCE of two INTEGERs (GM/T 0009, OpenSSL) |
+| `int8 \| sm2_verify(pub, signature, id = ..., format = raw)` | nothing; a wrong signature throws `sm2: signature verification failed` in `finish()` |
+| `int8 \| sm2_encrypt(pub, format = c1c3c2, rng = {})` | C1 \|\| C3 \|\| C2 (GB/T 32918-2016): the whole input is collected and encrypted in `finish()`; `c1c2c3` is the order of the 2010 draft, `der` the SEQUENCE of GM/T 0009 (OpenSSL) |
+| `int8 \| sm2_decrypt(priv, format = c1c3c2)` | the plaintext; `sm2: decryption failed` if C3 does not match |
+| `sm2_sign_message(priv, msg, id, format, rng)`, `sm2_verify_message(pub, msg, signature, id, format)`, `sm2_encrypt_message(pub, msg, format, rng)`, `sm2_decrypt_message(priv, ct, format)` | the same as functions; `sm2_verify_message` returns `bool` |
+| `sm2_za(pub, id)` | Z_A = SM3(ENTL \|\| ID \|\| a \|\| b \|\| xG \|\| yG \|\| xA \|\| yA) |
+| `sm2_key_exchange(priv, id, initiator, rng = {})` | one party of the key exchange (GB/T 32918.3), see below |
+
+The user ID defaults to `"1234567812345678"` (GM/T 0009, the default of OpenSSL 3); a string literal
+is taken without its terminating zero, any byte span works. The random numbers (k, the ephemeral
+keys, `sm2_generate_private_key`) come from `std::random_device` unless an `sm2_random` is given: a
+`std::function<void(unsigned char*, size_t)>` that fills the buffer (the tests give a fixed k this
+way to reproduce the examples of the standard).
+
+```cpp
+sm2_key_exchange a{ priv_a, "ALICE123@YAHOO.COM"sv, true };    // the initiator
+sm2_key_exchange b{ priv_b, "BILL456@YAHOO.COM"sv, false };    // the responder
+// A sends a.ephemeral_key() (65 bytes) to B, B sends b.ephemeral_key() to A
+auto kb = b.compute(pub_a, "ALICE123@YAHOO.COM"sv, a.ephemeral_key(), 16);
+auto ka = a.compute(pub_b, "BILL456@YAHOO.COM"sv, b.ephemeral_key(), 16);
+// ka.key == kb.key (16 bytes); the optional confirmation: B sends kb.confirmation (SB), A compares it
+// with ka.expected_confirmation, sends ka.confirmation (SA), B compares it with kb.expected_confirmation
+```
+
+The arithmetic is in `detail/ecc/`: 256-bit integers in 64-bit limbs where the compiler multiplies
+64 x 64 -> 128 bits (`unsigned __int128` on GCC and Clang, `_umul128` / `__umulh` on MSVC), 32-bit
+limbs otherwise; Montgomery multiplication, inversion by Fermat, Jacobian coordinates, a 4-bit
+window. It is written for correctness and is not constant-time: timing and other side channels are
+out of scope here (see the note at the top of this page).
+
+---
+
 ## Error messages
 
 | Message | When |
@@ -622,6 +684,10 @@ with its `'\0'`, which would become a byte of the salt.
 | `CMAC: the cipher must be given without a mode`, `CMAC: the tag size must not exceed the block size`, `CMAC requires a 64 or 128-bit block cipher` | CMAC parameters (`std::invalid_argument`) |
 | `xts: a data unit must be at least 16 bytes` | XTS: the input (or its last sector) is 1 to 15 bytes |
 | `xts: the two keys must differ`, `xts: the two keys must be of the same size`, `xts: wrong tweak size, ...`, `xts requires a 128-bit block cipher` | XTS parameters (`std::invalid_argument`) |
+| `zuc: wrong key size, ...`, `zuc: wrong IV size, ...`, `zuc: wrong IV, the bytes 17..24 of a 25-byte ZUC-256 IV are 6-bit values`, `zuc: wrong bearer, 5 bits expected`, `zuc: wrong direction, 0 or 1 expected`, `zuc_mac: wrong tag size, ...` | ZUC, EEA3, EIA3 parameters (`std::invalid_argument`) |
+| `zuc: key or IV reuse, ...` | a second message through one ZUC encrypter |
+| `sm2: wrong private key size, 32 bytes expected`, `sm2: wrong private key, it must be in [1, n - 2]`, `sm2: wrong public key (...)`, `sm2: the ID is too long, at most 8191 bytes`, `sm2: malformed ciphertext`, `sm2: wrong ciphertext, C1 is not a point on the curve` | SM2 keys and inputs (`std::invalid_argument`) |
+| `sm2: signature verification failed`, `sm2: decryption failed` | SM2: a wrong signature, a damaged ciphertext or a wrong key |
 
 ---
 
@@ -633,4 +699,4 @@ implementations against the published vectors: FIPS 197 and the GCM paper (McGre
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
 RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
-vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_hashes7.cpp` checks BLAKE3 (hash, keyed_hash, derive_key; 131-byte outputs) against the official test vectors, Kupyna-48/256/304/384/512 against the reference implementation of the authors (the DSTU 7564:2014 examples) and HMAC-Kupyna against the definition, and Skein-256/512/1024 (hash and MAC, outputs shorter and longer than the state) against the Skein 1.3 reference code (via PySkein), the paper and the Botan Skein-512 vectors. `tests/test_legacy_ciphers.cpp` checks DESX against the Crypto++ DES_XEX3 vector and DES with the whitening (pycryptodome), TEA and XTEA (1 to 64 cycles), SKIPJACK (the specification, SP 800-17, ECB and CBC), MARS, SAFER K/SK and Threefish-256/512/1024 (the Skein KAT internals) against the Crypto++ test vectors, NOEKEON and SHACAL-2 against the NESSIE vectors (via Botan and Crypto++, sampled) and Threefish-512 against Botan. `tests/test_estream.cpp` checks HC-128, HC-256, Rabbit (with and without the IV) and SOSEMANUK against the Crypto++ test vectors of the eSTREAM reference code, and SOSEMANUK against the eSTREAM xor digest of 128 KiB of keystream. `tests/test_national_ciphers.cpp` checks LEA, HIGHT, Kalyna, SIMON and SPECK against the Crypto++ test vectors (from the KISA reference code, DSTU 7624:2014 and the reference implementation of Kalyna, the SIMON and SPECK paper; ECB, CBC, CTR) and the paper vectors of Simon128/256 and Speck128/256. `tests/test_gmac.cpp` checks GMAC against the Botan vectors (Bouncy Castle) and pycryptodome (truncated tags, other IV sizes), and against the GCM tag over an empty plaintext for AES, Camellia, ARIA, SM4 and Kuznyechik. `tests/test_modern_aead.cpp` checks XSalsa20-Poly1305 against the libsodium secretbox test and PyNaCl, Ascon-AEAD128, Ascon-Hash256, Ascon-XOF128 and Ascon-CXOF128 against the KAT files of the Ascon reference implementation (ascon-c, SP 800-232), and AEGIS-128L / AEGIS-256 against draft-irtf-cfrg-aegis-aead-18 Appendix A (16 and 32-byte tags, the vectors that must fail) and libsodium via PyNaCl. `tests/test_scrypt_argon2.cpp` checks scrypt against RFC 7914 and the Botan / OpenSSL vectors, and Argon2d, Argon2i and Argon2id against RFC 9106 and the Botan / Go x/crypto vectors (tags of 4 to 320 bytes, up to 64 lanes, with and without the secret and the associated data). `tests/test_siphash_kmac.cpp` checks SipHash-2-4 (64 and 128-bit) against the vectors of the reference implementation and KMAC against NIST SP 800-185 and the Botan / OpenSSL vectors; other SipHash round counts, KMACXOF and long outputs against independent implementations (Python, pycryptodome). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). They are also the most complete usage examples.
+vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_hashes7.cpp` checks BLAKE3 (hash, keyed_hash, derive_key; 131-byte outputs) against the official test vectors, Kupyna-48/256/304/384/512 against the reference implementation of the authors (the DSTU 7564:2014 examples) and HMAC-Kupyna against the definition, and Skein-256/512/1024 (hash and MAC, outputs shorter and longer than the state) against the Skein 1.3 reference code (via PySkein), the paper and the Botan Skein-512 vectors. `tests/test_legacy_ciphers.cpp` checks DESX against the Crypto++ DES_XEX3 vector and DES with the whitening (pycryptodome), TEA and XTEA (1 to 64 cycles), SKIPJACK (the specification, SP 800-17, ECB and CBC), MARS, SAFER K/SK and Threefish-256/512/1024 (the Skein KAT internals) against the Crypto++ test vectors, NOEKEON and SHACAL-2 against the NESSIE vectors (via Botan and Crypto++, sampled) and Threefish-512 against Botan. `tests/test_estream.cpp` checks HC-128, HC-256, Rabbit (with and without the IV) and SOSEMANUK against the Crypto++ test vectors of the eSTREAM reference code, and SOSEMANUK against the eSTREAM xor digest of 128 KiB of keystream. `tests/test_national_ciphers.cpp` checks LEA, HIGHT, Kalyna, SIMON and SPECK against the Crypto++ test vectors (from the KISA reference code, DSTU 7624:2014 and the reference implementation of Kalyna, the SIMON and SPECK paper; ECB, CBC, CTR) and the paper vectors of Simon128/256 and Speck128/256. `tests/test_gmac.cpp` checks GMAC against the Botan vectors (Bouncy Castle) and pycryptodome (truncated tags, other IV sizes), and against the GCM tag over an empty plaintext for AES, Camellia, ARIA, SM4 and Kuznyechik. `tests/test_modern_aead.cpp` checks XSalsa20-Poly1305 against the libsodium secretbox test and PyNaCl, Ascon-AEAD128, Ascon-Hash256, Ascon-XOF128 and Ascon-CXOF128 against the KAT files of the Ascon reference implementation (ascon-c, SP 800-232), and AEGIS-128L / AEGIS-256 against draft-irtf-cfrg-aegis-aead-18 Appendix A (16 and 32-byte tags, the vectors that must fail) and libsodium via PyNaCl. `tests/test_scrypt_argon2.cpp` checks scrypt against RFC 7914 and the Botan / OpenSSL vectors, and Argon2d, Argon2i and Argon2id against RFC 9106 and the Botan / Go x/crypto vectors (tags of 4 to 320 bytes, up to 64 lanes, with and without the secret and the associated data). `tests/test_siphash_kmac.cpp` checks SipHash-2-4 (64 and 128-bit) against the vectors of the reference implementation and KMAC against NIST SP 800-185 and the Botan / OpenSSL vectors; other SipHash round counts, KMACXOF and long outputs against independent implementations (Python, pycryptodome). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). `tests/test_sm.cpp` checks SM3 against GB/T 32905-2016 and OpenSSL (via Python hashlib; also HMAC-SM3), ZUC-128, 128-EEA3 and 128-EIA3 against GM/T 0001-2012 (the bit-length EIA3 messages through the implementation), ZUC-256 and its 32, 64 and 128-bit MACs against the ZUC-256 paper (the vectors of GmSSL), and SM2 against the examples of GB/T 32918 on its test curve (draft-shen-sm2-ecdsa-02: signature, encryption, key exchange), against a Python reference on sm2p256v1 (the field, the point multiplication, signatures OpenSSL verified, encryption, key exchange) and against OpenSSL 3.5 (its DER signatures with two IDs and its DER ciphertext); the field and the curve with both 32 and 64-bit limbs. They are also the most complete usage examples.

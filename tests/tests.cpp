@@ -79,6 +79,9 @@ TEST(DataforgeTest, kupyna) { kupyna_test(); }
 TEST(DataforgeTest, skein) { skein_test(); }
 TEST(DataforgeTest, legacy_ciphers) { legacy_ciphers_test(); }
 TEST(DataforgeTest, estream) { estream_test(); }
+TEST(DataforgeTest, sm3) { sm3_test(); }
+TEST(DataforgeTest, zuc) { zuc_test(); }
+TEST(DataforgeTest, sm2) { sm2_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }

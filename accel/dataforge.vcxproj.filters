@@ -37,6 +37,15 @@
     <Filter Include="dataforge\detail\adler32">
       <UniqueIdentifier>{81ee731e-6f2f-4026-94b9-fcd6e3bbd204}</UniqueIdentifier>
     </Filter>
+    <Filter Include="dataforge\detail\ecc">
+      <UniqueIdentifier>{446c7e0e-6a92-4005-ac5b-38f8a074878e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dataforge\detail\pubkey">
+      <UniqueIdentifier>{4daac9e3-7a42-47d6-bfda-86f0a63bd798}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="dataforge\pubkey">
+      <UniqueIdentifier>{372fda0f-b4f0-4f8d-9b4e-1d8ff9fd570d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="dataforge\detail\hashes">
       <UniqueIdentifier>{72c104eb-ae55-43b3-86c9-70a0bb66e49d}</UniqueIdentifier>
     </Filter>
@@ -205,6 +214,9 @@
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\sosemanuk.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\zuc.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\magma.hpp">
@@ -439,6 +451,9 @@
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\hashes\skein.hpp">
+      <Filter>dataforge\detail\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\hashes\sm3.hpp">
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\hashes\scrypt.hpp">
@@ -741,6 +756,9 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\sosemanuk.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\zuc.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.ipp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
@@ -821,6 +839,24 @@
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\skein.hpp">
       <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\sm3.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ecc\limbs.hpp">
+      <Filter>dataforge\detail\ecc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ecc\mont_field.hpp">
+      <Filter>dataforge\detail\ecc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ecc\weierstrass.hpp">
+      <Filter>dataforge\detail\ecc</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\sm2.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\sm2.hpp">
+      <Filter>dataforge\pubkey</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp">
       <Filter>dataforge\hashes</Filter>

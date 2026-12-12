@@ -91,6 +91,7 @@ DataForge combines multiple types of data transformations in one consistent fram
 - Belt, GOST, Streebog, Whirlpool, Blake, BLAKE3 (also keyed and key derivation)
 - Kupyna (DSTU 7564), Skein-256 / 512 / 1024 (also Skein-MAC)
 - Ascon-Hash256, Ascon-XOF128, Ascon-CXOF128 (NIST SP 800-232)
+- SM3 (GB/T 32905-2016)
 
 ### 5. Encryption / Decryption
 - Block ciphers: AES (Rijndael), Belt (STB 34.101.31), Kuznyechik and Magma (GOST R 34.12-2015),
@@ -99,11 +100,13 @@ DataForge combines multiple types of data transformations in one consistent fram
   SHACAL-2, Threefish-256 / 512 / 1024
 - Modes: ECB, CBC (also with ciphertext stealing CS1/CS2/CS3), PCBC, CFB (also CFB-8, CFB-1), OFB, CTR; XTS (disk sectors); authenticated GCM, CCM, OCB, EAX, SIV, AES-GCM-SIV and MGM; key wrap KW and KWP (RFC 3394, RFC 5649); the Belt modes (DWP, CHE,
   WBL, KWP, SDE, BDE, FMT)
-- Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, RC4
+- Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, ZUC-128 / ZUC-256 (also 3GPP 128-EEA3), RC4
 - Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, XSalsa20-Poly1305 (the NaCl / libsodium secretbox),
   Ascon-AEAD128 (NIST SP 800-232), AEGIS-128L and AEGIS-256, AES-GCM and the other modes above
-- MACs: HMAC (over any of the hashes), CMAC and GMAC (over the block ciphers), KMAC, SipHash, Poly1305, belt-mac
+- MACs: HMAC (over any of the hashes), CMAC and GMAC (over the block ciphers), KMAC, SipHash, Poly1305, belt-mac,
+  128-EIA3 and the ZUC-256 MAC
 - Key derivation and password hashing: PBKDF2, HKDF, scrypt, Argon2 (d, i, id), belt-krp, HChaCha20, HSalsa20
+- Public key: SM2 (GB/T 32918) signature, encryption and key exchange over sm2p256v1
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules
 (key and IV lifetime, tags, one message per encrypter).
