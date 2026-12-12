@@ -106,8 +106,9 @@ DataForge combines multiple types of data transformations in one consistent fram
 - MACs: HMAC (over any of the hashes), CMAC and GMAC (over the block ciphers), KMAC, SipHash, Poly1305, belt-mac,
   128-EIA3 and the ZUC-256 MAC
 - Key derivation and password hashing: PBKDF2, HKDF, scrypt, Argon2 (d, i, id), belt-krp, HChaCha20, HSalsa20
-- Public key: X25519, X448 (RFC 7748); Ed25519, Ed25519ctx, Ed25519ph, Ed448, Ed448ph (RFC 8032); SM2 (GB/T 32918)
-  signature, encryption and key exchange over sm2p256v1
+- Public key: X25519, X448 (RFC 7748); Ed25519, Ed25519ctx, Ed25519ph, Ed448, Ed448ph (RFC 8032); ECDSA (RFC 6979
+  deterministic or random k) and ECDH on P-256, P-384, P-521, secp256k1, brainpoolP256r1 / P384r1 / P512r1; SM2
+  (GB/T 32918) signature, encryption and key exchange over sm2p256v1
 - Identity-based: SM9 (GM/T 0044, GB/T 38635) signature, encryption (KDF stream or SM4), key encapsulation and key exchange
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules

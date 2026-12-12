@@ -64,7 +64,13 @@ public:
         fp_.sub(m3, m3, fp_.one());
         fp_.sub(m3, m3, fp_.one());
         a_is_m3_ = a_ == m3;
+        coord_size_ = (fp_.bit_length() + 7) / 8;
+        scalar_size_ = (fn_.bit_length() + 7) / 8;
     }
+
+    // the bytes of a coordinate (of p) and of a scalar (of n): 66 for P-521, byte_size for SM2
+    size_t coord_size() const noexcept { return coord_size_; }
+    size_t scalar_size() const noexcept { return scalar_size_; }
 
     field const& fp() const noexcept { return fp_; }   // the coordinates
     field const& fn() const noexcept { return fn_; }   // the scalars (modulo n)
@@ -244,11 +250,11 @@ public:
     // kG
     jacobian mul_base(elem const& k) const noexcept { return mul(k, g_); }
 
-    // the point from bytes: 04 || x || y, 02 / 03 || x (compressed, m = 3 mod 4 only), or x || y;
-    // false if the encoding is wrong or the point is not on the curve
+    // the point from bytes: 04 || x || y, 02 / 03 || x (compressed, m = 3 mod 4 only), or x || y
+    // (coord_size bytes each); false if the encoding is wrong or the point is not on the curve
     bool decode(affine& r, std::span<const unsigned char> s) const noexcept
     {
-        constexpr size_t n = byte_size;
+        const size_t n = coord_size_;
         const unsigned char* px;
         const unsigned char* py = nullptr;
         unsigned odd = 0;
@@ -280,12 +286,19 @@ public:
         return on_curve(r);
     }
 
-    // 04 || x || y (2 byte_size + 1 bytes)
+    // 04 || x || y (2 coord_size + 1 bytes)
     void encode(unsigned char* out, affine const& p) const noexcept
     {
         out[0] = 4;
-        fp_.to_bytes(out + 1, p.x);
-        fp_.to_bytes(out + 1 + byte_size, p.y);
+        fp_.to_bytes(out + 1, p.x, coord_size_);
+        fp_.to_bytes(out + 1 + coord_size_, p.y, coord_size_);
+    }
+
+    // 02 / 03 || x (coord_size + 1 bytes)
+    void encode_compressed(unsigned char* out, affine const& p) const noexcept
+    {
+        out[0] = static_cast<unsigned char>(2 | (fp_.from_mont(p.y).v[0] & 1));
+        fp_.to_bytes(out + 1, p.x, coord_size_);
     }
 
 private:
@@ -293,6 +306,7 @@ private:
     elem a_, b_;
     affine g_;
     bool a_is_m3_;
+    size_t coord_size_, scalar_size_;
 };
 
 }

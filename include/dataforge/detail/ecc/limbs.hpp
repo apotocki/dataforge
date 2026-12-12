@@ -158,11 +158,11 @@ struct uintn
         return r;
     }
 
-    // byte_size big-endian bytes
-    void to_be(unsigned char* p) const noexcept
+    // the n low bytes big-endian (n at most byte_size)
+    void to_be(unsigned char* p, size_t n = byte_size) const noexcept
     {
-        for (size_t i = 0; i < byte_size; ++i) {
-            const size_t bit = 8 * (byte_size - 1 - i);
+        for (size_t i = 0; i < n; ++i) {
+            const size_t bit = 8 * (n - 1 - i);
             p[i] = static_cast<unsigned char>(v[bit / limb_bits] >> (bit % limb_bits));
         }
     }

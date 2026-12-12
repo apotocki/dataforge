@@ -157,8 +157,8 @@ public:
         return true;
     }
 
-    // byte_size big-endian bytes of the plain value of a
-    void to_bytes(unsigned char* p, elem const& a) const noexcept { from_mont(a).to_be(p); }
+    // n (byte_size by default) big-endian bytes of the plain value of a
+    void to_bytes(unsigned char* p, elem const& a, size_t n = byte_size) const noexcept { from_mont(a).to_be(p, n); }
 
 private:
     // x = 2x mod m (x < m)

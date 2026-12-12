@@ -22,6 +22,7 @@
 
 #include "../ecc/weierstrass.hpp"
 #include "random.hpp"
+#include "der.hpp"
 #include "../hashes/sm3.hpp"
 
 namespace dataforge {
@@ -219,85 +220,11 @@ bool verify_digest(CurveT const& c, typename CurveT::affine const& pub, const un
     return rr == rm;
 }
 
-// DER: the length, an INTEGER of big-endian bytes, the reader
-
-inline void der_length(std::vector<unsigned char>& o, size_t n)
-{
-    if (n < 0x80) {
-        o.push_back(static_cast<unsigned char>(n));
-        return;
-    }
-    unsigned char b[sizeof(size_t)];
-    size_t k = 0;
-    for (; n; n >>= 8) b[k++] = static_cast<unsigned char>(n);
-    o.push_back(static_cast<unsigned char>(0x80 | k));
-    while (k) o.push_back(b[--k]);
-}
-
-inline void der_integer(std::vector<unsigned char>& o, const unsigned char* p, size_t n)
-{
-    while (n > 1 && !*p) { ++p; --n; }
-    const bool pad = (*p & 0x80) != 0;
-    o.push_back(0x02);
-    der_length(o, n + pad);
-    if (pad) o.push_back(0);
-    o.insert(o.end(), p, p + n);
-}
-
-inline void der_octets(std::vector<unsigned char>& o, const unsigned char* p, size_t n)
-{
-    o.push_back(0x04);
-    der_length(o, n);
-    o.insert(o.end(), p, p + n);
-}
-
-inline std::vector<unsigned char> der_sequence(std::vector<unsigned char> const& content)
-{
-    std::vector<unsigned char> o;
-    o.push_back(0x30);
-    der_length(o, content.size());
-    o.insert(o.end(), content.begin(), content.end());
-    return o;
-}
-
-struct der_reader
-{
-    std::span<const unsigned char> s;
-
-    // the content of the next element of the tag (definite, minimal length); false if malformed
-    bool next(unsigned char tag, std::span<const unsigned char>& content) noexcept
-    {
-        if (s.size() < 2 || s[0] != tag) return false;
-        size_t len = s[1], pos = 2;
-        if (len & 0x80) {
-            const size_t k = len & 0x7f;
-            if (k == 0 || k > sizeof(size_t) || s.size() < 2 + k || s[2] == 0) return false;
-            len = 0;
-            for (size_t i = 0; i < k; ++i) len = (len << 8) | s[2 + i];
-            if (len < 0x80) return false;
-            pos += k;
-        }
-        if (len > s.size() - pos) return false;
-        content = s.subspan(pos, len);
-        s = s.subspan(pos + len);
-        return true;
-    }
-
-    // a non-negative minimal INTEGER of at most fsize bytes, as fsize big-endian bytes
-    bool integer(unsigned char* out) noexcept
-    {
-        std::span<const unsigned char> c;
-        if (!next(0x02, c) || c.empty() || (c[0] & 0x80)) return false;
-        if (c.size() > 1 && c[0] == 0) {
-            if (!(c[1] & 0x80)) return false;
-            c = c.subspan(1);
-        }
-        if (c.size() > fsize) return false;
-        std::memset(out, 0, fsize - c.size());
-        std::memcpy(out + fsize - c.size(), c.data(), c.size());
-        return true;
-    }
-};
+using der_detail::der_length;
+using der_detail::der_integer;
+using der_detail::der_octets;
+using der_detail::der_sequence;
+using der_detail::der_reader;
 
 template <typename CurveT>
 std::vector<unsigned char> encode_signature(signature<CurveT> const& sig, sm2_signature_format fmt)
@@ -331,7 +258,7 @@ bool decode_signature(std::span<const unsigned char> b, sm2_signature_format fmt
         std::span<const unsigned char> seq;
         if (!outer.next(0x30, seq) || !outer.s.empty()) return false;
         der_reader in{ seq };
-        if (!in.integer(r) || !in.integer(s) || !in.s.empty()) return false;
+        if (!in.integer(r, fsize) || !in.integer(s, fsize) || !in.s.empty()) return false;
     }
     sig.r = elem::from_be(r, fsize);
     sig.s = elem::from_be(s, fsize);
@@ -397,7 +324,7 @@ std::vector<unsigned char> decrypt(CurveT const& c, typename CurveT::elem const&
         if (!outer.next(0x30, seq) || !outer.s.empty()) throw std::invalid_argument(malformed);
         der_reader in{ seq };
         c1[0] = 4;
-        if (!in.integer(c1 + 1) || !in.integer(c1 + 1 + fsize) || !in.next(0x04, c3) || !in.next(0x04, c2) || !in.s.empty() || c3.size() != fsize) {
+        if (!in.integer(c1 + 1, fsize) || !in.integer(c1 + 1 + fsize, fsize) || !in.next(0x04, c3) || !in.next(0x04, c2) || !in.s.empty() || c3.size() != fsize) {
             throw std::invalid_argument(malformed);
         }
     } else {

@@ -281,10 +281,13 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\sm9_pairing.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\sm9.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\eddsa.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\ecdsa.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\der.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\random.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\curve25519.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\curve448.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\ecdsa.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\ascon.hpp" />
