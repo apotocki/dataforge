@@ -865,6 +865,50 @@ sm9_random fixed_scalar(std::string_view hex)
     return fixed_random(h);
 }
 
+// the random generator that gives these parts in turn (a scalar, then an IV); the parts not asked for stay
+sm9_random sequence_random(std::initializer_list<std::string_view> hex)
+{
+    auto parts = std::make_shared<std::vector<std::vector<unsigned char>>>();
+    for (auto h : hex) parts->push_back(from_hex(h));
+    auto pos = std::make_shared<size_t>(0);
+    return [parts, pos](unsigned char* p, size_t n) {
+        ASSERT_LT(*pos, parts->size());
+        auto const& k = (*parts)[(*pos)++];
+        ASSERT_EQ(n, k.size());
+        std::memcpy(p, k.data(), n);
+    };
+}
+
+struct sm9_block_vector { sm9_encryption_mode mode; const char* msg; const char* c3c2; };
+
+// C3 || C2 of the encryption with SM4, the K1 || K2 and C1 of Appendix D; the IV 000102..0f (CBC, OFB,
+// CFB). SM4-ECB of "Chinese IBE standard" is the block cipher example of the standard (gmsm); the rest
+// are OpenSSL's SM4 with C3 = SM3(C2 || K2)
+const sm9_block_vector sm9_block_vectors[] = {
+    { sm9_encryption_mode::sm4_ecb, "Chinese IBE standard",
+        "fd3c98dd92c44c68332675a370cceede31e0c5cd209c257601149d12b394a2bee05b6fac6f11b965268c994f00dba7a8bb00fd60583546cbdf4649250863f10a" },
+    { sm9_encryption_mode::sm4_cbc, "Chinese IBE standard",
+        "5631ea9b20ad406ece57d08f3a49c65ed81751951ada78ed9b1db620db415bd9000102030405060708090a0b0c0d0e0f839d668857d1c3b79adde8ca4bf79d8a34e8528db43f1d08578b245275a39892" },
+    { sm9_encryption_mode::sm4_ofb, "Chinese IBE standard",
+        "008cf6d676935f123ada08e6f3582c7362b2c4cdbe9c3064fb6f0faee6d8940d000102030405060708090a0b0c0d0e0f168acc24a9226a61a882034ec7bf94b02d08b8ea" },
+    { sm9_encryption_mode::sm4_cfb, "Chinese IBE standard",
+        "c7e1850fd8222585d2210c6adcabe8ed3a3b187850a7e7d24383e62958adb148000102030405060708090a0b0c0d0e0f168acc24a9226a61a882034ec7bf94b059fb766b" },
+    { sm9_encryption_mode::sm4_ecb, "Chinese IBE standard, 32 bytes!!",
+        "deaf072f642c24e1cc17d23aa2deac9c8c4734963a0d39daf9aed8612cfd1e35e05b6fac6f11b965268c994f00dba7a89b33afa253115322fb7cf0cd7028199cbf77b70bbe299991dc7edef23c0a2142" },
+    { sm9_encryption_mode::sm4_cbc, "Chinese IBE standard, 32 bytes!!",
+        "6a66abb259229bfc88fd33eb97108f9e41d545fc3a1b5b78cfc53cf984c4076e000102030405060708090a0b0c0d0e0f839d668857d1c3b79adde8ca4bf79d8a2da315014952fbd790b3c19930c8a07d2241c2d44cd2f85b098ca703575f94a4" },
+    { sm9_encryption_mode::sm4_ofb, "Chinese IBE standard, 32 bytes!!",
+        "cf39fa2fc4203e971f3ed2c7bf134fdaa9aefe3908458372d0acc14bf71121db000102030405060708090a0b0c0d0e0f168acc24a9226a61a882034ec7bf94b02d08b8ea58a1cd39c3be1e92adcdb992" },
+    { sm9_encryption_mode::sm4_cfb, "Chinese IBE standard, 32 bytes!!",
+        "59191943e0c24c8233f8d8a2cffeb48e890d6fad8aaa35b4f51f6f78842e9b51000102030405060708090a0b0c0d0e0f168acc24a9226a61a882034ec7bf94b059fb766bb220c46e6c2d2951b68ad03a" },
+    { sm9_encryption_mode::sm4_ecb, "",
+        "d0f97d783aa967f5635c69fb21ae54ed9cd21b6fd1979ec7d4eb9718a4e536bcbf77b70bbe299991dc7edef23c0a2142" },
+    { sm9_encryption_mode::sm4_cbc, "",
+        "d3f9b267ce974d67a4b680568d4764c937bcac05caaeba168764b437ad0ba5c2000102030405060708090a0b0c0d0e0f0ec610d0bbce63bbea379186af588716" },
+    { sm9_encryption_mode::sm4_ofb, "",
+        "a3223991274f68edcb2cefc8461098f9f8a91ea50e999076269e2dd7135bf5f2000102030405060708090a0b0c0d0e0f" },
+};
+
 template <typename LimbT>
 void check_sm9_pairing()
 {
@@ -981,6 +1025,44 @@ void sm9_test()
         EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", std::span{ bad }.first(90)), "sm9: malformed ciphertext");
     }
 
+    // Appendix D with SM4
+    {
+        const std::string c1 = "2445471164490618e1ee20528ff1d545b0f14c8bcaa44544f03dab5dac07d8ff42ffca97d57cddc05ea405f2e586feb3a6930715532b8000759f13059ed59ac0";
+        const auto rng = [] { return sequence_random({ "0000AAC0541779C8FC45E3E2CB25C12B5D2576B2129AE8BB5EE2CBE5EC9E785C", "000102030405060708090a0b0c0d0e0f" }); };
+        for (auto const& v : sm9_block_vectors) {
+            SCOPED_TRACE(v.msg);
+            SCOPED_TRACE(static_cast<int>(v.mode));
+            const auto msg = bytes_of(v.msg);
+            const std::string ct = c1 + v.c3c2;
+            EXPECT_EQ(push_chunked(int8 | sm9_encrypt(ppube, "Bob", v.mode, sm9_hid_encrypt, rng()), msg, 6), ct);
+            EXPECT_EQ(to_hex(sm9_encrypt_message(ppube, "Bob", msg, v.mode, sm9_hid_encrypt, rng())), ct);
+            EXPECT_EQ(sm9_decrypt_message(de, "Bob", from_hex(ct), v.mode), msg);
+            EXPECT_EQ(push_chunked(int8 | sm9_decrypt(de, "Bob", v.mode), from_hex(ct), 13), to_hex(msg));
+            // the stream mode takes another K1 and K2, but for a C2 of 16 bytes (K1 || K2 is then the same:
+            // the mode is not authenticated)
+            if (ct.size() != 2 * (96 + 16)) {
+                EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", from_hex(ct)), "sm9: decryption failed");
+            } else {
+                EXPECT_NE(sm9_decrypt_message(de, "Bob", from_hex(ct)), msg);
+            }
+        }
+        // the C3 of the block modes is the same for a C2: the ECB ciphertext as CBC has a wrong padding
+        const auto ecb = from_hex(c1 + sm9_block_vectors[0].c3c2);
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", ecb, sm9_encryption_mode::sm4_cbc), "sm9: decryption failed");
+        auto bad = ecb;
+        bad.back() ^= 1;
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", bad, sm9_encryption_mode::sm4_ecb), "sm9: decryption failed");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", std::span{ ecb }.first(96 + 31), sm9_encryption_mode::sm4_ecb), "sm9: malformed ciphertext");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", std::span{ ecb }.first(96 + 16), sm9_encryption_mode::sm4_cbc), "sm9: malformed ciphertext");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", std::span{ ecb }.first(96 + 15), sm9_encryption_mode::sm4_ofb), "sm9: malformed ciphertext");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", std::span{ ecb }.first(96), sm9_encryption_mode::sm4_ecb), "sm9: malformed ciphertext");
+        const auto unknown = static_cast<sm9_encryption_mode>(3);
+        EXPECT_THROW_PREFIX((void)sm9_encrypt_message(ppube, "Bob", ecb, unknown), "sm9: unknown encryption mode");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", ecb, unknown), "sm9: unknown encryption mode");
+        EXPECT_THROW_PREFIX((void)push_chunked(int8 | sm9_encrypt(ppube, "Bob", unknown), ecb, 5), "sm9: unknown encryption mode");
+        EXPECT_THROW_PREFIX((void)push_chunked(int8 | sm9_decrypt(de, "Bob", unknown), ecb, 5), "sm9: unknown encryption mode");
+    }
+
     // random keys: round trips, the pull iterator
     {
         const auto ks = sm9_generate_master_key();
@@ -1001,6 +1083,18 @@ void sm9_test()
             quark_pull_iterator it{ int8 | sm9_decrypt(de2, "user@example.com"), std::span<const unsigned char>{ ct } };
             for (auto sp = *it; !sp.empty(); sp = *(++it)) out.insert(out.end(), sp.begin(), sp.end());
             EXPECT_EQ(out, msg);
+            for (auto mode : { sm9_encryption_mode::sm4_ecb, sm9_encryption_mode::sm4_cbc, sm9_encryption_mode::sm4_ofb, sm9_encryption_mode::sm4_cfb }) {
+                SCOPED_TRACE(static_cast<int>(mode));
+                const auto bct = sm9_encrypt_message(ppube2, "user@example.com", msg, mode);
+                const size_t c2len = mode == sm9_encryption_mode::sm4_ecb ? (len / 16 + 1) * 16
+                    : mode == sm9_encryption_mode::sm4_cbc ? (len / 16 + 2) * 16 : 16 + len;
+                EXPECT_EQ(bct.size(), 96 + c2len);
+                EXPECT_EQ(sm9_decrypt_message(de2, "user@example.com", bct, mode), msg);
+                out.clear();
+                quark_pull_iterator bit{ int8 | sm9_decrypt(de2, "user@example.com", mode), std::span<const unsigned char>{ bct } };
+                for (auto sp = *bit; !sp.empty(); sp = *(++bit)) out.insert(out.end(), sp.begin(), sp.end());
+                EXPECT_EQ(out, msg);
+            }
         }
         const auto w = sm9_wrap_key(ppube2, "user@example.com", 48);
         EXPECT_EQ(sm9_unwrap_key(de2, "user@example.com", w.ciphertext, 48), w.key);

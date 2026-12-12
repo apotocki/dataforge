@@ -7,6 +7,7 @@
 ==============================================================================*/
 
 #include <algorithm>
+#include <cstring>
 
 namespace dataforge::sha3_detail {
 
@@ -49,13 +50,15 @@ inline unsigned int mod5(unsigned int x) noexcept
 template <size_t Rounds>
 void keccak_ctx<Rounds>::process_block(const void* data)
 {
-    const uint_least64_t* data64 = reinterpret_cast<const uint_least64_t*>(data);
-    // mix data into state
+    // mix data into state; the words are copied: the input need not be aligned
+    const unsigned char* bytes = static_cast<const unsigned char*>(data);
     for (unsigned int i = 0; i < block_size_ / 8; i++) {
+        uint_least64_t w;
+        std::memcpy(&w, bytes + 8 * i, sizeof(w));
         if constexpr (std::endian::native == std::endian::little && sizeof(uint_least8_t) * 8 == sizeof(uint_least64_t)) {
-            hash_[i] ^= data64[i];
+            hash_[i] ^= w;
         } else if constexpr (std::endian::native == std::endian::big && sizeof(uint_least8_t) * 8 == sizeof(uint_least64_t)) {
-            uint_least64_t swapped = reverse_bytes(data64[i]);
+            uint_least64_t swapped = reverse_bytes(w);
             hash_[i] ^= swapped;
         } else {
             static_assert(dependent_false<std::integral_constant<size_t, Rounds>>, "unsupported endianness");

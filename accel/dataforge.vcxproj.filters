@@ -852,6 +852,9 @@
     <ClInclude Include="..\include\dataforge\detail\ecc\weierstrass.hpp">
       <Filter>dataforge\detail\ecc</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ecc\edwards.hpp">
+      <Filter>dataforge\detail\ecc</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\pubkey\sm2.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
@@ -864,7 +867,19 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\sm9.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\eddsa.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\random.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\curve25519.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\curve448.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp">

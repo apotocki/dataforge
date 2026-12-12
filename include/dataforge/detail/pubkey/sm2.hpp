@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "../ecc/weierstrass.hpp"
+#include "random.hpp"
 #include "../hashes/sm3.hpp"
 
 namespace dataforge {
@@ -39,7 +40,7 @@ enum class sm2_ciphertext_format
 };
 
 // fills the buffer with random bytes; empty: std::random_device
-using sm2_random = std::function<void(unsigned char*, size_t)>;
+using sm2_random = pubkey_random;
 
 // the default user ID (GM/T 0009)
 inline constexpr std::string_view sm2_default_id = "1234567812345678";
@@ -71,18 +72,7 @@ inline constexpr size_t fsize = 32; // the bytes of a coordinate, a scalar and a
 
 using bytes32 = std::array<unsigned char, fsize>;
 
-inline void fill_random(sm2_random const& rng, unsigned char* p, size_t n)
-{
-    if (rng) {
-        rng(p, n);
-        return;
-    }
-    std::random_device rd;
-    for (size_t i = 0; i < n; i += 4) {
-        const unsigned v = rd();
-        for (size_t j = 0; j < 4 && i + j < n; ++j) p[i + j] = static_cast<unsigned char>(v >> (8 * j));
-    }
-}
+using pubkey_detail::fill_random;
 
 inline void sm3_digest(sm3_detail::sm3_impl& h, unsigned char* out) noexcept
 {

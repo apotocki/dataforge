@@ -23,13 +23,16 @@
 //     auto de = sm9_encrypt_user_key(ke, "Bob");           // 129 bytes (a point of G2)
 //     int8 | sm9_encrypt(ppube, "Bob")                     // C1 (64) || C3 (32) || C2
 //     int8 | sm9_decrypt(de, "Bob")
+//     int8 | sm9_encrypt(ppube, "Bob", sm9_encryption_mode::sm4_cbc) // C2 = IV || SM4-CBC
+//     int8 | sm9_decrypt(de, "Bob", sm9_encryption_mode::sm4_cbc)
 //
 // Also: the functions sm9_sign_message, sm9_verify_message (-> bool), sm9_encrypt_message,
 // sm9_decrypt_message; the key encapsulation sm9_wrap_key / sm9_unwrap_key; the key exchange
 // sm9_key_exchange (user keys from sm9_exchange_user_key). The hid defaults to the standard's
 // (1 signature, 2 key exchange, 3 encryption). An ID is a byte span; a string literal is taken
-// without its terminating zero. The encryption is the KDF stream variant of the standard (not the
-// block cipher one). The signature quark hashes the message as a stream and signs in finish(); the
+// without its terminating zero. The encryption is the KDF stream of the standard by default, or SM4
+// (ECB and CBC with PKCS#7 padding, OFB, CFB; the mode is not in the raw ciphertext, the decryption is
+// given the same mode). The signature quark hashes the message as a stream and signs in finish(); the
 // encryption quarks collect the whole input. Random numbers come from std::random_device unless an
 // sm9_random is given. Wrong keys throw std::invalid_argument. Not constant-time.
 
@@ -60,13 +63,18 @@ struct sm9_encrypt_qrk : cvt_qrk<void>
     cbyte_span_t master_key;   // Ppub-e
     cbyte_span_t id;
     unsigned char hid;
+    sm9_encryption_mode mode;
     sm9_random rng;
 
-    void check() const { (void)sm9_detail::g1_point(master_key, "master public key"); }
+    void check() const
+    {
+        sm9_detail::check_mode(mode);
+        (void)sm9_detail::g1_point(master_key, "master public key");
+    }
     std::array<cbyte_span_t*, 2> param_spans() noexcept { return { &master_key, &id }; }
     std::vector<unsigned char> derive(cbyte_span_t msg) const
     {
-        return sm9_detail::encrypt(sm9_detail::g1_point(master_key, "master public key"), id, hid, msg, rng);
+        return sm9_detail::encrypt(sm9_detail::g1_point(master_key, "master public key"), id, hid, msg, mode, rng);
     }
 };
 
@@ -74,12 +82,17 @@ struct sm9_decrypt_qrk : cvt_qrk<void>
 {
     cbyte_span_t key;          // de
     cbyte_span_t id;
+    sm9_encryption_mode mode;
 
-    void check() const { (void)sm9_detail::g2_point(key, "private key"); }
+    void check() const
+    {
+        sm9_detail::check_mode(mode);
+        (void)sm9_detail::g2_point(key, "private key");
+    }
     std::array<cbyte_span_t*, 2> param_spans() noexcept { return { &key, &id }; }
     std::vector<unsigned char> derive(cbyte_span_t ct) const
     {
-        return sm9_detail::decrypt(sm9_detail::g2_point(key, "private key"), id, ct);
+        return sm9_detail::decrypt(sm9_detail::g2_point(key, "private key"), id, ct, mode);
     }
 };
 
@@ -148,15 +161,21 @@ auto sm9_verify(MKT&& master_key, IDT const& id, ST&& signature, unsigned char h
 }
 
 template <SpanConvertible MKT, typename IDT>
+auto sm9_encrypt(MKT&& master_key, IDT const& id, sm9_encryption_mode mode, unsigned char hid = sm9_hid_encrypt, sm9_random rng = {})
+{
+    return sm9_encrypt_qrk{ {}, cipher_detail::as_byte_span(std::forward<MKT>(master_key)), sm2_detail::id_span(id), hid, mode, std::move(rng) } / int8;
+}
+
+template <SpanConvertible MKT, typename IDT>
 auto sm9_encrypt(MKT&& master_key, IDT const& id, unsigned char hid = sm9_hid_encrypt, sm9_random rng = {})
 {
-    return sm9_encrypt_qrk{ {}, cipher_detail::as_byte_span(std::forward<MKT>(master_key)), sm2_detail::id_span(id), hid, std::move(rng) } / int8;
+    return sm9_encrypt(std::forward<MKT>(master_key), id, sm9_encryption_mode::stream, hid, std::move(rng));
 }
 
 template <SpanConvertible KT, typename IDT>
-auto sm9_decrypt(KT&& key, IDT const& id)
+auto sm9_decrypt(KT&& key, IDT const& id, sm9_encryption_mode mode = sm9_encryption_mode::stream)
 {
-    return sm9_decrypt_qrk{ {}, cipher_detail::as_byte_span(std::forward<KT>(key)), sm2_detail::id_span(id) } / int8;
+    return sm9_decrypt_qrk{ {}, cipher_detail::as_byte_span(std::forward<KT>(key)), sm2_detail::id_span(id), mode } / int8;
 }
 
 template <SpanConvertible KT, SpanConvertible MKT, SpanConvertible MT>
@@ -189,18 +208,26 @@ bool sm9_verify_message(MKT&& master_key, IDT const& id, MT&& msg, ST&& signatur
 }
 
 template <SpanConvertible MKT, typename IDT, SpanConvertible MT>
+std::vector<unsigned char> sm9_encrypt_message(MKT&& master_key, IDT const& id, MT&& msg, sm9_encryption_mode mode,
+    unsigned char hid = sm9_hid_encrypt, sm9_random const& rng = {})
+{
+    return sm9_detail::encrypt(sm9_detail::g1_point(cipher_detail::as_byte_span(std::forward<MKT>(master_key)), "master public key"),
+        sm2_detail::id_span(id), hid, cipher_detail::as_byte_span(std::forward<MT>(msg)), mode, rng);
+}
+
+template <SpanConvertible MKT, typename IDT, SpanConvertible MT>
 std::vector<unsigned char> sm9_encrypt_message(MKT&& master_key, IDT const& id, MT&& msg, unsigned char hid = sm9_hid_encrypt,
     sm9_random const& rng = {})
 {
-    return sm9_detail::encrypt(sm9_detail::g1_point(cipher_detail::as_byte_span(std::forward<MKT>(master_key)), "master public key"),
-        sm2_detail::id_span(id), hid, cipher_detail::as_byte_span(std::forward<MT>(msg)), rng);
+    return sm9_encrypt_message(std::forward<MKT>(master_key), id, std::forward<MT>(msg), sm9_encryption_mode::stream, hid, rng);
 }
 
 template <SpanConvertible KT, typename IDT, SpanConvertible CT>
-std::vector<unsigned char> sm9_decrypt_message(KT&& key, IDT const& id, CT&& ciphertext)
+std::vector<unsigned char> sm9_decrypt_message(KT&& key, IDT const& id, CT&& ciphertext,
+    sm9_encryption_mode mode = sm9_encryption_mode::stream)
 {
     return sm9_detail::decrypt(sm9_detail::g2_point(cipher_detail::as_byte_span(std::forward<KT>(key)), "private key"),
-        sm2_detail::id_span(id), cipher_detail::as_byte_span(std::forward<CT>(ciphertext)));
+        sm2_detail::id_span(id), cipher_detail::as_byte_span(std::forward<CT>(ciphertext)), mode);
 }
 
 // the key encapsulation: a key of klen bytes for the ID and its encapsulation C (x || y, 64 bytes)

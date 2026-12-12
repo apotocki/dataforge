@@ -128,6 +128,20 @@ struct uintn
         return r;
     }
 
+    // little-endian bytes (at most byte_size)
+    static uintn from_le(const unsigned char* p, size_t n) noexcept
+    {
+        uintn r = zero();
+        for (size_t i = 0; i < n; ++i) r.v[i / sizeof(LimbT)] |= LimbT(p[i]) << (8 * (i % sizeof(LimbT)));
+        return r;
+    }
+
+    // the n low bytes, little-endian (n at most byte_size)
+    void to_le(unsigned char* p, size_t n = byte_size) const noexcept
+    {
+        for (size_t i = 0; i < n; ++i) p[i] = static_cast<unsigned char>(v[i / sizeof(LimbT)] >> (8 * (i % sizeof(LimbT))));
+    }
+
     // the hexadecimal digits (spaces are skipped)
     static uintn from_hex(const char* s) noexcept
     {

@@ -87,6 +87,21 @@ inline void crypt(const uint_least32_t* rk, bool decrypt, const uint_least32_t* 
     out[0] = x3; out[1] = x2; out[2] = x1; out[3] = x0;
 }
 
+// the 32 round keys of a 16-byte key
+inline void expand_key(const unsigned char* key, uint_least32_t* rk) noexcept
+{
+    uint_least32_t k[4];
+    for (int i = 0; i < 4; ++i) {
+        k[i] = ((uint_least32_t(key[4 * i]) << 24) | (uint_least32_t(key[4 * i + 1]) << 16)
+            | (uint_least32_t(key[4 * i + 2]) << 8) | uint_least32_t(key[4 * i + 3])) ^ fk[i];
+    }
+    for (int i = 0; i < 32; ++i) {
+        uint_least32_t next = k[0] ^ t_key(k[1] ^ k[2] ^ k[3] ^ ck(i));
+        rk[i] = next;
+        k[0] = k[1]; k[1] = k[2]; k[2] = k[3]; k[3] = next;
+    }
+}
+
 }
 
 template <typename DerivedT>
@@ -103,20 +118,10 @@ public:
 
     void expand_key(std::span<const unsigned char> key)
     {
-        using namespace sm4_detail;
         if (key.size() != 16) {
             throw std::invalid_argument("sm4: wrong key size, 16 bytes expected");
         }
-        uint_least32_t k[4];
-        for (int i = 0; i < 4; ++i) {
-            k[i] = ((uint_least32_t(key[4 * i]) << 24) | (uint_least32_t(key[4 * i + 1]) << 16)
-                | (uint_least32_t(key[4 * i + 2]) << 8) | uint_least32_t(key[4 * i + 3])) ^ fk[i];
-        }
-        for (int i = 0; i < 32; ++i) {
-            uint_least32_t next = k[0] ^ t_key(k[1] ^ k[2] ^ k[3] ^ ck(i));
-            rk_[i] = next;
-            k[0] = k[1]; k[1] = k[2]; k[2] = k[3]; k[3] = next;
-        }
+        sm4_detail::expand_key(key.data(), rk_);
     }
 
     void encrypt_block(const word_type* in, word_type* out) noexcept { sm4_detail::crypt(rk_, false, in, out); }

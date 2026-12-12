@@ -8,7 +8,7 @@
 #pragma once
 
 // SM9 (GM/T 0044-2016, GB/T 38635-2020): the identity-based signature, key encapsulation,
-// encryption (the KDF stream variant) and key exchange over the BN curve of sm9_pairing.hpp.
+// encryption (the KDF stream or SM4) and key exchange over the BN curve of sm9_pairing.hpp.
 
 #include <algorithm>
 #include <array>
@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "sm9_pairing.hpp"
+#include "../ciphers/sm4.hpp"
 #include "sm2.hpp" // sm2_random, fill_random, sm3_digest, kdf, the DER helpers
 
 namespace dataforge {
@@ -28,6 +29,16 @@ enum class sm9_signature_format
 {
     raw, // h (32 bytes) || S (04 || x || y, 65 bytes)
     der  // SEQUENCE { h OCTET STRING, S BIT STRING } (GmSSL)
+};
+
+// the cipher of the SM9 encryption; the values are the EnType of SM9Cipher (GmSSL, gmsm)
+enum class sm9_encryption_mode
+{
+    stream = 0,  // C2 = M ^ K1, K1 as long as M (the KDF stream)
+    sm4_ecb = 1, // SM4-ECB with PKCS#7 padding (the block cipher of the standard's example)
+    sm4_cbc = 2, // IV (16) || SM4-CBC with PKCS#7 padding
+    sm4_ofb = 4, // IV (16) || SM4-OFB
+    sm4_cfb = 8  // IV (16) || SM4-CFB (128-bit feedback)
 };
 
 // the hid of the standard
@@ -281,46 +292,191 @@ inline std::vector<unsigned char> decapsulate(g2_affine const& de, std::span<con
     return k;
 }
 
-// the encryption with the KDF stream: C1 (x || y, 64 bytes) || C3 (32) || C2, K1 || K2 = KDF(..., mlen + 32),
-// C2 = M ^ K1, C3 = SM3(C2 || K2)
-inline std::vector<unsigned char> encrypt(g1_affine const& ppube, std::span<const unsigned char> id, unsigned char hid,
+// SM4 on bytes (the words are big-endian)
+class sm4_block
+{
+public:
+    explicit sm4_block(const unsigned char* key) noexcept { sm4_detail::expand_key(key, rk_); }
+    ~sm4_block() { std::fill(std::begin(rk_), std::end(rk_), uint_least32_t{ 0 }); }
+    sm4_block(sm4_block const&) = delete;
+    sm4_block& operator=(sm4_block const&) = delete;
+
+    void crypt(bool decrypt, const unsigned char* in, unsigned char* out) const noexcept
+    {
+        uint_least32_t w[4];
+        for (int i = 0; i < 4; ++i) {
+            w[i] = (uint_least32_t(in[4 * i]) << 24) | (uint_least32_t(in[4 * i + 1]) << 16)
+                | (uint_least32_t(in[4 * i + 2]) << 8) | uint_least32_t(in[4 * i + 3]);
+        }
+        sm4_detail::crypt(rk_, decrypt, w, w);
+        for (int i = 0; i < 4; ++i) {
+            out[4 * i] = static_cast<unsigned char>(w[i] >> 24);
+            out[4 * i + 1] = static_cast<unsigned char>(w[i] >> 16);
+            out[4 * i + 2] = static_cast<unsigned char>(w[i] >> 8);
+            out[4 * i + 3] = static_cast<unsigned char>(w[i]);
+        }
+    }
+
+private:
+    uint_least32_t rk_[32];
+};
+
+inline constexpr size_t sm4_bsize = 16;
+
+inline void check_mode(sm9_encryption_mode mode)
+{
+    switch (mode) {
+    case sm9_encryption_mode::stream: case sm9_encryption_mode::sm4_ecb: case sm9_encryption_mode::sm4_cbc:
+    case sm9_encryption_mode::sm4_ofb: case sm9_encryption_mode::sm4_cfb:
+        return;
+    }
+    throw std::invalid_argument("sm9: unknown encryption mode");
+}
+
+// the size of K1
+inline size_t k1_size(sm9_encryption_mode mode, size_t c2len) noexcept
+{
+    return mode == sm9_encryption_mode::stream ? c2len : sm4_bsize;
+}
+
+// C2 of a block mode; the IV (if any) comes from rng
+inline std::vector<unsigned char> sm4_encrypt(sm9_encryption_mode mode, const unsigned char* k1,
     std::span<const unsigned char> msg, sm9_random const& rng)
 {
-    auto enc = encapsulate(ppube, id, hid, msg.size() + fsize, msg.size(), rng);
-    for (size_t i = 0; i < msg.size(); ++i) enc.key[i] ^= msg[i];
-    unsigned char c3[fsize];
-    sm3_detail::sm3_impl h;
-    h.input(enc.key.data(), enc.key.size());
-    sm3_digest(h, c3);
-    std::vector<unsigned char> o(enc.c.begin(), enc.c.end());
-    o.insert(o.end(), c3, c3 + fsize);
-    o.insert(o.end(), enc.key.begin(), enc.key.begin() + msg.size());
-    std::fill(enc.key.begin(), enc.key.end(), static_cast<unsigned char>(0));
+    const sm4_block c{ k1 };
+    std::vector<unsigned char> o;
+    if (mode == sm9_encryption_mode::sm4_ecb || mode == sm9_encryption_mode::sm4_cbc) {
+        const size_t pad = sm4_bsize - msg.size() % sm4_bsize;
+        const size_t ivlen = mode == sm9_encryption_mode::sm4_cbc ? sm4_bsize : 0;
+        o.resize(ivlen + msg.size() + pad);
+        if (ivlen) fill_random(rng, o.data(), ivlen);
+        std::copy(msg.begin(), msg.end(), o.begin() + ivlen);
+        std::fill(o.end() - pad, o.end(), static_cast<unsigned char>(pad));
+        for (size_t i = ivlen; i < o.size(); i += sm4_bsize) {
+            if (ivlen) {
+                for (size_t j = 0; j < sm4_bsize; ++j) o[i + j] ^= o[i - sm4_bsize + j];
+            }
+            c.crypt(false, o.data() + i, o.data() + i);
+        }
+        return o;
+    }
+    // OFB, CFB: the keystream s = E(previous), the previous is the output block (OFB) or the ciphertext (CFB)
+    o.resize(sm4_bsize + msg.size());
+    fill_random(rng, o.data(), sm4_bsize);
+    unsigned char s[sm4_bsize];
+    std::copy(o.begin(), o.begin() + sm4_bsize, s);
+    for (size_t i = 0; i < msg.size(); i += sm4_bsize) {
+        c.crypt(false, s, s);
+        const size_t n = (std::min)(sm4_bsize, msg.size() - i);
+        for (size_t j = 0; j < n; ++j) o[sm4_bsize + i + j] = msg[i + j] ^ s[j];
+        if (mode == sm9_encryption_mode::sm4_cfb && n == sm4_bsize) std::copy(o.begin() + sm4_bsize + i, o.begin() + sm4_bsize + i + n, s);
+    }
     return o;
 }
 
-inline std::vector<unsigned char> decrypt(g2_affine const& de, std::span<const unsigned char> id, std::span<const unsigned char> ct)
+// whether C2 of a block mode has a possible size
+inline bool sm4_c2_size_ok(sm9_encryption_mode mode, size_t len) noexcept
 {
+    switch (mode) {
+    case sm9_encryption_mode::sm4_ecb: return len && len % sm4_bsize == 0;
+    case sm9_encryption_mode::sm4_cbc: return len > sm4_bsize && len % sm4_bsize == 0;
+    default: return len >= sm4_bsize;
+    }
+}
+
+// M of a block mode; false when the padding is wrong
+inline bool sm4_decrypt(sm9_encryption_mode mode, const unsigned char* k1, std::span<const unsigned char> c2,
+    std::vector<unsigned char>& m)
+{
+    const sm4_block c{ k1 };
+    if (mode == sm9_encryption_mode::sm4_ecb || mode == sm9_encryption_mode::sm4_cbc) {
+        const size_t ivlen = mode == sm9_encryption_mode::sm4_cbc ? sm4_bsize : 0;
+        m.resize(c2.size() - ivlen);
+        for (size_t i = 0; i < m.size(); i += sm4_bsize) {
+            c.crypt(true, c2.data() + ivlen + i, m.data() + i);
+            if (ivlen) {
+                for (size_t j = 0; j < sm4_bsize; ++j) m[i + j] ^= c2[i + j];
+            }
+        }
+        const unsigned char pad = m.back();
+        bool ok = pad >= 1 && pad <= sm4_bsize;
+        if (ok) {
+            for (size_t j = m.size() - pad; j < m.size(); ++j) ok = ok && m[j] == pad;
+        }
+        if (ok) m.resize(m.size() - pad);
+        return ok;
+    }
+    m.resize(c2.size() - sm4_bsize);
+    unsigned char s[sm4_bsize];
+    std::copy(c2.begin(), c2.begin() + sm4_bsize, s);
+    for (size_t i = 0; i < m.size(); i += sm4_bsize) {
+        c.crypt(false, s, s);
+        const size_t n = (std::min)(sm4_bsize, m.size() - i);
+        for (size_t j = 0; j < n; ++j) m[i + j] = c2[sm4_bsize + i + j] ^ s[j];
+        if (mode == sm9_encryption_mode::sm4_cfb && n == sm4_bsize) std::copy(c2.begin() + sm4_bsize + i, c2.begin() + sm4_bsize + i + n, s);
+    }
+    return true;
+}
+
+// the encryption: C1 (x || y, 64 bytes) || C3 (32) || C2, K1 || K2 = KDF(..., k1len + 32),
+// C2 = M ^ K1 (the stream) or SM4 with K1 (16 bytes), C3 = SM3(C2 || K2)
+inline std::vector<unsigned char> encrypt(g1_affine const& ppube, std::span<const unsigned char> id, unsigned char hid,
+    std::span<const unsigned char> msg, sm9_encryption_mode mode, sm9_random const& rng)
+{
+    check_mode(mode);
+    const size_t k1len = k1_size(mode, msg.size());
+    auto enc = encapsulate(ppube, id, hid, k1len + fsize, k1len, rng);
+    std::vector<unsigned char> c2;
+    if (mode == sm9_encryption_mode::stream) {
+        c2.assign(msg.begin(), msg.end());
+        for (size_t i = 0; i < msg.size(); ++i) c2[i] ^= enc.key[i];
+    } else {
+        c2 = sm4_encrypt(mode, enc.key.data(), msg, rng);
+    }
+    unsigned char c3[fsize];
+    sm3_detail::sm3_impl h;
+    if (!c2.empty()) h.input(c2.data(), c2.size());
+    h.input(enc.key.data() + k1len, fsize);
+    sm3_digest(h, c3);
+    std::fill(enc.key.begin(), enc.key.end(), static_cast<unsigned char>(0));
+    std::vector<unsigned char> o(enc.c.begin(), enc.c.end());
+    o.insert(o.end(), c3, c3 + fsize);
+    o.insert(o.end(), c2.begin(), c2.end());
+    return o;
+}
+
+inline std::vector<unsigned char> decrypt(g2_affine const& de, std::span<const unsigned char> id, std::span<const unsigned char> ct,
+    sm9_encryption_mode mode)
+{
+    check_mode(mode);
     if (ct.size() < 64 + fsize) throw std::invalid_argument("sm9: malformed ciphertext");
-    g1_affine c1;
-    if (!engine().g1().decode(c1, ct.first(64))) throw std::invalid_argument("sm9: wrong ciphertext, C1 is not a point of G1");
     const auto c3 = ct.subspan(64, fsize);
     const auto c2 = ct.subspan(64 + fsize);
-    auto k = decapsulate(de, id, c1, c2.size() + fsize);
-    const bool zero_k1 = !c2.empty() && std::all_of(k.begin(), k.begin() + c2.size(), [](unsigned char x) { return x == 0; });
-    std::vector<unsigned char> m(c2.size());
-    for (size_t i = 0; i < c2.size(); ++i) {
-        m[i] = k[i] ^ c2[i];
-        k[i] = c2[i];
-    }
+    if (mode != sm9_encryption_mode::stream && !sm4_c2_size_ok(mode, c2.size())) throw std::invalid_argument("sm9: malformed ciphertext");
+    g1_affine c1;
+    if (!engine().g1().decode(c1, ct.first(64))) throw std::invalid_argument("sm9: wrong ciphertext, C1 is not a point of G1");
+    const size_t k1len = k1_size(mode, c2.size());
+    auto k = decapsulate(de, id, c1, k1len + fsize);
+    const bool zero_k1 = k1len && std::all_of(k.begin(), k.begin() + k1len, [](unsigned char x) { return x == 0; });
     unsigned char u[fsize];
     sm3_detail::sm3_impl h;
-    h.input(k.data(), k.size());
+    if (!c2.empty()) h.input(c2.data(), c2.size());
+    h.input(k.data() + k1len, fsize);
     sm3_digest(h, u);
     unsigned char diff = 0;
     for (size_t i = 0; i < fsize; ++i) diff |= u[i] ^ c3[i];
+    std::vector<unsigned char> m;
+    bool ok = !diff && !zero_k1;
+    if (ok) {
+        if (mode == sm9_encryption_mode::stream) {
+            m.resize(c2.size());
+            for (size_t i = 0; i < c2.size(); ++i) m[i] = k[i] ^ c2[i];
+        } else {
+            ok = sm4_decrypt(mode, k.data(), c2, m);
+        }
+    }
     std::fill(k.begin(), k.end(), static_cast<unsigned char>(0));
-    if (diff || zero_k1) {
+    if (!ok) {
         std::fill(m.begin(), m.end(), static_cast<unsigned char>(0));
         throw std::runtime_error("sm9: decryption failed");
     }

@@ -275,11 +275,16 @@
     <ClInclude Include="..\include\dataforge\detail\ecc\limbs.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ecc\mont_field.hpp" />
     <ClInclude Include="..\include\dataforge\detail\ecc\weierstrass.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\ecc\edwards.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\sm2.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\sm2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\sm9_pairing.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\sm9.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\eddsa.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\random.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\curve25519.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\curve448.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\ascon.hpp" />
