@@ -86,6 +86,7 @@ TEST(DataforgeTest, sm9) { sm9_test(); }
 TEST(DataforgeTest, curve25519) { curve25519_test(); }
 TEST(DataforgeTest, curve448) { curve448_test(); }
 TEST(DataforgeTest, ecdsa) { ecdsa_test(); }
+TEST(DataforgeTest, gost3410) { gost3410_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }

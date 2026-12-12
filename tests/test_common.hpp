@@ -291,6 +291,7 @@ void sm9_test();
 void curve25519_test();
 void curve448_test();
 void ecdsa_test();
+void gost3410_test();
 void cts_test();
 void cfb_segment_test();
 void ocb_test();
