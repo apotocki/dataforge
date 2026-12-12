@@ -277,6 +277,9 @@
     <ClInclude Include="..\include\dataforge\detail\ecc\weierstrass.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\sm2.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\sm2.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\sm9_pairing.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\sm9.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\ascon.hpp" />

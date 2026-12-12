@@ -5,7 +5,7 @@
     License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
-// The SM family (Chinese GM/T standards): SM3, ZUC, SM2
+// The SM family (Chinese GM/T standards): SM3, ZUC, SM2, SM9
 #include "test_common.hpp"
 #include "test_cipher_utils.hpp"
 
@@ -810,6 +810,223 @@ void sm2_test()
         EXPECT_THROW_PREFIX((void)sm2_decrypt_message(priv, ct, sm2_ciphertext_format::der), "sm2: malformed ciphertext");
     }
     EXPECT_THROW_PREFIX((void)sm2_sign_message(priv, msg, std::vector<char>(8192, 'x')), "sm2: the ID is too long, at most 8191 bytes");
+}
+
+}
+
+#endif
+
+// SM9
+#include "dataforge/pubkey/sm9.hpp"
+
+#if DATAFORGE_TEST_FULL_SUITE
+
+namespace dataforge {
+
+namespace {
+
+// GM/T 0044 examples: e(P1, Ppubs) and e(RA, deB) (the GmSSL tests)
+const char* const sm9_ppubs =
+    "9F64080B3084F733E48AFF4B41B565011CE0711C5E392CFB0AB1B6791B94C408"
+    "29DBA116152D1F786CE843ED24A3B573414D2177386A92DD8F14D65696EA5E32"
+    "69850938ABEA0112B57329F447E3A0CBAD3E2FDB1A77F335E89E1408D0EF1C25"
+    "41E00A53DDA532DA1A7CE027B7A46F741006E85F5CDFF0730E75C05FB4E3216D";
+const char* const sm9_pairing1 =
+    "4e378fb5561cd0668f906b731ac58fee25738edf09cadc7a29c0abc0177aea6d28b3404a61908f5d6198815c99af1990c8af38655930058c28c21bb539ce0000"
+    "38bffe40a22d529a0c66124b2c308dac9229912656f62b4facfced408e02380fa01f2c8bee81769609462c69c96aa923fd863e209d3ce26dd889b55e2e3873db"
+    "67e0e0c2eed7a6993dce28fe9aa2ef56834307860839677f96685f2b44d0911f5a1ae172102efd95df7338dbc577c66d8d6c15e0a0158c7507228efb078f42a6"
+    "1604a3fcfa9783e667ce9fcb1062c2a5c6685c316dda62de0548baa6ba30038b93634f44fa13af76169f3cc8fbea880adaff8475d5fd28a75deb83c44362b439"
+    "b3129a75d31d17194675a1bc56947920898fbf390a5bf5d931ce6cbb3340f66d4c744e69c4a2e1c8ed72f796d151a17ce2325b943260fc460b9f73cb57c9014b"
+    "84b87422330d7936eaba1109fa5a7a7181ee16f2438b0aeb2f38fd5f7554e57aaab9f06a4eeba4323a7833db202e4e35639d93fa3305af73f0f071d7d284fcfb";
+const char* const sm9_ra =
+    "7CBA5B19069EE66AA79D490413D11846B9BA76DD22567F809CF23B6D964BB265A9760C99CB6F706343FED05637085864958D6C90902ABA7D405FBEDF7B781599";
+const char* const sm9_deb =
+    "74CCC3AC9C383C60AF083972B96D05C75F12C8907D128A17ADAFBAB8C5A4ACF701092FF4DE89362670C21711B6DBE52DCD5F8E40C6654B3DECE573C2AB3D29B2"
+    "44B0294AA04290E1524FF3E3DA8CFD432BB64DE3A8040B5B88D1B5FC86A4EBC18CFC48FB4FF37F1E27727464F3C34E2153861AD08E972D1625FC1A7BD18D5539";
+const char* const sm9_pairing2 =
+    "28542FB6954C84BE6A5F2988A31CB6817BA0781966FA83D9673A9577D3C0C1345E27C19FC02ED9AE37F5BB7BE9C03C2B87DE027539CCF03E6B7D36DE4AB45CD1"
+    "A1ABFCD30C57DB0F1A838E3A8F2BF823479C978BD137230506EA6249C891049E3497477913AB89F5E2960F382B1B5C8EE09DE0FA498BA95C4409D630D343DA40"
+    "4FEC93472DA33A4DB6599095C0CF895E3A7B993EE5E4EBE3B9AB7D7D5FF2A3D1647BA154C3E8E185DFC33657C1F128D480F3F7E3F16801208029E19434C733BB"
+    "73F21693C66FC23724DB26380C526223C705DAF6BA18B763A68623C86A632B050F63A071A6D62EA45B59A1942DFF5335D1A232C9C5664FAD5D6AF54C11418B0D"
+    "8C8E9D8D905780D50E779067F2C4B1C8F83A8B59D735BB52AF35F56730BDE5AC861CCD9978617267CE4AD9789F77739E62F2E57B48C2FF26D2E90A79A1D86B93"
+    "9B1CA08F64712E33AEDA3F44BD6CB633E0F722211E344D73EC9BBEBC921427656BA584CE742A2A3AB41C15D3EF94EDEB8EF74A2BDCDAAECC09ABA567981F6437";
+
+std::string lower(std::string s)
+{
+    for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+// a fixed r of fewer than 32 bytes, left-padded with zeros
+sm9_random fixed_scalar(std::string_view hex)
+{
+    std::string h(64 - hex.size(), '0');
+    h += hex;
+    return fixed_random(h);
+}
+
+template <typename LimbT>
+void check_sm9_pairing()
+{
+    SCOPED_TRACE(8 * sizeof(LimbT));
+    auto const& e = sm9_detail::engine<LimbT>();
+    using engine_t = std::remove_cvref_t<decltype(e)>;
+    typename engine_t::g2_affine q;
+    ASSERT_TRUE(e.g2_decode(q, from_hex(sm9_ppubs)));
+    ASSERT_TRUE(e.g2_on_curve(e.p2()));
+    unsigned char buf[384];
+    e.fp12_to_bytes(buf, e.pairing(e.g1().g(), q));
+    EXPECT_EQ(to_hex(std::span<const unsigned char>{ buf }), sm9_pairing1);
+
+    typename engine_t::curve_t::affine ra;
+    ASSERT_TRUE(e.g1().decode(ra, from_hex(sm9_ra)));
+    ASSERT_TRUE(e.g2_decode(q, from_hex(sm9_deb)));
+    e.fp12_to_bytes(buf, e.pairing(ra, q));
+    EXPECT_EQ(to_hex(std::span<const unsigned char>{ buf }), lower(sm9_pairing2));
+
+    // bilinearity: e(aP, bQ) = e(P, Q)^(ab)
+    using elem = typename engine_t::elem;
+    const elem a = elem::from_hex("1234567890abcdef1234567890abcdef"), b = elem::from_hex("fedcba0987654321");
+    const auto ap = e.g1().to_affine(e.g1().mul_base(a));
+    const auto bq = e.g2_mul_affine(b, e.p2());
+    elem ab;
+    e.fn().mul(ab, e.fn().to_mont(a), e.fn().to_mont(b));
+    const auto lhs = e.pairing(ap, bq);
+    const auto rhs = e.fp12_pow(e.pairing(e.g1().g(), e.p2()), e.fn().from_mont(ab));
+    EXPECT_TRUE(engine_t::fp12_eq(lhs, rhs));
+    // n Q = O in G2, the inverse in Fp12
+    EXPECT_TRUE(engine_t::g2_is_infinity(e.g2_mul(e.fn().modulus(), e.g2_to_jacobian(e.p2()))));
+    EXPECT_TRUE(engine_t::fp12_eq(e.fp12_mul(lhs, e.fp12_inv(lhs)), e.fp12_one()));
+}
+
+}
+
+void sm9_test()
+{
+    check_sm9_pairing<std::uint64_t>();
+    check_sm9_pairing<std::uint32_t>();
+
+    // GB/T 38635.2 (GM/T 0044) Appendix A: signature
+    {
+        const auto ks = from_hex("000130E78459D78545CB54C587E02CF480CE0B66340F319F348A1D5B1F2DC5F4");
+        const auto ppubs = sm9_sign_master_public_key(ks);
+        EXPECT_EQ(to_hex(std::span{ ppubs }.subspan(1)), lower(sm9_ppubs));
+        const auto ds = sm9_sign_user_key(ks, "Alice");
+        EXPECT_EQ(to_hex(ds), "04a5702f05cf1315305e2d6eb64b0deb923db1a0bcf0caff90523ac8754aa6982078559a844411f9825c109f5ee3f52d720dd01785392a727bb1556952b2b013d3");
+        const auto msg = bytes_of("Chinese IBS standard");
+        const char* sig = "823c4b21e4bd2dfe1ed92c606653e996668563152fc33f55d7bfbb9bd9705adb"
+            "0473bf96923ce58b6ad0e13e9643a406d8eb98417c50ef1b29cef9adb48b6d598c856712f1c2e0968ab7769f42a99586aed139d5b8b3e15891827cc2aced9baa05";
+        const auto r = "033c8616b06704813203dfd00965022ed15975c662337aed648835dc4b1cbe";
+        EXPECT_EQ(push_chunked(int8 | sm9_sign(ds, ppubs, sm9_signature_format::raw, fixed_scalar(r)), msg, 7), sig);
+        EXPECT_EQ(to_hex(sm9_sign_message(ds, ppubs, msg, sm9_signature_format::raw, fixed_scalar(r))), sig);
+        EXPECT_TRUE(sm9_verify_message(ppubs, "Alice", msg, from_hex(sig)));
+        EXPECT_EQ(push_chunked(int8 | sm9_verify(ppubs, "Alice", from_hex(sig)), msg, 5), "");
+        EXPECT_FALSE(sm9_verify_message(ppubs, "Alicf", msg, from_hex(sig)));
+        EXPECT_FALSE(sm9_verify_message(ppubs, "Alice", bytes_of("Chinese IBS standarD"), from_hex(sig)));
+        EXPECT_THROW_PREFIX((void)push_chunked(int8 | sm9_verify(ppubs, "Bob", from_hex(sig)), msg, 5), "sm9: signature verification failed");
+        const auto der = sm9_sign_message(ds, ppubs, msg, sm9_signature_format::der, fixed_scalar(r));
+        EXPECT_TRUE(sm9_verify_message(ppubs, "Alice", msg, der, sm9_hid_sign, sm9_signature_format::der));
+        EXPECT_FALSE(sm9_verify_message(ppubs, "Alice", msg, der));
+    }
+
+    // Appendix B: key exchange
+    {
+        const auto ke = from_hex("0002E65B0762D042F51F0D23542B13ED8CFA2E9A0E7206361E013A283905E31F");
+        const auto ppube = sm9_encrypt_master_public_key(ke);
+        const auto da = sm9_exchange_user_key(ke, "Alice"), db = sm9_exchange_user_key(ke, "Bob");
+        sm9_key_exchange a{ da, ppube, "Alice", "Bob", true, sm9_hid_exchange, fixed_scalar("5879DD1D51E175946F23B1B41E93BA31C584AE59A426EC1046A4D03B06C8") };
+        sm9_key_exchange b{ db, ppube, "Bob", "Alice", false, sm9_hid_exchange, fixed_scalar("018B98C44BEF9F8537FB7D071B2C928B3BC65BD3D69E1EEE213564905634FE") };
+        EXPECT_EQ(to_hex(a.ephemeral_key()), "04" + lower(sm9_ra));
+        const auto kb = b.compute(a.ephemeral_key(), 16);
+        const auto ka = a.compute(b.ephemeral_key(), 16);
+        EXPECT_EQ(to_hex(kb.key), "c5c13a8f59a97cdeae64f16a2272a9e7");
+        EXPECT_EQ(to_hex(ka.key), "c5c13a8f59a97cdeae64f16a2272a9e7");
+        EXPECT_EQ(to_hex(kb.confirmation), "3bb4bcee8139c960b4d6566db1e0d5f0b2767680e5e1bf934103e6c66e40ffee"); // SB
+        EXPECT_EQ(ka.expected_confirmation, kb.confirmation);
+        EXPECT_EQ(to_hex(ka.confirmation), "195d1b7256ba7e0e67c71202a25f8c94ff8241702c2f55d613ae1c6b98215172"); // SA
+        EXPECT_EQ(kb.expected_confirmation, ka.confirmation);
+    }
+
+    // Appendix C: key encapsulation
+    const auto ke = from_hex("0001EDEE3778F441F8DEA3D9FA0ACC4E07EE36C93F9A08618AF4AD85CEDE1C22");
+    const auto ppube = sm9_encrypt_master_public_key(ke);
+    const auto de = sm9_encrypt_user_key(ke, "Bob");
+    {
+        EXPECT_EQ(to_hex(ppube), "04787ed7b8a51f3ab84e0a66003f32da5c720b17eca7137d39abc66e3c80a892ff769de61791e5adc4b9ff85a31354900b202871279a8c49dc3f220f644c57a7b1");
+        EXPECT_EQ(to_hex(de), "0494736acd2c8c8796cc4785e938301a139a059d3537b6414140b2d31eecf41683115bae85f5d8bc6c3dbd9e5342979acccf3c2f4f28420b1cb4f8c0b59a19b158"
+            "7aa5e47570da7600cd760a0cf7beaf71c447f3844753fe74fa7ba92ca7d3b55f27538a62e7f7bfb51dce08704796d94c9d56734f119ea44732b50e31cdeb75c1");
+        const auto w = sm9_wrap_key(ppube, "Bob", 32, sm9_hid_encrypt, fixed_scalar("74015F8489C01EF4270456F9E6475BFB602BDE7F33FD482AB4E3684A6722"));
+        EXPECT_EQ(to_hex(w.ciphertext), "1edee2c3f465914491de44cefb2cb434ab02c308d9dc5e2067b4fed5aaac8a0f1c9b4c435eca35ab83bb734174c0f78fde81a53374aff3b3602bbc5e37be9a4c");
+        EXPECT_EQ(to_hex(w.key), "4ff5cf86d2ad40c8f4bac98d76abdbde0c0e2f0a829d3f911ef5b2bce0695480");
+        EXPECT_EQ(to_hex(sm9_unwrap_key(de, "Bob", w.ciphertext, 32)), to_hex(w.key));
+    }
+
+    // Appendix D: encryption (the KDF stream)
+    {
+        const auto msg = bytes_of("Chinese IBE standard");
+        const char* ct = "2445471164490618e1ee20528ff1d545b0f14c8bcaa44544f03dab5dac07d8ff42ffca97d57cddc05ea405f2e586feb3a6930715532b8000759f13059ed59ac0"
+            "ba672387bcd6de5016a158a52bb2e7fc429197bcab70b25afee37a2b9db9f3671b5f5b0e951489682f3e64e1378cdd5da9513b1c";
+        const auto r = fixed_scalar("AAC0541779C8FC45E3E2CB25C12B5D2576B2129AE8BB5EE2CBE5EC9E785C");
+        EXPECT_EQ(push_chunked(int8 | sm9_encrypt(ppube, "Bob", sm9_hid_encrypt, r), msg, 6), ct);
+        EXPECT_EQ(to_hex(sm9_encrypt_message(ppube, "Bob", msg, sm9_hid_encrypt, r)), ct);
+        EXPECT_EQ(sm9_decrypt_message(de, "Bob", from_hex(ct)), msg);
+        EXPECT_EQ(push_chunked(int8 | sm9_decrypt(de, "Bob"), from_hex(ct), 13), to_hex(msg));
+        auto bad = from_hex(ct);
+        bad.back() ^= 1;
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", bad), "sm9: decryption failed");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(sm9_encrypt_user_key(ke, "Alice"), "Bob", from_hex(ct)), "sm9: decryption failed");
+        bad = from_hex(ct);
+        bad[63] ^= 1;
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", bad), "sm9: wrong ciphertext, C1 is not a point of G1");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(de, "Bob", std::span{ bad }.first(90)), "sm9: malformed ciphertext");
+    }
+
+    // random keys: round trips, the pull iterator
+    {
+        const auto ks = sm9_generate_master_key();
+        const auto ppubs = sm9_sign_master_public_key(ks);
+        const auto ds = sm9_sign_user_key(ks, "user@example.com");
+        const auto ke2 = sm9_generate_master_key();
+        const auto ppube2 = sm9_encrypt_master_public_key(ke2);
+        const auto de2 = sm9_encrypt_user_key(ke2, "user@example.com");
+        for (size_t len : { 0, 1, 100 }) {
+            SCOPED_TRACE(len);
+            std::vector<unsigned char> msg(len);
+            for (size_t j = 0; j < len; ++j) msg[j] = static_cast<unsigned char>(j * 13 + 1);
+            const auto sig = sm9_sign_message(ds, ppubs, msg);
+            EXPECT_TRUE(sm9_verify_message(ppubs, "user@example.com", msg, sig));
+            const auto ct = sm9_encrypt_message(ppube2, "user@example.com", msg);
+            EXPECT_EQ(ct.size(), 96 + len);
+            std::vector<unsigned char> out;
+            quark_pull_iterator it{ int8 | sm9_decrypt(de2, "user@example.com"), std::span<const unsigned char>{ ct } };
+            for (auto sp = *it; !sp.empty(); sp = *(++it)) out.insert(out.end(), sp.begin(), sp.end());
+            EXPECT_EQ(out, msg);
+        }
+        const auto w = sm9_wrap_key(ppube2, "user@example.com", 48);
+        EXPECT_EQ(sm9_unwrap_key(de2, "user@example.com", w.ciphertext, 48), w.key);
+        const auto xa = sm9_exchange_user_key(ke2, "A"), xb = sm9_exchange_user_key(ke2, "B");
+        sm9_key_exchange a{ xa, ppube2, "A", "B", true }, b{ xb, ppube2, "B", "A", false };
+        const auto ka = a.compute(b.ephemeral_key(), 20), kb = b.compute(a.ephemeral_key(), 20);
+        EXPECT_EQ(ka.key, kb.key);
+        EXPECT_EQ(ka.expected_confirmation, kb.confirmation);
+        EXPECT_EQ(kb.expected_confirmation, ka.confirmation);
+    }
+
+    // errors
+    const auto msg = bytes_of("abc");
+    const std::vector<unsigned char> zero(32);
+    const auto n = from_hex("b640000002a3a6f1d603ab4ff58ec74449f2934b18ea8beee56ee19cd69ecf25");
+    EXPECT_THROW_PREFIX((void)sm9_sign_master_public_key(msg), "sm9: wrong master key size, 32 bytes expected");
+    EXPECT_THROW_PREFIX((void)sm9_sign_master_public_key(zero), "sm9: wrong master key, it must be in [1, n - 1]");
+    EXPECT_THROW_PREFIX((void)sm9_encrypt_master_public_key(n), "sm9: wrong master key, it must be in [1, n - 1]");
+    auto badpub = ppube;
+    badpub[64] ^= 1;
+    EXPECT_THROW_PREFIX((void)sm9_encrypt_message(badpub, "Bob", msg), "sm9: wrong master public key");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | sm9_encrypt(badpub, "Bob"), msg, 3), "sm9: wrong master public key");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | sm9_decrypt(ppube, "Bob"), msg, 3), "sm9: wrong private key");
+    EXPECT_THROW_PREFIX((void)sm9_sign_message(de, ppube, msg), "sm9: wrong private key");
+    EXPECT_FALSE(sm9_verify_message(sm9_sign_master_public_key(ke), "Bob", msg, zero));
+    EXPECT_THROW_PREFIX((void)sm9_wrap_key(ppube, "Bob", 0), "sm9: the key size must be positive");
 }
 
 }

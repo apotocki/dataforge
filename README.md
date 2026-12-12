@@ -107,6 +107,7 @@ DataForge combines multiple types of data transformations in one consistent fram
   128-EIA3 and the ZUC-256 MAC
 - Key derivation and password hashing: PBKDF2, HKDF, scrypt, Argon2 (d, i, id), belt-krp, HChaCha20, HSalsa20
 - Public key: SM2 (GB/T 32918) signature, encryption and key exchange over sm2p256v1
+- Identity-based: SM9 (GM/T 0044, GB/T 38635) signature, encryption, key encapsulation and key exchange
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules
 (key and IV lifetime, tags, one message per encrypter).
