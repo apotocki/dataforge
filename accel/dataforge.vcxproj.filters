@@ -162,7 +162,16 @@
     <ClInclude Include="..\include\dataforge\ciphers\idea.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\kalyna.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\kuznyechik.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\lea.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\hight.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\magma.hpp">
@@ -181,6 +190,12 @@
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\seed.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\simon.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\speck.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\salsa20.hpp">
@@ -639,7 +654,16 @@
     <ClInclude Include="..\include\dataforge\detail\ciphers\idea.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\kalyna.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\lea.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\hight.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.ipp">
@@ -679,6 +703,9 @@
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\seed.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\simon_speck.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\sm4.hpp">

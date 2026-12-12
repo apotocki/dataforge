@@ -69,6 +69,11 @@ TEST(DataforgeTest, gmac) { gmac_test(); }
 TEST(DataforgeTest, xsalsa20_poly1305) { xsalsa20_poly1305_test(); }
 TEST(DataforgeTest, ascon) { ascon_test(); }
 TEST(DataforgeTest, aegis) { aegis_test(); }
+TEST(DataforgeTest, lea) { lea_test(); }
+TEST(DataforgeTest, hight) { hight_test(); }
+TEST(DataforgeTest, kalyna) { kalyna_test(); }
+TEST(DataforgeTest, simon) { simon_test(); }
+TEST(DataforgeTest, speck) { speck_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }
