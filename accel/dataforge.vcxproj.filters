@@ -174,6 +174,39 @@
     <ClInclude Include="..\include\dataforge\ciphers\hight.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\desx.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\tea.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\skipjack.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\safer.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\noekeon.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\mars.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\shacal2.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\threefish.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\hc.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\rabbit.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\sosemanuk.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\magma.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -673,6 +706,39 @@
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\hight.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\desx.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\tea.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\skipjack.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\safer.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\noekeon.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\mars.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\shacal2.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\threefish.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\hc.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\rabbit.hpp">
+      <Filter>dataforge\detail\ciphers</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\ciphers\sosemanuk.hpp">
       <Filter>dataforge\detail\ciphers</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\ciphers\kuznyechik.ipp">

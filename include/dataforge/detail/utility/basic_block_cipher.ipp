@@ -92,7 +92,7 @@ inline std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSz
 template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
 void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::encrypt_bytes(const unsigned char* in, unsigned char* out)
 {
-    constexpr size_t max_wcount = 32 * 8 / algo_t::word_size;
+    constexpr size_t max_wcount = 128 * 8 / algo_t::word_size; // up to Threefish-1024
     word_type win[max_wcount], wout[max_wcount];
     xe_copy<8, algo_t::word_size>(in, block_bsize(), win);
     algo_t::encrypt_block(win, wout);
@@ -102,7 +102,7 @@ void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::encrypt
 template <class AlgoFactoryT, size_t InQueueSzMultiplierV, typename AllocatorT>
 void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::decrypt_bytes(const unsigned char* in, unsigned char* out)
 {
-    constexpr size_t max_wcount = 32 * 8 / algo_t::word_size;
+    constexpr size_t max_wcount = 128 * 8 / algo_t::word_size; // up to Threefish-1024
     word_type win[max_wcount], wout[max_wcount];
     xe_copy<8, algo_t::word_size>(in, block_bsize(), win);
     algo_t::decrypt_block(win, wout);

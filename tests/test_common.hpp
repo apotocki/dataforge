@@ -282,6 +282,8 @@ void speck_test();
 void blake3_test();
 void kupyna_test();
 void skein_test();
+void legacy_ciphers_test();
+void estream_test();
 void cts_test();
 void cfb_segment_test();
 void ocb_test();

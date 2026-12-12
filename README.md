@@ -95,7 +95,8 @@ DataForge combines multiple types of data transformations in one consistent fram
 ### 5. Encryption / Decryption
 - Block ciphers: AES (Rijndael), Belt (STB 34.101.31), Kuznyechik and Magma (GOST R 34.12-2015),
   Camellia, ARIA, SEED, SM4, LEA, HIGHT, Kalyna (DSTU 7624), SIMON, SPECK, Twofish, Serpent, RC5, RC6, CAST5,
-  IDEA, Blowfish, DES / Triple DES, RC2
+  IDEA, Blowfish, DES / Triple DES, RC2; for compatibility: DESX, TEA, XTEA, SKIPJACK, SAFER K/SK, NOEKEON, MARS,
+  SHACAL-2, Threefish-256 / 512 / 1024
 - Modes: ECB, CBC (also with ciphertext stealing CS1/CS2/CS3), PCBC, CFB (also CFB-8, CFB-1), OFB, CTR; XTS (disk sectors); authenticated GCM, CCM, OCB, EAX, SIV, AES-GCM-SIV and MGM; key wrap KW and KWP (RFC 3394, RFC 5649); the Belt modes (DWP, CHE,
   WBL, KWP, SDE, BDE, FMT)
 - Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, RC4

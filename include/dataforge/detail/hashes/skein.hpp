@@ -17,9 +17,7 @@
 //   K = 0, or UBI(0, key, Key); G0 = UBI(K, config, Cfg) with the config "SHA3", version 1, the
 //   output length in bits; G1 = UBI(G0, M, Msg); the output: UBI(G1, LE64(i), Out) for i = 0, 1, ...
 //
-// Threefish: Nw words (4, 8, 16); 72 rounds (80 for Threefish-1024) of MIX (a += b, b = b <<< R ^ a)
-// on the word pairs of the reference implementation; a subkey every 4 rounds from the key words, their
-// parity word (C240 ^ ...), the tweak and the subkey number.
+// Threefish: see detail/ciphers/threefish.hpp.
 
 #include <algorithm>
 #include <bit>
@@ -30,10 +28,9 @@
 #include <vector>
 
 #include "../quarks.hpp"
+#include "../ciphers/threefish.hpp"
 
 namespace dataforge::skein_detail {
-
-inline uint_least64_t rol(uint_least64_t v, unsigned int n) noexcept { return (v << n) | (v >> (64 - n)); }
 
 inline uint_least64_t load64(const unsigned char* p) noexcept
 {
@@ -42,77 +39,14 @@ inline uint_least64_t load64(const unsigned char* p) noexcept
     return v;
 }
 
-template <size_t Nw> struct threefish_params;
-
-template <> struct threefish_params<4>
-{
-    static constexpr unsigned int rounds = 72;
-    static constexpr unsigned char rot[8][2] = { { 14, 16 }, { 52, 57 }, { 23, 40 }, { 5, 37 }, { 25, 33 }, { 46, 12 }, { 58, 22 }, { 32, 32 } };
-    // the word pairs of the 4 rounds of a subkey period: (idx[2j], idx[2j+1])
-    static constexpr unsigned char idx[4][4] = { { 0, 1, 2, 3 }, { 0, 3, 2, 1 }, { 0, 1, 2, 3 }, { 0, 3, 2, 1 } };
-};
-
-template <> struct threefish_params<8>
-{
-    static constexpr unsigned int rounds = 72;
-    static constexpr unsigned char rot[8][4] = {
-        { 46, 36, 19, 37 }, { 33, 27, 14, 42 }, { 17, 49, 36, 39 }, { 44, 9, 54, 56 },
-        { 39, 30, 34, 24 }, { 13, 50, 10, 17 }, { 25, 29, 39, 43 }, { 8, 35, 56, 22 }
-    };
-    static constexpr unsigned char idx[4][8] = {
-        { 0, 1, 2, 3, 4, 5, 6, 7 }, { 2, 1, 4, 7, 6, 5, 0, 3 }, { 4, 1, 6, 3, 0, 5, 2, 7 }, { 6, 1, 0, 7, 2, 5, 4, 3 }
-    };
-};
-
-template <> struct threefish_params<16>
-{
-    static constexpr unsigned int rounds = 80;
-    static constexpr unsigned char rot[8][8] = {
-        { 24, 13, 8, 47, 8, 17, 22, 37 }, { 38, 19, 10, 55, 49, 18, 23, 52 },
-        { 33, 4, 51, 13, 34, 41, 59, 17 }, { 5, 20, 48, 41, 47, 28, 16, 25 },
-        { 41, 9, 37, 31, 12, 47, 44, 30 }, { 16, 34, 56, 51, 4, 53, 42, 41 },
-        { 31, 44, 47, 46, 19, 42, 44, 25 }, { 9, 48, 35, 52, 23, 31, 37, 20 }
-    };
-    static constexpr unsigned char idx[4][16] = {
-        { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 },
-        { 0, 9, 2, 13, 6, 11, 4, 15, 10, 7, 12, 3, 14, 5, 8, 1 },
-        { 0, 7, 2, 5, 4, 3, 6, 1, 12, 15, 14, 13, 8, 11, 10, 9 },
-        { 0, 15, 2, 11, 6, 13, 4, 9, 14, 1, 8, 5, 10, 3, 12, 7 }
-    };
-};
-
 // Threefish-(64 Nw) encryption of p with the key k and the tweak t
 template <size_t Nw>
 void threefish(const uint_least64_t* k, const uint_least64_t* t, const uint_least64_t* p, uint_least64_t* out) noexcept
 {
-    using par = threefish_params<Nw>;
-    uint_least64_t key[Nw + 1], tw[3] = { t[0], t[1], t[0] ^ t[1] };
-    key[Nw] = 0x1bd11bdaa9fc1a22ull;
-    for (size_t i = 0; i < Nw; ++i) {
-        key[i] = k[i];
-        key[Nw] ^= k[i];
-    }
-    uint_least64_t x[Nw];
-    auto inject = [&](unsigned int s) {
-        for (size_t i = 0; i < Nw; ++i) x[i] += key[(s + i) % (Nw + 1)];
-        x[Nw - 3] += tw[s % 3];
-        x[Nw - 2] += tw[(s + 1) % 3];
-        x[Nw - 1] += s;
-    };
-    for (size_t i = 0; i < Nw; ++i) x[i] = p[i];
-    inject(0);
-    for (unsigned int d = 0; d < par::rounds; ++d) {
-        const unsigned char* ix = par::idx[d % 4];
-        const unsigned char* r = par::rot[d % 8];
-        for (size_t j = 0; j < Nw / 2; ++j) {
-            uint_least64_t& a = x[ix[2 * j]];
-            uint_least64_t& b = x[ix[2 * j + 1]];
-            a += b;
-            b = rol(b, r[j]) ^ a;
-        }
-        if (d % 4 == 3) inject(d / 4 + 1);
-    }
-    for (size_t i = 0; i < Nw; ++i) out[i] = x[i];
+    threefish_detail::schedule<Nw> s;
+    s.set_key(k);
+    s.set_tweak(t);
+    s.encrypt(p, out);
 }
 
 enum : unsigned int { type_key = 0, type_cfg = 4, type_msg = 48, type_out = 63 };
