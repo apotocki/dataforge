@@ -88,7 +88,8 @@ DataForge combines multiple types of data transformations in one consistent fram
 - MD2, MD4, MD5, MD6
 - RIPEMD, Tiger
 - SHA1, SHA2, SHA3 (also SHAKE128 / SHAKE256)
-- Belt, GOST, Streebog, Whirlpool, Blake
+- Belt, GOST, Streebog, Whirlpool, Blake, BLAKE3 (also keyed and key derivation)
+- Kupyna (DSTU 7564), Skein-256 / 512 / 1024 (also Skein-MAC)
 - Ascon-Hash256, Ascon-XOF128, Ascon-CXOF128 (NIST SP 800-232)
 
 ### 5. Encryption / Decryption

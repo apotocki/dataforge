@@ -159,6 +159,7 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\belt.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\belt.ipp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\blake.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\blake3.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\blake.ipp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\bytes_to_md6_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\digest_generic_pusher.hpp" />
@@ -167,6 +168,8 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\kdf.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\siphash.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\kmac.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\kupyna.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\skein.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\gost.ipp" />
@@ -235,11 +238,14 @@
     <ClInclude Include="..\include\dataforge\detail\utility\digest_base.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\belt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\blake.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\blake3.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\gost.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\hmac.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\kdf.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\siphash.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\kmac.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\kupyna.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\skein.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\ascon.hpp" />
