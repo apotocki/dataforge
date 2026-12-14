@@ -1,7 +1,19 @@
 cmake_minimum_required(VERSION 3.15)
 project(dataforge_tests LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+# RSA (include/dataforge/pubkey/rsa.hpp) computes with numetron and needs C++23: given a numetron checkout, the tests
+# are built as C++23 with its library (its lib/CMakeLists.txt, with the x86-64 assembly); without it they stay C++20
+# and the RSA test is skipped. On Windows otok supplies numetron (otok.toml).
+set(DATAFORGE_NUMETRON_DIR "" CACHE PATH "A numetron checkout (https://github.com/apotocki/numetron) for the RSA tests")
+if (DATAFORGE_NUMETRON_DIR)
+    set(CMAKE_CXX_STANDARD 23)
+    enable_language(ASM)
+    add_subdirectory(${DATAFORGE_NUMETRON_DIR}/lib ${CMAKE_CURRENT_BINARY_DIR}/numetron-lib)
+    message(STATUS "DataForge: RSA tests with numetron at ${DATAFORGE_NUMETRON_DIR} (C++23)")
+else()
+    set(CMAKE_CXX_STANDARD 20)
+    message(STATUS "DataForge: no DATAFORGE_NUMETRON_DIR, the RSA test is skipped (C++20)")
+endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # ---------------------------------------------------------------------------
@@ -115,6 +127,10 @@ function(add_accel_test_target PROFILE_NAME PROFILE_VALUE)
     target_compile_definitions(${TARGET} PRIVATE
         DATAFORGE_ACCEL_PROFILE=${PROFILE_VALUE})
     target_link_libraries(${TARGET} PRIVATE ${DEPS})
+    if (DATAFORGE_NUMETRON_DIR)
+        target_link_libraries(${TARGET} PRIVATE numetron)
+        target_include_directories(${TARGET} PRIVATE ${DATAFORGE_NUMETRON_DIR}/include)
+    endif()
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         target_compile_options(${TARGET} PRIVATE -Wall -Wextra -Wpedantic)
     endif()

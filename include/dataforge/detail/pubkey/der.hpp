@@ -166,6 +166,16 @@ struct der_reader
         return true;
     }
 
+    // a non-negative minimal INTEGER of any size: its big-endian bytes without the leading zero (none for 0)
+    bool unsigned_integer(std::span<const unsigned char>& magnitude) noexcept
+    {
+        std::span<const unsigned char> c;
+        if (!next(0x02, c) || c.empty() || (c[0] & 0x80)) return false;
+        if (c.size() > 1 && c[0] == 0 && !(c[1] & 0x80)) return false;
+        magnitude = c[0] == 0 ? c.subspan(1) : c;
+        return true;
+    }
+
     // a non-negative minimal INTEGER of at most size bytes, as size big-endian bytes
     bool integer(unsigned char* out, size_t size) noexcept
     {

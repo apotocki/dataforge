@@ -27,6 +27,9 @@
     <ClCompile Include="..\tests\test_keys.cpp">
       <Filter>test</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\test_rsa.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_gost3410.cpp">
       <Filter>test</Filter>
     </ClCompile>

@@ -879,6 +879,9 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\keys.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\rsa.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\pubkey\der.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
@@ -907,6 +910,9 @@
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\pubkey\pem.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\rsa.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp">

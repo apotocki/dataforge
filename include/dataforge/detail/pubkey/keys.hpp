@@ -10,7 +10,9 @@
 // The key formats: PKCS#8 PrivateKeyInfo / OneAsymmetricKey (RFC 5208, RFC 5958), SubjectPublicKeyInfo
 // (RFC 5280) and the ECPrivateKey of SEC 1 (RFC 5915), for the keys of curve25519.hpp and curve448.hpp
 // (RFC 8410), ecdsa.hpp (RFC 5480), sm2.hpp (GB/T 35276, as OpenSSL) and gost3410.hpp (RFC 9215, the
-// private key as the OpenSSL gost-engine). key_traits<TagT> knows one key type.
+// private key as the OpenSSL gost-engine); RSA (RFC 8017, RFC 3279), whose keys are the DER structures of
+// PKCS#1, so that this header needs no arithmetic of RSA (rsa.hpp, C++23, has it). key_traits<TagT> knows one
+// key type.
 
 #include <algorithm>
 #include <span>
@@ -41,6 +43,9 @@ struct ed448_key_t { static constexpr const char* name = "ed448"; };
 inline constexpr ed448_key_t ed448_key{};
 struct sm2_key_t { static constexpr const char* name = "sm2"; };
 inline constexpr sm2_key_t sm2_key{};
+// RSA: the private key is the RSAPrivateKey of PKCS#1 in DER, the public key the RSAPublicKey (rsa.hpp)
+struct rsa_key_t { static constexpr const char* name = "rsa"; };
+inline constexpr rsa_key_t rsa_key{};
 
 // a key read from DER without knowing its type
 struct key_info
@@ -62,6 +67,7 @@ namespace keys_detail {
 using bytes = std::vector<unsigned char>;
 using cspan = std::span<const unsigned char>;
 using der_detail::der_bit_string;
+using der_detail::der_integer;
 using der_detail::der_octets;
 using der_detail::der_oid;
 using der_detail::der_reader;
@@ -492,6 +498,108 @@ template <> struct key_traits<gost_512_c_t> : gost_traits<gost_512_c_t>
     static constexpr const char* aliases[1] = { nullptr };
 };
 
+// RSA: rsaEncryption with NULL parameters (read also without them); the RSAPrivateKey in the OCTET STRING of
+// PKCS#8, the RSAPublicKey in the BIT STRING of SubjectPublicKeyInfo
+
+// the integers of an RSAPrivateKey (big-endian, without leading zeros)
+struct rsa_private_view
+{
+    cspan n, e, d, p, q, dp, dq, qinv;
+};
+
+enum class rsa_parse { ok, malformed, multi_prime };
+
+// RSAPrivateKey: SEQUENCE { version 0, n, e, d, p, q, d mod (p - 1), d mod (q - 1), q^-1 mod p } (version 1,
+// multi-prime, is not read); n odd and e > 1. The values are not checked against each other here.
+inline rsa_parse parse_rsa_private(cspan der, rsa_private_view& k) noexcept
+{
+    der_reader outer{ der };
+    cspan seq;
+    unsigned v;
+    if (!outer.next(0x30, seq) || !outer.empty()) return rsa_parse::malformed;
+    der_reader r{ seq };
+    if (!r.small_integer(v) || v > 1) return rsa_parse::malformed;
+    if (v == 1) return rsa_parse::multi_prime;
+    for (cspan* f : { &k.n, &k.e, &k.d, &k.p, &k.q, &k.dp, &k.dq, &k.qinv }) {
+        if (!r.unsigned_integer(*f) || f->empty()) return rsa_parse::malformed;
+    }
+    if (!r.empty() || !(k.n.back() & 1) || (k.e.size() == 1 && k.e[0] < 3)) return rsa_parse::malformed;
+    return rsa_parse::ok;
+}
+
+// RSAPublicKey: SEQUENCE { n, e }; n odd and e > 1
+inline bool parse_rsa_public(cspan der, cspan& n, cspan& e) noexcept
+{
+    der_reader outer{ der };
+    cspan seq;
+    if (!outer.next(0x30, seq) || !outer.empty()) return false;
+    der_reader r{ seq };
+    if (!r.unsigned_integer(n) || !r.unsigned_integer(e) || !r.empty()) return false;
+    return !n.empty() && (n.back() & 1) && !e.empty() && !(e.size() == 1 && e[0] < 3);
+}
+
+inline bytes rsa_public_der(cspan n, cspan e)
+{
+    bytes c;
+    der_integer(c, n.data(), n.size());
+    der_integer(c, e.data(), e.size());
+    return der_sequence(c);
+}
+
+template <> struct key_traits<rsa_key_t>
+{
+    static constexpr const char* oid = "1.2.840.113549.1.1.1";
+
+    static bytes algorithm()
+    {
+        bytes c = der_oid(oid);
+        c.push_back(0x05); // NULL
+        c.push_back(0);
+        return der_sequence(c);
+    }
+
+    static bool match(cspan oid_tlv, cspan params)
+    {
+        return same(oid_tlv, der_oid(oid)) && (params.empty() || (params.size() == 2 && params[0] == 0x05 && params[1] == 0));
+    }
+
+    static rsa_private_view view(cspan k)
+    {
+        rsa_private_view v;
+        switch (parse_rsa_private(k, v)) {
+        case rsa_parse::ok: return v;
+        case rsa_parse::multi_prime: fail<rsa_key_t>("multi-prime RSAPrivateKey (version 1) is not supported");
+        default: fail<rsa_key_t>("wrong RSAPrivateKey");
+        }
+    }
+
+    static bytes private_payload(cspan k) { view(k); return bytes(k.begin(), k.end()); }
+
+    static private_parts read_private(cspan payload)
+    {
+        view(payload);
+        private_parts p;
+        p.key.assign(payload.begin(), payload.end());
+        return p;
+    }
+
+    static bytes public_bits(cspan pub)
+    {
+        cspan n, e;
+        if (!parse_rsa_public(pub, n, e)) fail<rsa_key_t>("wrong RSAPublicKey");
+        return bytes(pub.begin(), pub.end());
+    }
+
+    static bytes read_public(cspan bits) { return public_bits(bits); }
+    static bytes canonical_public(cspan pub) { return public_bits(pub); }
+
+    static bytes public_of(cspan k)
+    {
+        const rsa_private_view v = view(k);
+        return rsa_public_der(v.n, v.e);
+    }
+};
+
 template <typename TagT>
 concept KeyType = requires { key_traits<TagT>::algorithm(); };
 
@@ -503,7 +611,8 @@ using all_key_types = std::tuple<
     ec_p256_t, ec_p384_t, ec_p521_t, ec_secp256k1_t, ec_brainpool_p256r1_t, ec_brainpool_p384r1_t, ec_brainpool_p512r1_t,
     sm2_key_t,
     gost_256_test_t, gost_256_a_t, gost_256_b_t, gost_256_c_t, gost_256_d_t,
-    gost_512_test_t, gost_512_a_t, gost_512_b_t, gost_512_c_t>;
+    gost_512_test_t, gost_512_a_t, gost_512_b_t, gost_512_c_t,
+    rsa_key_t>;
 
 // calls f(TagT{}) for the first key type the AlgorithmIdentifier names; false if none
 template <typename F>
@@ -642,7 +751,7 @@ bytes to_spki(cspan pub)
     return der_sequence(c);
 }
 
-// the private key of a PKCS#8 (or, for the EC types, SEC 1) key of the type; also its public key
+// the private key of a PKCS#8 (or, for the EC types, SEC 1; for RSA, PKCS#1) key of the type; also its public key
 template <typename TagT>
 private_parts from_private_der(cspan der)
 {
@@ -661,6 +770,10 @@ private_parts from_private_der(cspan der)
         cspan curve_oid;
         if (!sec1_curve(der, curve_oid)) fail<TagT>("neither PKCS#8 nor ECPrivateKey");
         out = T::read_private(der);
+    } else if constexpr (std::is_same_v<TagT, rsa_key_t>) {
+        rsa_private_view v;
+        if (parse_rsa_private(der, v) == rsa_parse::malformed) fail<TagT>("neither PKCS#8 nor RSAPrivateKey");
+        out = T::read_private(der);
     } else {
         fail<TagT>("not PKCS#8");
     }
@@ -672,6 +785,10 @@ template <typename TagT>
 bytes from_public_der(cspan der)
 {
     using T = key_traits<TagT>;
+    if constexpr (std::is_same_v<TagT, rsa_key_t>) { // or the RSAPublicKey of PKCS#1
+        cspan n, e;
+        if (parse_rsa_public(der, n, e)) return bytes(der.begin(), der.end());
+    }
     const spki_parts p = parse_spki(der);
     if (!T::match(p.alg.oid, p.alg.params)) fail<TagT>(other_type(p.alg.oid, p.alg.params));
     return T::read_public(p.bits);
@@ -688,6 +805,7 @@ inline key_info read_private(cspan der)
         info.public_key = key_traits<tag_t>::public_of(info.private_key);
     };
     cspan curve_oid;
+    rsa_private_view rsa;
     if (is_pkcs8(der)) {
         const pkcs8_parts p = parse_pkcs8(der);
         if (!with_key_type(p.alg.oid, p.alg.params, fill)) fail_format("an unknown key type");
@@ -695,8 +813,10 @@ inline key_info read_private(cspan der)
         if (curve_oid.empty()) fail_format("ECPrivateKey without the curve");
         const bytes ec = der_oid(oid_ec_public_key);
         if (!with_key_type(ec, curve_oid, fill)) fail_format("ECPrivateKey of an unknown curve");
+    } else if (parse_rsa_private(der, rsa) != rsa_parse::malformed) {
+        fill(rsa_key_t{});
     } else {
-        fail_format("neither PKCS#8 nor ECPrivateKey");
+        fail_format("neither PKCS#8 nor ECPrivateKey nor RSAPrivateKey");
     }
     return info;
 }
@@ -704,6 +824,12 @@ inline key_info read_private(cspan der)
 inline key_info read_public(cspan der)
 {
     key_info info;
+    cspan n, e;
+    if (parse_rsa_public(der, n, e)) { // the RSAPublicKey of PKCS#1
+        info.algorithm = rsa_key_t::name;
+        info.public_key.assign(der.begin(), der.end());
+        return info;
+    }
     const spki_parts p = parse_spki(der);
     if (!with_key_type(p.alg.oid, p.alg.params, [&](auto tag) {
         using tag_t = decltype(tag);
