@@ -74,6 +74,19 @@ license = "0BSD"
 tool-dependencies = ["cmake@4.5.1", "ninja@1.13.2"]
 
 [[package]]
+library = "numetron"
+target = "windows"
+build-on = ["windows/msvc"]
+recipe = "git"
+version = "0.1.0"
+revision = 1
+recipe-source = { git = "https://git.e-poison.com/sasha/recipes.git", commit = "cc90953b7ea2428598a8988a097967edd6519931", path = "numetron" }
+recipe-sha256 = "3e50dc2f443ea1b540ba455b81bafd5e30c7e755ccf02a781330cd24bdd76a30"
+source = { git = "https://github.com/apotocki/numetron", commit = "35ddb10f4b14e8046e77f98cf98c38ca2d82c4c9" }
+license = "MIT AND BSL-1.0"
+tool-dependencies = ["cmake@4.5.1", "ninja@1.13.2"]
+
+[[package]]
 library = "zlib"
 target = "windows"
 build-on = ["windows/msvc"]

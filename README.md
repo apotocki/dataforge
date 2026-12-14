@@ -109,9 +109,11 @@ DataForge combines multiple types of data transformations in one consistent fram
 - Public key: X25519, X448 (RFC 7748); Ed25519, Ed25519ctx, Ed25519ph, Ed448, Ed448ph (RFC 8032); ECDSA (RFC 6979
   deterministic or random k) and ECDH on P-256, P-384, P-521, secp256k1, brainpoolP256r1 / P384r1 / P512r1; GOST R
   34.10-2012 signature and VKO on the TC26 / CryptoPro curves; SM2
-  (GB/T 32918) signature, encryption and key exchange over sm2p256v1
-- Key formats: PKCS#8, SubjectPublicKeyInfo, SEC 1 ECPrivateKey in DER and PEM for all of these keys (as OpenSSL
-  and gost-engine write them); encrypted PKCS#8 (PBES2: PBKDF2 or scrypt, AES-CBC)
+  (GB/T 32918) signature, encryption and key exchange over sm2p256v1; RSA (RFC 8017: PKCS#1 v1.5 and PSS
+  signatures, OAEP and PKCS#1 v1.5 encryption, key generation; C++23 with
+  [numetron](https://github.com/apotocki/numetron))
+- Key formats: PKCS#8, SubjectPublicKeyInfo, SEC 1 ECPrivateKey, PKCS#1 in DER and PEM for all of these keys (as
+  OpenSSL and gost-engine write them); encrypted PKCS#8 (PBES2: PBKDF2 or scrypt, AES-CBC)
 - Identity-based: SM9 (GM/T 0044, GB/T 38635) signature, encryption (KDF stream or SM4), key encapsulation and key exchange
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules
