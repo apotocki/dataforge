@@ -91,6 +91,8 @@ TEST(DataforgeTest, keys) { keys_test(); }
 TEST(DataforgeTest, rsa) { rsa_test(); }
 TEST(DataforgeTest, dsa) { dsa_test(); }
 TEST(DataforgeTest, dh) { dh_test(); }
+TEST(DataforgeTest, ml_kem) { ml_kem_test(); }
+TEST(DataforgeTest, ml_dsa) { ml_dsa_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }

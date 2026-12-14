@@ -27,6 +27,8 @@
 #include "../../pubkey/ecdsa.hpp"
 #include "../../pubkey/gost3410.hpp"
 #include "../../pubkey/sm2.hpp"
+#include "../../pubkey/ml_dsa.hpp"
+#include "../../pubkey/ml_kem.hpp"
 #include "der.hpp"
 #include "ffc.hpp"
 
@@ -604,6 +606,91 @@ template <> struct key_traits<rsa_key_t>
     }
 };
 
+// ML-KEM, ML-DSA (draft-ietf-lamps-kyber-certificates, draft-ietf-lamps-dilithium-certificates): no parameters;
+// the private key a CHOICE { seed [0] OCTET STRING, expandedKey OCTET STRING, both SEQUENCE { seed, expandedKey } }
+// in the OCTET STRING of PKCS#8 (written as both from a seed, as OpenSSL 3.5 writes it, as expandedKey from an
+// expanded key), the public key the bytes of the BIT STRING
+template <typename TagT, bool Kem>
+struct ml_traits
+{
+    static bytes oid() { return der_oid(key_traits<TagT>::oid); }
+    static bytes algorithm() { return der_sequence(oid()); }
+    static bool match(cspan oid_tlv, cspan params) { return params.empty() && same(oid_tlv, oid()); }
+
+    static bytes expanded(cspan k)
+    {
+        if constexpr (Kem) return ml_kem_expanded_private_key(TagT{}, k);
+        else return ml_dsa_expanded_private_key(TagT{}, k);
+    }
+
+    static bytes private_payload(cspan k)
+    {
+        bytes o;
+        if (k.size() == TagT::seed_size) {
+            bytes c, e = expanded(k);
+            der_octets(c, k.data(), k.size());
+            der_octets(c, e.data(), e.size());
+            o = der_sequence(c);
+            wipe(c.data(), c.size());
+            wipe(e.data(), e.size());
+        } else {
+            bytes e = expanded(k); // checked
+            der_octets(o, e.data(), e.size());
+            wipe(e.data(), e.size());
+        }
+        return o;
+    }
+
+    static private_parts read_private(cspan payload)
+    {
+        der_reader r{ payload };
+        cspan seed, ex, seq;
+        private_parts p;
+        if (r.peek() == 0x80) {
+            if (!r.next(0x80, seed) || !r.empty() || seed.size() != TagT::seed_size) fail<TagT>("wrong private key (seed)");
+            p.key.assign(seed.begin(), seed.end());
+        } else if (r.peek() == 0x04) {
+            if (!r.next(0x04, ex) || !r.empty()) fail<TagT>("wrong private key (expandedKey)");
+            p.key = expanded(ex);
+        } else {
+            if (!r.next(0x30, seq) || !r.empty()) fail<TagT>("wrong private key (seed, expandedKey or both expected)");
+            der_reader b{ seq };
+            if (!b.next(0x04, seed) || !b.next(0x04, ex) || !b.empty() || seed.size() != TagT::seed_size) fail<TagT>("wrong private key (both)");
+            bytes e = expanded(seed);
+            const bool consistent = same(e, ex);
+            wipe(e.data(), e.size());
+            if (!consistent) fail<TagT>("the expanded key does not match the seed");
+            p.key.assign(seed.begin(), seed.end());
+        }
+        return p;
+    }
+
+    static bytes public_bits(cspan pub)
+    {
+        if (pub.size() != TagT::public_key_size) fail<TagT>("wrong public key size, " + std::to_string(TagT::public_key_size) + " bytes expected");
+        if constexpr (Kem) {
+            if (!ml_kem_check_public_key(TagT{}, pub)) fail<TagT>("wrong public key (the modulus check failed)");
+        }
+        return bytes(pub.begin(), pub.end());
+    }
+
+    static bytes read_public(cspan bits) { return public_bits(bits); }
+    static bytes canonical_public(cspan pub) { return public_bits(pub); }
+
+    static bytes public_of(cspan k)
+    {
+        if constexpr (Kem) return ml_kem_public_key(TagT{}, k);
+        else return ml_dsa_public_key(TagT{}, k);
+    }
+};
+
+template <> struct key_traits<ml_kem_512_t> : ml_traits<ml_kem_512_t, true> { static constexpr const char* oid = "2.16.840.1.101.3.4.4.1"; };
+template <> struct key_traits<ml_kem_768_t> : ml_traits<ml_kem_768_t, true> { static constexpr const char* oid = "2.16.840.1.101.3.4.4.2"; };
+template <> struct key_traits<ml_kem_1024_t> : ml_traits<ml_kem_1024_t, true> { static constexpr const char* oid = "2.16.840.1.101.3.4.4.3"; };
+template <> struct key_traits<ml_dsa_44_t> : ml_traits<ml_dsa_44_t, false> { static constexpr const char* oid = "2.16.840.1.101.3.4.3.17"; };
+template <> struct key_traits<ml_dsa_65_t> : ml_traits<ml_dsa_65_t, false> { static constexpr const char* oid = "2.16.840.1.101.3.4.3.18"; };
+template <> struct key_traits<ml_dsa_87_t> : ml_traits<ml_dsa_87_t, false> { static constexpr const char* oid = "2.16.840.1.101.3.4.3.19"; };
+
 template <typename TagT>
 concept KeyType = requires { key_traits<TagT>::algorithm(); };
 
@@ -616,7 +703,8 @@ using all_key_types = std::tuple<
     sm2_key_t,
     gost_256_test_t, gost_256_a_t, gost_256_b_t, gost_256_c_t, gost_256_d_t,
     gost_512_test_t, gost_512_a_t, gost_512_b_t, gost_512_c_t,
-    rsa_key_t>;
+    rsa_key_t,
+    ml_kem_512_t, ml_kem_768_t, ml_kem_1024_t, ml_dsa_44_t, ml_dsa_65_t, ml_dsa_87_t>;
 
 // calls f(TagT{}) for the first key type the AlgorithmIdentifier names; false if none
 template <typename F>
