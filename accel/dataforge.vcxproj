@@ -285,6 +285,10 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\gost3410.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\keys.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\rsa.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\bigint.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\ffc.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\dsa.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\dh.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\der.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\random.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp" />
@@ -296,6 +300,8 @@
     <ClInclude Include="..\include\dataforge\pubkey\keys.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\pem.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\rsa.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\dsa.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\dh.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\ascon.hpp" />

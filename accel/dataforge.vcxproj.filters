@@ -882,6 +882,18 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\rsa.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\bigint.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\ffc.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\dsa.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\pubkey\dh.hpp">
+      <Filter>dataforge\detail\pubkey</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\pubkey\der.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
@@ -913,6 +925,12 @@
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\pubkey\rsa.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\dsa.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\dh.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp">

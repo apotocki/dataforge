@@ -89,6 +89,8 @@ TEST(DataforgeTest, ecdsa) { ecdsa_test(); }
 TEST(DataforgeTest, gost3410) { gost3410_test(); }
 TEST(DataforgeTest, keys) { keys_test(); }
 TEST(DataforgeTest, rsa) { rsa_test(); }
+TEST(DataforgeTest, dsa) { dsa_test(); }
+TEST(DataforgeTest, dh) { dh_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }

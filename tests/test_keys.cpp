@@ -1014,11 +1014,14 @@ void key_errors_test()
     der_detail::der_bit_string(spki_xy, good.data() + 1, good.size() - 1);
     EXPECT_THROW_PREFIX((void)public_key_from_der(ec_p256, der_detail::der_sequence(spki_xy)), "p256: wrong public key (04 || x || y or 02 / 03 || x expected)");
 
-    // an unknown algorithm (DSA); RSA with a wrong RSAPublicKey
-    std::vector<unsigned char> dsa = der_detail::der_sequence(der_detail::der_oid("1.2.840.10040.4.1"));
+    // an unknown algorithm (RSASSA-PSS); DSA without parameters; RSA with a wrong RSAPublicKey
+    std::vector<unsigned char> pss = der_detail::der_sequence(der_detail::der_oid("1.2.840.113549.1.1.10"));
     const unsigned char zero = 0;
+    der_detail::der_bit_string(pss, &zero, 1);
+    EXPECT_THROW_PREFIX((void)read_public_key(der_detail::der_sequence(pss)), "key format: an unknown key type");
+    std::vector<unsigned char> dsa = der_detail::der_sequence(der_detail::der_oid("1.2.840.10040.4.1"));
     der_detail::der_bit_string(dsa, &zero, 1);
-    EXPECT_THROW_PREFIX((void)read_public_key(der_detail::der_sequence(dsa)), "key format: an unknown key type");
+    EXPECT_THROW_PREFIX((void)read_public_key(der_detail::der_sequence(dsa)), "key format: wrong parameters of dsa");
     std::vector<unsigned char> rsa = keys_detail::key_traits<rsa_key_t>::algorithm();
     der_detail::der_bit_string(rsa, &zero, 1);
     EXPECT_THROW_PREFIX((void)read_public_key(der_detail::der_sequence(rsa)), "rsa: wrong RSAPublicKey");

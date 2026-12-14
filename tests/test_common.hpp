@@ -294,6 +294,8 @@ void ecdsa_test();
 void gost3410_test();
 void keys_test();
 void rsa_test();
+void dsa_test();
+void dh_test();
 void cts_test();
 void cfb_segment_test();
 void ocb_test();

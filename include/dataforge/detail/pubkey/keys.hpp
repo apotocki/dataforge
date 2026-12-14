@@ -28,6 +28,7 @@
 #include "../../pubkey/gost3410.hpp"
 #include "../../pubkey/sm2.hpp"
 #include "der.hpp"
+#include "ffc.hpp"
 
 namespace dataforge {
 
@@ -50,9 +51,12 @@ inline constexpr rsa_key_t rsa_key{};
 // a key read from DER without knowing its type
 struct key_info
 {
-    std::string algorithm;                  // the name of the key type: "ed25519", "p256", "sm2", "gost256a", ...
+    std::string algorithm;                  // the name of the key type: "ed25519", "p256", "sm2", "gost256a", "rsa", "dsa", "dh", "dhx", ...
     std::vector<unsigned char> private_key; // in the form the functions of the type take (empty for a public key)
-    std::vector<unsigned char> public_key;  // in that form too; for a private key, computed from it
+    std::vector<unsigned char> public_key;  // in that form too; for a private key, computed from it (DSA, DH: only
+                                            // if the key carries it, the arithmetic is in dsa.hpp, dh.hpp)
+    std::vector<unsigned char> parameters;  // DSA, DH: the DER of the domain parameters (Dss-Parms, DHParameter,
+                                            // DomainParameters); empty for the other types
 
     key_info() = default;
     key_info(key_info const&) = default;
@@ -804,19 +808,40 @@ inline key_info read_private(cspan der)
         info.private_key = std::move(pp.key);
         info.public_key = key_traits<tag_t>::public_of(info.private_key);
     };
-    cspan curve_oid;
+    cspan curve_oid, dsa_y, dsa_x;
     rsa_private_view rsa;
     if (is_pkcs8(der)) {
         const pkcs8_parts p = parse_pkcs8(der);
-        if (!with_key_type(p.alg.oid, p.alg.params, fill)) fail_format("an unknown key type");
+        if (!with_key_type(p.alg.oid, p.alg.params, fill)) {
+            ffc_detail::kind k;
+            if (!ffc_detail::kind_of(p.alg.oid, k)) fail_format("an unknown key type");
+            ffc_detail::params_view v;
+            cspan x;
+            if (!ffc_detail::parse_params_der(k, p.alg.params, v)) fail_format(std::string("wrong parameters of ") + ffc_detail::name_of(k));
+            if (!ffc_detail::parse_key_integer(p.payload, x)) fail_format(std::string("wrong private key of ") + ffc_detail::name_of(k));
+            info.algorithm = ffc_detail::name_of(k);
+            info.private_key = k == ffc_detail::kind::dsa ? ffc_detail::padded(x, v.q.size()) : bytes(x.begin(), x.end());
+            info.parameters = ffc_detail::params_der(k, v);
+            if (p.has_public) {
+                cspan y;
+                if (!ffc_detail::parse_key_integer(p.public_bits, y)) fail_format(std::string("wrong public key of ") + ffc_detail::name_of(k));
+                info.public_key = ffc_detail::padded(y, v.p.size());
+            }
+        }
     } else if (sec1_curve(der, curve_oid)) {
         if (curve_oid.empty()) fail_format("ECPrivateKey without the curve");
         const bytes ec = der_oid(oid_ec_public_key);
         if (!with_key_type(ec, curve_oid, fill)) fail_format("ECPrivateKey of an unknown curve");
     } else if (parse_rsa_private(der, rsa) != rsa_parse::malformed) {
         fill(rsa_key_t{});
+    } else if (ffc_detail::params_view v; ffc_detail::parse_dsa_traditional(der, v, dsa_y, dsa_x)) {
+        // the "DSA PRIVATE KEY" of OpenSSL: { 0, p, q, g, y, x }
+        info.algorithm = "dsa";
+        info.private_key = ffc_detail::padded(dsa_x, v.q.size());
+        info.public_key = ffc_detail::padded(dsa_y, v.p.size());
+        info.parameters = ffc_detail::params_der(ffc_detail::kind::dsa, v);
     } else {
-        fail_format("neither PKCS#8 nor ECPrivateKey nor RSAPrivateKey");
+        fail_format("neither PKCS#8 nor ECPrivateKey nor RSAPrivateKey nor DSAPrivateKey");
     }
     return info;
 }
@@ -835,7 +860,17 @@ inline key_info read_public(cspan der)
         using tag_t = decltype(tag);
         info.algorithm = tag_t::name;
         info.public_key = key_traits<tag_t>::read_public(p.bits);
-    })) fail_format("an unknown key type");
+    })) {
+        ffc_detail::kind k;
+        if (!ffc_detail::kind_of(p.alg.oid, k)) fail_format("an unknown key type");
+        ffc_detail::params_view v;
+        cspan y;
+        if (!ffc_detail::parse_params_der(k, p.alg.params, v)) fail_format(std::string("wrong parameters of ") + ffc_detail::name_of(k));
+        if (!ffc_detail::parse_key_integer(p.bits, y)) fail_format(std::string("wrong public key of ") + ffc_detail::name_of(k));
+        info.algorithm = ffc_detail::name_of(k);
+        info.public_key = ffc_detail::padded(y, v.p.size());
+        info.parameters = ffc_detail::params_der(k, v);
+    }
     return info;
 }
 

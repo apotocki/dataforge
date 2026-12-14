@@ -110,8 +110,8 @@ DataForge combines multiple types of data transformations in one consistent fram
   deterministic or random k) and ECDH on P-256, P-384, P-521, secp256k1, brainpoolP256r1 / P384r1 / P512r1; GOST R
   34.10-2012 signature and VKO on the TC26 / CryptoPro curves; SM2
   (GB/T 32918) signature, encryption and key exchange over sm2p256v1; RSA (RFC 8017: PKCS#1 v1.5 and PSS
-  signatures, OAEP and PKCS#1 v1.5 encryption, key generation; C++23 with
-  [numetron](https://github.com/apotocki/numetron))
+  signatures, OAEP and PKCS#1 v1.5 encryption, key generation), DSA (FIPS 186-4, RFC 6979) and finite field DH
+  (the groups of RFC 7919, PKCS#3, X9.42): C++23 with [numetron](https://github.com/apotocki/numetron)
 - Key formats: PKCS#8, SubjectPublicKeyInfo, SEC 1 ECPrivateKey, PKCS#1 in DER and PEM for all of these keys (as
   OpenSSL and gost-engine write them); encrypted PKCS#8 (PBES2: PBKDF2 or scrypt, AES-CBC)
 - Identity-based: SM9 (GM/T 0044, GB/T 38635) signature, encryption (KDF stream or SM4), key encapsulation and key exchange
