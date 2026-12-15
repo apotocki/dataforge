@@ -42,6 +42,9 @@
     <ClCompile Include="..\tests\test_hybrid.cpp">
       <Filter>test</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\test_composite.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_crypto_box.cpp">
       <Filter>test</Filter>
     </ClCompile>

@@ -11,8 +11,9 @@
 // SubjectPublicKeyInfo (RFC 5280) for public keys, the ECPrivateKey of SEC 1 (RFC 5915), in DER or PEM.
 // The key type is the first argument: x25519_key, x448_key, ed25519_key, ed448_key, sm2_key, rsa_key, a
 // curve of ecdsa.hpp (ec_p256, ...) or of gost3410.hpp (gost_256_a, ...), a set of ML-KEM, ML-DSA or SLH-DSA
-// (ml_kem_768, ml_dsa_65, slh_dsa_shake_128f, ...). The keys are in the form the
-// functions of the type take and give (RSA: the RSAPrivateKey and RSAPublicKey of PKCS#1 in DER).
+// (ml_kem_768, ml_dsa_65, slh_dsa_shake_128f, ...), a composite type of composite.hpp (mldsa65_ecdsa_p256_sha512,
+// mlkem768_x25519_sha3_256, ...). The keys are in the form the functions of the type take and give (RSA: the
+// RSAPrivateKey and RSAPublicKey of PKCS#1 in DER).
 //
 //     std::string pem = private_key_to_pem(ed25519_key, priv);       // "PRIVATE KEY"
 //     auto priv = private_key_from_pem(ed25519_key, pem);            // throws if it is another key type

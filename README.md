@@ -118,7 +118,9 @@ DataForge combines multiple types of data transformations in one consistent fram
 - Post-quantum: ML-KEM-512 / 768 / 1024 (FIPS 203), ML-DSA-44 / 65 / 87 (FIPS 204) and the 12 sets of SLH-DSA
   (FIPS 205, SHA2 and SHAKE); the signatures pure and pre-hashed (HashML-DSA, HashSLH-DSA), with contexts,
   deterministic or hedged; the hybrid key exchanges of TLS 1.3 (RFC 10024: X25519MLKEM768,
-  SecP256r1MLKEM768, SecP384r1MLKEM1024; and X448MLKEM1024 of OpenSSL); X-Wing (X25519 + ML-KEM-768)
+  SecP256r1MLKEM768, SecP384r1MLKEM1024; and X448MLKEM1024 of OpenSSL); X-Wing (X25519 + ML-KEM-768); the
+  composite signatures of RFC 10073 (ML-DSA with RSA, ECDSA, Ed25519, Ed448: 18 types) and the composite KEMs of
+  draft-ietf-lamps-pq-composite-kem (ML-KEM with RSA-OAEP, ECDH, X25519, X448: 12 types)
 - Key formats: PKCS#8, SubjectPublicKeyInfo, SEC 1 ECPrivateKey, PKCS#1, the DSA and DH forms in DER and PEM for all of these keys (as
   OpenSSL and gost-engine write them); encrypted PKCS#8 (PBES2: PBKDF2 or scrypt, AES-CBC)
 - Identity-based: SM9 (GM/T 0044, GB/T 38635) signature, encryption (KDF stream or SM4), key encapsulation and key exchange

@@ -31,6 +31,7 @@
 #include "../../pubkey/ml_kem.hpp"
 #include "../../pubkey/slh_dsa.hpp"
 #include "../../pubkey/xwing.hpp"
+#include "composite.hpp"
 #include "der.hpp"
 #include "ffc.hpp"
 
@@ -797,6 +798,168 @@ template <> struct key_traits<xwing_t>
     static bytes public_of(cspan k) { return xwing_public_key(k); }
 };
 
+// The composite ML-DSA (RFC 10073) and ML-KEM (draft-ietf-lamps-pq-composite-kem-24): the OID 1.3.6.1.5.5.7.6.N
+// without parameters, the composite keys themselves in the OCTET STRING of PKCS#8 and in the BIT STRING: the
+// private key the ML seed || the traditional private key, the public key the ML key || the traditional key (the
+// RSAPrivateKey / RSAPublicKey of PKCS#1, an ECPrivateKey with the curve and without the public key / the
+// uncompressed point, the raw keys of Ed25519, Ed448, X25519, X448)
+namespace composite_keys {
+
+using composite_detail::part_kind;
+
+// the number of bits of a big-endian magnitude
+inline size_t bit_length(cspan n) noexcept
+{
+    while (!n.empty() && n[0] == 0) n = n.subspan(1);
+    if (n.empty()) return 0;
+    size_t b = 8 * (n.size() - 1);
+    for (unsigned v = n[0]; v; v >>= 1) ++b;
+    return b;
+}
+
+template <typename TagT, typename PartT>
+void check_rsa_bits(cspan n)
+{
+    if (bit_length(n) != PartT::bits) fail<TagT>("the RSA key must be of " + std::to_string(PartT::bits) + " bits");
+}
+
+// the scalar of the traditional private key (EC), the checked key (RSA, the raw keys)
+template <typename TagT, typename PartT>
+bytes part_private(cspan k)
+{
+    if constexpr (PartT::kind == part_kind::rsa_pss || PartT::kind == part_kind::rsa_pkcs15 || PartT::kind == part_kind::rsa_oaep) {
+        check_rsa_bits<TagT, PartT>(key_traits<rsa_key_t>::view(k).n);
+        return bytes(k.begin(), k.end());
+    } else if constexpr (PartT::kind == part_kind::ecdsa || PartT::kind == part_kind::ecdh) {
+        return key_traits<typename PartT::curve_type>::read_private(k).key;
+    } else {
+        if (k.size() != PartT::private_size) fail<TagT>("wrong size of the traditional private key, " + std::to_string(PartT::private_size) + " bytes expected");
+        return bytes(k.begin(), k.end());
+    }
+}
+
+// ECPrivateKey { 1, the scalar, [0] the curve } without the public key
+template <typename CurveT>
+bytes ec_private_key(cspan scalar)
+{
+    bytes s;
+    der_small_integer(s, 1);
+    der_octets(s, scalar.data(), scalar.size());
+    der_tlv(s, 0xa0, key_traits<CurveT>::curve_oid());
+    bytes r = der_sequence(s);
+    wipe(s.data(), s.size());
+    return r;
+}
+
+template <typename TagT, typename PartT>
+void check_part_public(cspan pub)
+{
+    if constexpr (PartT::kind == part_kind::rsa_pss || PartT::kind == part_kind::rsa_pkcs15 || PartT::kind == part_kind::rsa_oaep) {
+        cspan n, e;
+        if (!parse_rsa_public(pub, n, e)) fail<TagT>("wrong RSAPublicKey");
+        check_rsa_bits<TagT, PartT>(n);
+    } else if constexpr (PartT::kind == part_kind::ecdsa || PartT::kind == part_kind::ecdh) {
+        using curve = typename PartT::curve_type;
+        if (pub.size() != 2 * curve::curve().coord_size() + 1 || pub[0] != 4) fail<TagT>("wrong traditional public key (an uncompressed point expected)");
+        key_traits<curve>::point(pub);
+    } else {
+        if (pub.size() != PartT::public_size) fail<TagT>("wrong size of the traditional public key, " + std::to_string(PartT::public_size) + " bytes expected");
+    }
+}
+
+template <typename PartT>
+bytes part_public_of(cspan k) // k checked by part_private
+{
+    if constexpr (PartT::kind == part_kind::rsa_pss || PartT::kind == part_kind::rsa_pkcs15 || PartT::kind == part_kind::rsa_oaep) {
+        return key_traits<rsa_key_t>::public_of(k);
+    } else if constexpr (PartT::kind == part_kind::ecdsa || PartT::kind == part_kind::ecdh) {
+        bytes d = key_traits<typename PartT::curve_type>::read_private(k).key;
+        bytes o = key_traits<typename PartT::curve_type>::public_of(d);
+        wipe(d.data(), d.size());
+        return o;
+    } else {
+        if constexpr (PartT::kind == part_kind::ed25519) { auto a = ed25519_public_key(k); return bytes(a.begin(), a.end()); }
+        else if constexpr (PartT::kind == part_kind::ed448) { auto a = ed448_public_key(k); return bytes(a.begin(), a.end()); }
+        else if constexpr (PartT::kind == part_kind::x25519) { auto a = x25519_public_key(k); return bytes(a.begin(), a.end()); }
+        else { auto a = x448_public_key(k); return bytes(a.begin(), a.end()); }
+    }
+}
+
+// the parts of a composite private key, public key, signature or ciphertext
+template <typename TagT>
+std::pair<cspan, cspan> split_private(cspan k)
+{
+    if (k.size() <= TagT::ml_private_size) fail<TagT>("wrong private key (too short)");
+    return { k.first(TagT::ml_private_size), k.subspan(TagT::ml_private_size) };
+}
+
+template <typename TagT>
+std::pair<cspan, cspan> split_public(cspan k)
+{
+    if (k.size() <= TagT::ml_public_size) fail<TagT>("wrong public key (too short)");
+    return { k.first(TagT::ml_public_size), k.subspan(TagT::ml_public_size) };
+}
+
+template <typename TagT>
+void check_private(cspan k)
+{
+    const auto [ml, trad] = split_private<TagT>(k);
+    bytes t = part_private<TagT, typename TagT::part_type>(trad);
+    wipe(t.data(), t.size());
+}
+
+template <typename TagT>
+void check_public(cspan pub)
+{
+    const auto [ml, trad] = split_public<TagT>(pub);
+    if constexpr (TagT::is_kem) {
+        if (!ml_kem_check_public_key(typename TagT::ml_type{}, ml)) fail<TagT>("wrong ML-KEM public key (the modulus check failed)");
+    }
+    check_part_public<TagT, typename TagT::part_type>(trad);
+}
+
+template <typename TagT>
+bytes public_of(cspan k)
+{
+    const auto [ml, trad] = split_private<TagT>(k);
+    bytes o;
+    if constexpr (TagT::is_kem) o = ml_kem_public_key(typename TagT::ml_type{}, ml);
+    else o = ml_dsa_public_key(typename TagT::ml_type{}, ml);
+    bytes t = part_private<TagT, typename TagT::part_type>(trad);
+    wipe(t.data(), t.size());
+    append(o, part_public_of<typename TagT::part_type>(trad));
+    return o;
+}
+
+template <typename TagT>
+struct traits
+{
+    static std::string oid_string() { return "1.3.6.1.5.5.7.6." + std::to_string(TagT::oid_arc); }
+    static bytes oid() { return der_oid(oid_string()); }
+    static bytes algorithm() { return der_sequence(oid()); }
+    static bool match(cspan oid_tlv, cspan params) { return params.empty() && same(oid_tlv, oid()); }
+
+    static bytes private_payload(cspan k) { check_private<TagT>(k); return bytes(k.begin(), k.end()); }
+
+    static private_parts read_private(cspan payload)
+    {
+        private_parts p;
+        p.key = private_payload(payload);
+        return p;
+    }
+
+    static bytes public_bits(cspan pub) { check_public<TagT>(pub); return bytes(pub.begin(), pub.end()); }
+    static bytes read_public(cspan bits) { return public_bits(bits); }
+    static bytes canonical_public(cspan pub) { return public_bits(pub); }
+    static bytes public_of(cspan k) { return composite_keys::public_of<TagT>(k); }
+};
+
+}
+
+template <typename TagT>
+requires composite_detail::CompositeType<TagT>
+struct key_traits<TagT> : composite_keys::traits<TagT> {};
+
 template <typename TagT>
 concept KeyType = requires { key_traits<TagT>::algorithm(); };
 
@@ -814,7 +977,16 @@ using all_key_types = std::tuple<
     ml_kem_512_t, ml_kem_768_t, ml_kem_1024_t, ml_dsa_44_t, ml_dsa_65_t, ml_dsa_87_t,
     slh_dsa_sha2_128s_t, slh_dsa_sha2_128f_t, slh_dsa_sha2_192s_t, slh_dsa_sha2_192f_t, slh_dsa_sha2_256s_t, slh_dsa_sha2_256f_t,
     slh_dsa_shake_128s_t, slh_dsa_shake_128f_t, slh_dsa_shake_192s_t, slh_dsa_shake_192f_t, slh_dsa_shake_256s_t, slh_dsa_shake_256f_t,
-    xwing_t>;
+    xwing_t,
+    mldsa44_rsa2048_pss_sha256_t, mldsa44_rsa2048_pkcs15_sha256_t, mldsa44_ed25519_sha512_t, mldsa44_ecdsa_p256_sha256_t,
+    mldsa65_rsa3072_pss_sha512_t, mldsa65_rsa3072_pkcs15_sha512_t, mldsa65_rsa4096_pss_sha512_t, mldsa65_rsa4096_pkcs15_sha512_t,
+    mldsa65_ecdsa_p256_sha512_t, mldsa65_ecdsa_p384_sha512_t, mldsa65_ecdsa_brainpool_p256r1_sha512_t, mldsa65_ed25519_sha512_t,
+    mldsa87_ecdsa_p384_sha512_t, mldsa87_ecdsa_brainpool_p384r1_sha512_t, mldsa87_ed448_shake256_t, mldsa87_rsa3072_pss_sha512_t,
+    mldsa87_rsa4096_pss_sha512_t, mldsa87_ecdsa_p521_sha512_t,
+    mlkem768_rsa2048_sha3_256_t, mlkem768_rsa3072_sha3_256_t, mlkem768_rsa4096_sha3_256_t, mlkem768_x25519_sha3_256_t,
+    mlkem768_ecdh_p256_sha3_256_t, mlkem768_ecdh_p384_sha3_256_t, mlkem768_ecdh_brainpool_p256r1_sha3_256_t,
+    mlkem1024_rsa3072_sha3_256_t, mlkem1024_ecdh_p384_sha3_256_t, mlkem1024_ecdh_brainpool_p384r1_sha3_256_t,
+    mlkem1024_x448_sha3_256_t, mlkem1024_ecdh_p521_sha3_256_t>;
 
 // calls f(TagT{}) for the first key type the AlgorithmIdentifier names; false if none
 template <typename F>
