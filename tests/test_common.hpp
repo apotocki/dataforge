@@ -292,6 +292,7 @@ void sm3_test();
 void zuc_test();
 void sm2_test();
 void sm9_test();
+void sm9_formats_test();
 void curve25519_test();
 void curve448_test();
 void ecdsa_test();

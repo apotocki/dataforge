@@ -41,10 +41,34 @@ enum class sm9_encryption_mode
     sm4_cfb = 8  // IV (16) || SM4-CFB (128-bit feedback)
 };
 
+// C3 of the encryption: SM3(C2 || K2) of the standard (and gmsm), or HMAC-SM3 with the key K2 over C2
+// (GmSSL); the decryption takes either
+enum class sm9_mac
+{
+    sm3,
+    hmac_sm3
+};
+
+// the form of the ciphertext
+enum class sm9_ciphertext_format
+{
+    raw, // C1 (x || y, 64 bytes) || C3 (32) || C2
+    der  // SM9Cipher of GM/T 0080 (GmSSL, gmsm): SEQUENCE { EnType INTEGER, C1 BIT STRING (04 || x || y),
+         //     C3 OCTET STRING, CipherText OCTET STRING }; the decryption takes the mode from EnType
+};
+
 // the hid of the standard
 inline constexpr unsigned char sm9_hid_sign = 0x01;
 inline constexpr unsigned char sm9_hid_exchange = 0x02;
 inline constexpr unsigned char sm9_hid_encrypt = 0x03;
+
+struct sm9_encryption_options
+{
+    sm9_encryption_mode mode = sm9_encryption_mode::stream;
+    sm9_ciphertext_format format = sm9_ciphertext_format::raw;
+    sm9_mac mac = sm9_mac::sm3;
+    unsigned char hid = sm9_hid_encrypt;
+};
 
 namespace sm9_detail {
 
@@ -418,12 +442,37 @@ inline bool sm4_decrypt(sm9_encryption_mode mode, const unsigned char* k1, std::
     return true;
 }
 
+// C3 over C2 with K2 (32 bytes)
+inline void compute_c3(sm9_mac mac, std::span<const unsigned char> c2, const unsigned char* k2, unsigned char* out)
+{
+    sm3_detail::sm3_impl h;
+    if (mac == sm9_mac::sm3) {
+        if (!c2.empty()) h.input(c2.data(), c2.size());
+        h.input(k2, fsize);
+        sm3_digest(h, out);
+        return;
+    }
+    // HMAC-SM3: the key of 32 bytes padded to the block of 64
+    unsigned char pad[64], inner[fsize];
+    for (size_t i = 0; i < 64; ++i) pad[i] = static_cast<unsigned char>((i < fsize ? k2[i] : 0) ^ 0x36);
+    h.input(pad, 64);
+    if (!c2.empty()) h.input(c2.data(), c2.size());
+    sm3_digest(h, inner);
+    for (size_t i = 0; i < 64; ++i) pad[i] ^= 0x36 ^ 0x5c;
+    sm3_detail::sm3_impl o;
+    o.input(pad, 64);
+    o.input(inner, fsize);
+    sm3_digest(o, out);
+    std::fill(pad, pad + 64, static_cast<unsigned char>(0));
+}
+
 // the encryption: C1 (x || y, 64 bytes) || C3 (32) || C2, K1 || K2 = KDF(..., k1len + 32),
-// C2 = M ^ K1 (the stream) or SM4 with K1 (16 bytes), C3 = SM3(C2 || K2)
+// C2 = M ^ K1 (the stream) or SM4 with K1 (16 bytes), C3 = SM3(C2 || K2) or HMAC-SM3(K2, C2)
 inline std::vector<unsigned char> encrypt(g1_affine const& ppube, std::span<const unsigned char> id, unsigned char hid,
-    std::span<const unsigned char> msg, sm9_encryption_mode mode, sm9_random const& rng)
+    std::span<const unsigned char> msg, sm9_encryption_mode mode, sm9_mac mac, sm9_random const& rng)
 {
     check_mode(mode);
+    if (mac != sm9_mac::sm3 && mac != sm9_mac::hmac_sm3) throw std::invalid_argument("sm9: unknown C3 variant");
     const size_t k1len = k1_size(mode, msg.size());
     auto enc = encapsulate(ppube, id, hid, k1len + fsize, k1len, rng);
     std::vector<unsigned char> c2;
@@ -434,10 +483,7 @@ inline std::vector<unsigned char> encrypt(g1_affine const& ppube, std::span<cons
         c2 = sm4_encrypt(mode, enc.key.data(), msg, rng);
     }
     unsigned char c3[fsize];
-    sm3_detail::sm3_impl h;
-    if (!c2.empty()) h.input(c2.data(), c2.size());
-    h.input(enc.key.data() + k1len, fsize);
-    sm3_digest(h, c3);
+    compute_c3(mac, c2, enc.key.data() + k1len, c3);
     std::fill(enc.key.begin(), enc.key.end(), static_cast<unsigned char>(0));
     std::vector<unsigned char> o(enc.c.begin(), enc.c.end());
     o.insert(o.end(), c3, c3 + fsize);
@@ -445,6 +491,7 @@ inline std::vector<unsigned char> encrypt(g1_affine const& ppube, std::span<cons
     return o;
 }
 
+// C3 is checked as either variant
 inline std::vector<unsigned char> decrypt(g2_affine const& de, std::span<const unsigned char> id, std::span<const unsigned char> ct,
     sm9_encryption_mode mode)
 {
@@ -458,15 +505,16 @@ inline std::vector<unsigned char> decrypt(g2_affine const& de, std::span<const u
     const size_t k1len = k1_size(mode, c2.size());
     auto k = decapsulate(de, id, c1, k1len + fsize);
     const bool zero_k1 = k1len && std::all_of(k.begin(), k.begin() + k1len, [](unsigned char x) { return x == 0; });
-    unsigned char u[fsize];
-    sm3_detail::sm3_impl h;
-    if (!c2.empty()) h.input(c2.data(), c2.size());
-    h.input(k.data() + k1len, fsize);
-    sm3_digest(h, u);
-    unsigned char diff = 0;
-    for (size_t i = 0; i < fsize; ++i) diff |= u[i] ^ c3[i];
+    unsigned char u[fsize], v[fsize];
+    compute_c3(sm9_mac::sm3, c2, k.data() + k1len, u);
+    compute_c3(sm9_mac::hmac_sm3, c2, k.data() + k1len, v);
+    unsigned char du = 0, dv = 0;
+    for (size_t i = 0; i < fsize; ++i) {
+        du |= u[i] ^ c3[i];
+        dv |= v[i] ^ c3[i];
+    }
     std::vector<unsigned char> m;
-    bool ok = !diff && !zero_k1;
+    bool ok = (!du || !dv) && !zero_k1;
     if (ok) {
         if (mode == sm9_encryption_mode::stream) {
             m.resize(c2.size());
@@ -481,6 +529,55 @@ inline std::vector<unsigned char> decrypt(g2_affine const& de, std::span<const u
         throw std::runtime_error("sm9: decryption failed");
     }
     return m;
+}
+
+// the raw ciphertext as SM9Cipher
+inline std::vector<unsigned char> cipher_to_der(std::span<const unsigned char> raw, sm9_encryption_mode mode)
+{
+    std::vector<unsigned char> content;
+    der_detail::der_small_integer(content, static_cast<unsigned char>(mode));
+    unsigned char c1[65];
+    c1[0] = 4;
+    std::copy(raw.begin(), raw.begin() + 64, c1 + 1);
+    der_detail::der_bit_string(content, c1, sizeof c1);
+    der_detail::der_octets(content, raw.data() + 64, fsize);
+    der_detail::der_octets(content, raw.data() + 64 + fsize, raw.size() - 64 - fsize);
+    return der_detail::der_sequence(content);
+}
+
+// SM9Cipher as the raw ciphertext and the mode of its EnType
+inline std::vector<unsigned char> cipher_from_der(std::span<const unsigned char> der, sm9_encryption_mode& mode)
+{
+    der_detail::der_reader outer{ der };
+    std::span<const unsigned char> seq, en, c1, c3, c2;
+    if (!outer.next(0x30, seq) || !outer.empty()) throw std::invalid_argument("sm9: malformed ciphertext (SM9Cipher expected)");
+    der_detail::der_reader in{ seq };
+    if (!in.next(0x02, en) || !in.next(0x03, c1) || !in.next(0x04, c3) || !in.next(0x04, c2) || !in.empty()
+        || en.size() != 1 || en[0] & 0x80 || c1.size() != 66 || c1[0] != 0 || c1[1] != 4 || c3.size() != fsize)
+        throw std::invalid_argument("sm9: malformed ciphertext (SM9Cipher expected)");
+    mode = static_cast<sm9_encryption_mode>(en[0]);
+    check_mode(mode);
+    std::vector<unsigned char> raw(c1.begin() + 2, c1.end());
+    raw.insert(raw.end(), c3.begin(), c3.end());
+    raw.insert(raw.end(), c2.begin(), c2.end());
+    return raw;
+}
+
+// the encryption with the options
+inline std::vector<unsigned char> encrypt(g1_affine const& ppube, std::span<const unsigned char> id, std::span<const unsigned char> msg,
+    sm9_encryption_options const& o, sm9_random const& rng)
+{
+    if (o.format != sm9_ciphertext_format::raw && o.format != sm9_ciphertext_format::der) throw std::invalid_argument("sm9: unknown ciphertext format");
+    auto raw = encrypt(ppube, id, o.hid, msg, o.mode, o.mac, rng);
+    return o.format == sm9_ciphertext_format::der ? cipher_to_der(raw, o.mode) : raw;
+}
+
+// the decryption of SM9Cipher
+inline std::vector<unsigned char> decrypt_der(g2_affine const& de, std::span<const unsigned char> id, std::span<const unsigned char> der)
+{
+    sm9_encryption_mode mode;
+    const auto raw = cipher_from_der(der, mode);
+    return decrypt(de, id, raw, mode);
 }
 
 // the key exchange (GM/T 0044.3): the ephemeral R = r Q_peer; then g1, g2, g3 as the standard

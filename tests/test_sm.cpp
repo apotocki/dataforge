@@ -818,6 +818,7 @@ void sm2_test()
 
 // SM9
 #include "dataforge/pubkey/sm9.hpp"
+#include "dataforge/pubkey/sm9_keys.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -1121,6 +1122,253 @@ void sm9_test()
     EXPECT_THROW_PREFIX((void)sm9_sign_message(de, ppube, msg), "sm9: wrong private key");
     EXPECT_FALSE(sm9_verify_message(sm9_sign_master_public_key(ke), "Bob", msg, zero));
     EXPECT_THROW_PREFIX((void)sm9_wrap_key(ppube, "Bob", 0), "sm9: the key size must be positive");
+}
+
+
+namespace {
+
+// GmSSL 3.1 (master of 2026-12-15): gmssl sm9setup / sm9keygen with the passwords P@ssw0rd (master keys) and
+// 123456 (user keys, IDs Alice and Bob), sm9encrypt of "Secret text" to Bob, sm9sign of it by Alice
+const char* const gmssl_sign_msk =
+    "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"
+    "MIIBNjBhBgkqhkiG9w0BBQ0wVDA0BgkqhkiG9w0BBQwwJwQQk2Oqglu09Wr0NqFz\n"
+    "Y4DkVAIDAQAAAgEQMAsGCSqBHM9VAYMRAjAcBggqgRzPVQFoAgQQU1H6NlP3qbJ+\n"
+    "zfEmbkWLoASB0M/Ztd5O9GsKxt4TtkpH0DccY9z86x5Oqh1pa1wjTKs8fDCGwnh4\n"
+    "c6p9cgOnJEJoU47vfcmWHOUEmfCttkSPsA9mMzN+kj3MuBUWypuD4rD8Yrd76U8l\n"
+    "zPWheRqg88QcGmjykF5VGeW5bZf5Rvs4fhMSruvATQ54WwXLZlMcc2STf/mIgHgj\n"
+    "AXKezb5ogEofHr+bgHgCbM1BGi/OV562dBsAXSyrb700DjnpESk68NjFPUCubGE/\n"
+    "MA3psuxndoV5juCMjvYxItPqIYwXWbWhGPQ=\n"
+    "-----END ENCRYPTED PRIVATE KEY-----\n";
+const char* const gmssl_sign_mpk =
+    "-----BEGIN SM9 SIGN MASTER PUBLIC KEY-----\n"
+    "MIGFA4GCAARzHSPK4tb2+FTrikJ5wxcdrcdtwzGRh//mJ6nqDKhYc0oj5MIVg+OL\n"
+    "aOxg+9CcmGWGv9snTZpdWKxCLJvPI4ZuQQ7/EikWJGPqLmZgj+P/n8cr9QiXQtH+\n"
+    "xoZ/wkBA2e94QR1VL3AfkW7e9J1n+APfkoK3cRd8Tgd/MmsjV7Kw6w==\n"
+    "-----END SM9 SIGN MASTER PUBLIC KEY-----\n";
+const char* const gmssl_sign_key =
+    "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"
+    "MIIBVjBhBgkqhkiG9w0BBQ0wVDA0BgkqhkiG9w0BBQwwJwQQHPAn+WQ+dRywYOWW\n"
+    "3y49YwIDAQAAAgEQMAsGCSqBHM9VAYMRAjAcBggqgRzPVQFoAgQQos2hWdIq/KmY\n"
+    "gejxx+Y3RQSB8MbfOM7yXV0MvgDOwB+Smr0ezAVaU3lgv+CpbirMiEejoj7XvqZR\n"
+    "L6jxr/I5XFsc1aLjWMVXejFhwuKGj1Le9/drjeyqKdZCgq80LUZ838uM01S29leu\n"
+    "JIknUd+vIECOD7dCdHzzBFm0DPM+YQ2eC3aFRcFfm0hj0M/aEQai0UXQpb030eb0\n"
+    "HReKMsN+M2yQiV/507dxW8y7zzDTTQqGOwYzbye2nwwiojLYDPA3s3+fRcHW/ImR\n"
+    "Q9qeqpEa8feqBkU4yx2c2TeOhyumn3MtCSGJ8o/LrGYdnhntSUia1wnzc7ehk0bx\n"
+    "YJWqr6s+ScG+mQ==\n"
+    "-----END ENCRYPTED PRIVATE KEY-----\n";
+const char* const gmssl_enc_msk =
+    "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"
+    "MIH2MGEGCSqGSIb3DQEFDTBUMDQGCSqGSIb3DQEFDDAnBBCwnZWvaYlJzFuQVS8N\n"
+    "XPOMAgMBAAACARAwCwYJKoEcz1UBgxECMBwGCCqBHM9VAWgCBBAFVitGVrnBJODR\n"
+    "Yz1DndLDBIGQHQdjqBppoU2QO4+e52LPaF3JWt29FqyATe3S3E1KPpSrZOGCTfFS\n"
+    "hyCAYA/FMVMwl7t97uE3VpLHQjRn7OOxq8eNu9HMD1OCLyIvnCHDeFyJmiAAvI/5\n"
+    "PkegRG9J74vr4kBHWfq4OleKtoT78IBe+p72kw4i4WqisfsS3ywFq8C4uBI/qaNo\n"
+    "hkc0/vdd+Drt\n"
+    "-----END ENCRYPTED PRIVATE KEY-----\n";
+const char* const gmssl_enc_mpk =
+    "-----BEGIN SM9 ENC MASTER PUBLIC KEY-----\n"
+    "MEQDQgAEJTHGVxGZgnh8LLhxqgHm3EOaULhH16W0ZS84E2N2CJE7rVFttqbs9Y6k\n"
+    "B1ReCuqCCrSmKpFg50ZBk1EI3lwl3g==\n"
+    "-----END SM9 ENC MASTER PUBLIC KEY-----\n";
+const char* const gmssl_enc_key =
+    "-----BEGIN ENCRYPTED PRIVATE KEY-----\n"
+    "MIIBVjBhBgkqhkiG9w0BBQ0wVDA0BgkqhkiG9w0BBQwwJwQQfFX+a7s6kf1M2G9u\n"
+    "I2ubpQIDAQAAAgEQMAsGCSqBHM9VAYMRAjAcBggqgRzPVQFoAgQQrKjfbAn/YMLb\n"
+    "5PoZXdewegSB8Ayd3ZyK2Z036yn+9pN3swU4yxS77+i1MgUSGuEaSg+uoTN9xJRG\n"
+    "5WyHaAI20ROh82nFiOACfbU4lX8Qan3lhvU+AyKqtn1KdMSMaIULWzfY3H8ygGpg\n"
+    "iu7mIrcL/fL/5veQYDcM3ucx+1qpO0LKspwpqJjZoqIgUnWDje5mMpZfyAlVzNpd\n"
+    "uax1VrwA71LX8YYD5neeh+dzaXHZ02EPYoodOznuP90ak/fKQeiQs+NhVyfxebTc\n"
+    "MPV5eSYaGDnU7sFZJ8F1ci7w9PPv+RnfYAdklEXp1kSiDhW7emFPtATCOKcGhKD5\n"
+    "fuA4yJMQe8g1CQ==\n"
+    "-----END ENCRYPTED PRIVATE KEY-----\n";
+const char* const gmssl_sm9_ct =
+    "30760201000342000474bb2b8ae31c5291f8c789f21af343554d399b63b3d54592007816458c5ab4dc4b6465e4d1c5db"
+    "f07cb988f74f5279baae1c579f50bd3384b01fdeae41fa6835042097bbec6a6979f75933f2068f5320424c61975a9139"
+    "ba0b4f746dd6d28fb02465040bf5a8baf7a2ee4070814140";
+const char* const gmssl_sm9_sig =
+    "30660420b01d1cf14a68e4cbcc568ee2176cc0587a7ce81485370ad5abf98490cec6d94e034200043e65f70a4670cb07"
+    "f417bf649ba1b4a874e43c7b43aa021d477fd76993b089ca1da2f1fb1c03629820ba2dea8bc335c1378d54f926165d32"
+    "7443497ab54931f6";
+// a PKCS#8 of the algorithm and parameters (the DER of their elements) over the private key
+std::vector<unsigned char> sm9_pkcs8(std::string_view alg_hex, std::vector<unsigned char> const& inner)
+{
+    std::vector<unsigned char> c = from_hex("020100");
+    const auto alg = from_hex(alg_hex);
+    c.push_back(0x30);
+    der_detail::der_length(c, alg.size());
+    c.insert(c.end(), alg.begin(), alg.end());
+    der_detail::der_octets(c, inner.data(), inner.size());
+    return der_detail::der_sequence(c);
+}
+
+}
+
+void sm9_formats_test()
+{
+    const auto msg = bytes_of("Secret text");
+
+    // the keys of GmSSL
+    const auto smk = sm9_private_key_from_pem(gmssl_sign_msk, "P@ssw0rd"sv);
+    const auto emk = sm9_private_key_from_pem(gmssl_enc_msk, "P@ssw0rd"sv);
+    const auto suk = sm9_private_key_from_pem(gmssl_sign_key, "123456"sv);
+    const auto euk = sm9_private_key_from_pem(gmssl_enc_key, "123456"sv);
+    EXPECT_EQ(smk.kind, sm9_key_kind::sign_master);
+    EXPECT_EQ(emk.kind, sm9_key_kind::encrypt_master);
+    EXPECT_EQ(suk.kind, sm9_key_kind::sign_user);
+    EXPECT_EQ(euk.kind, sm9_key_kind::encrypt_user);
+    const auto ppubs = sm9_master_public_key_from_pem(gmssl_sign_mpk);
+    const auto ppube = sm9_master_public_key_from_pem(gmssl_enc_mpk);
+    ASSERT_EQ(ppubs.size(), 129u);
+    ASSERT_EQ(ppube.size(), 65u);
+    EXPECT_EQ(smk.master_public_key, ppubs);
+    EXPECT_EQ(emk.master_public_key, ppube);
+    EXPECT_EQ(suk.master_public_key, ppubs);
+    EXPECT_EQ(euk.master_public_key, ppube);
+    EXPECT_EQ(to_hex(suk.key), to_hex(sm9_sign_user_key(smk.key, "Alice")));
+    EXPECT_EQ(to_hex(euk.key), to_hex(sm9_encrypt_user_key(emk.key, "Bob")));
+    // our master public keys: the same text
+    EXPECT_EQ(sm9_master_public_key_to_pem(ppubs), gmssl_sign_mpk);
+    EXPECT_EQ(sm9_master_public_key_to_pem(ppube), gmssl_enc_mpk);
+
+    // its signature (DER) and ciphertext (SM9Cipher, C3 = HMAC-SM3)
+    EXPECT_TRUE(sm9_verify_message(ppubs, "Alice", msg, from_hex(gmssl_sm9_sig), sm9_hid_sign, sm9_signature_format::der));
+    EXPECT_EQ(push_chunked(int8 | sm9_verify(ppubs, "Alice", from_hex(gmssl_sm9_sig), sm9_hid_sign, sm9_signature_format::der), msg, 4), "");
+    EXPECT_FALSE(sm9_verify_message(ppubs, "Bob", msg, from_hex(gmssl_sm9_sig), sm9_hid_sign, sm9_signature_format::der));
+    const auto ct = from_hex(gmssl_sm9_ct);
+    EXPECT_EQ(sm9_decrypt_message(euk.key, "Bob", ct, sm9_ciphertext_format::der), msg);
+    EXPECT_EQ(from_hex(push_chunked(int8 | sm9_decrypt(euk.key, "Bob", sm9_ciphertext_format::der), ct, 9)), msg);
+    {
+        // C3 is HMAC-SM3(K2, C2)
+        sm9_encryption_mode mode;
+        const auto raw = sm9_detail::cipher_from_der(ct, mode);
+        EXPECT_EQ(mode, sm9_encryption_mode::stream);
+        EXPECT_EQ(sm9_decrypt_message(euk.key, "Bob", raw), msg);
+        sm9_detail::g1_affine c1;
+        ASSERT_TRUE(sm9_detail::engine().g1().decode(c1, std::span{ raw }.first(64)));
+        const auto k = sm9_detail::decapsulate(sm9_detail::g2_point(euk.key, "key"), bytes_of("Bob"), c1, msg.size() + 32);
+        const auto c2 = std::span{ raw }.subspan(96);
+        const auto mac = push_chunked(int8 | hmac(sm3, std::span{ k }.subspan(msg.size())), c2, 5);
+        EXPECT_EQ(mac, to_hex(std::span{ raw }.subspan(64, 32)));
+        EXPECT_EQ(sm9_detail::cipher_to_der(raw, mode), ct);
+        auto bad = ct;
+        bad.back() ^= 1;
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(euk.key, "Bob", bad, sm9_ciphertext_format::der), "sm9: decryption failed");
+        bad = ct;
+        bad[4] = 3; // EnType
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(euk.key, "Bob", bad, sm9_ciphertext_format::der), "sm9: unknown encryption mode");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(euk.key, "Bob", raw, sm9_ciphertext_format::der), "sm9: malformed ciphertext (SM9Cipher expected)");
+        EXPECT_THROW_PREFIX((void)sm9_decrypt_message(euk.key, "Bob", ct), "sm9: wrong ciphertext, C1 is not a point of G1");
+    }
+
+    // our ciphertexts: both C3 variants, both forms, all modes
+    const sm9_encryption_mode modes[] = { sm9_encryption_mode::stream, sm9_encryption_mode::sm4_ecb, sm9_encryption_mode::sm4_cbc,
+        sm9_encryption_mode::sm4_ofb, sm9_encryption_mode::sm4_cfb };
+    for (auto mode : modes) {
+        for (auto mac : { sm9_mac::sm3, sm9_mac::hmac_sm3 }) {
+            const sm9_encryption_options der_o{ .mode = mode, .format = sm9_ciphertext_format::der, .mac = mac };
+            const auto d = sm9_encrypt_message(ppube, "Bob", msg, der_o);
+            EXPECT_EQ(d[0], 0x30);
+            EXPECT_EQ(sm9_decrypt_message(euk.key, "Bob", d, sm9_ciphertext_format::der), msg);
+            const auto q = from_hex(push_chunked(int8 | sm9_encrypt(ppube, "Bob", der_o), msg, 3));
+            EXPECT_EQ(from_hex(push_chunked(int8 | sm9_decrypt(euk.key, "Bob", sm9_ciphertext_format::der), q, 7)), msg);
+            const auto r = sm9_encrypt_message(ppube, "Bob", msg, sm9_encryption_options{ .mode = mode, .mac = mac });
+            EXPECT_EQ(sm9_decrypt_message(euk.key, "Bob", r, mode), msg);
+            sm9_encryption_mode m2;
+            EXPECT_EQ(sm9_detail::cipher_to_der(sm9_detail::cipher_from_der(d, m2), mode), d);
+            EXPECT_EQ(m2, mode);
+        }
+    }
+    // the same random numbers: the variants differ in C3 only, the forms hold the same parts
+    {
+        const auto r = "033c8616b06704813203dfd00965022ed15975c662337aed648835dc4b1cbe";
+        const auto a = sm9_encrypt_message(ppube, "Bob", msg, sm9_encryption_options{}, fixed_scalar(r));
+        const auto b = sm9_encrypt_message(ppube, "Bob", msg, sm9_encryption_options{ .mac = sm9_mac::hmac_sm3 }, fixed_scalar(r));
+        const auto c = sm9_encrypt_message(ppube, "Bob", msg, sm9_encryption_options{ .format = sm9_ciphertext_format::der, .mac = sm9_mac::hmac_sm3 }, fixed_scalar(r));
+        EXPECT_EQ(to_hex(std::span{ a }.first(64)), to_hex(std::span{ b }.first(64)));
+        EXPECT_EQ(to_hex(std::span{ a }.subspan(96)), to_hex(std::span{ b }.subspan(96)));
+        EXPECT_NE(to_hex(std::span{ a }.subspan(64, 32)), to_hex(std::span{ b }.subspan(64, 32)));
+        EXPECT_EQ(sm9_detail::cipher_to_der(b, sm9_encryption_mode::stream), c);
+    }
+
+    // our keys: GmSSL's texts read back the same keys; a fresh setup
+    auto fast = sm9_pbes2_options();
+    fast.iterations = 1000;
+    for (auto const& k : { smk, emk }) {
+        const auto der = sm9_master_key_to_der(k.kind, k.key);
+        const auto back = sm9_private_key_from_der(der);
+        EXPECT_EQ(back.kind, k.kind);
+        EXPECT_EQ(back.key, k.key);
+        EXPECT_EQ(back.master_public_key, k.master_public_key);
+        const auto e = sm9_private_key_from_pem(sm9_master_key_to_pem(k.kind, k.key, "pw"sv, fast), "pw"sv);
+        EXPECT_EQ(e.key, k.key);
+        EXPECT_EQ(sm9_private_key_from_pem(sm9_master_key_to_pem(k.kind, k.key)).key, k.key);
+    }
+    for (auto const& k : { suk, euk }) {
+        const auto back = sm9_private_key_from_der(sm9_user_key_to_der(k.key, k.master_public_key));
+        EXPECT_EQ(back.kind, k.kind);
+        EXPECT_EQ(back.key, k.key);
+        EXPECT_EQ(back.master_public_key, k.master_public_key);
+        const auto e = sm9_private_key_from_pem(sm9_user_key_to_pem(k.key, k.master_public_key, "pw"sv, fast), "pw"sv);
+        EXPECT_EQ(e.key, k.key);
+        EXPECT_EQ(sm9_private_key_from_pem(sm9_user_key_to_pem(k.key, k.master_public_key)).master_public_key, k.master_public_key);
+    }
+    {
+        const auto ks = sm9_generate_master_key();
+        const auto pem = sm9_master_key_to_pem(sm9_key_kind::sign_master, ks, "secret"sv, fast);
+        EXPECT_NE(pem.find("ENCRYPTED PRIVATE KEY"), std::string::npos);
+        // the PRF as GmSSL writes it: SEQUENCE { the OID 1.2.156.10197.1.401.2 }, no NULL
+        EXPECT_NE(to_hex(pem_decode(pem, "ENCRYPTED PRIVATE KEY")).find("300b06092a811ccf5501831102"), std::string::npos);
+        const auto k = sm9_private_key_from_pem(pem, "secret"sv);
+        EXPECT_EQ(to_hex(k.key), to_hex(ks));
+        EXPECT_EQ(to_hex(k.master_public_key), to_hex(sm9_sign_master_public_key(ks)));
+        EXPECT_THROW_PREFIX((void)sm9_private_key_from_pem(pem, "Secret"sv), "encrypted key: wrong password or damaged data");
+        // the exchange keys are written as encryption keys
+        const auto ke = sm9_generate_master_key();
+        const auto x = sm9_private_key_from_der(sm9_user_key_to_der(sm9_exchange_user_key(ke, "A"), sm9_encrypt_master_public_key(ke)));
+        EXPECT_EQ(x.kind, sm9_key_kind::encrypt_user);
+    }
+
+    // the forms of gmsm: NULL parameters, the bare INTEGER and BIT STRING inside, a bare BIT STRING as the master public key
+    {
+        std::vector<unsigned char> inner;
+        der_detail::der_bit_string(inner, euk.key.data(), euk.key.size());
+        auto k = sm9_private_key_from_der(sm9_pkcs8("06092a811ccf5501822e03" "0500", inner));
+        EXPECT_EQ(k.kind, sm9_key_kind::encrypt_user);
+        EXPECT_EQ(k.key, euk.key);
+        EXPECT_TRUE(k.master_public_key.empty());
+        std::vector<unsigned char> m;
+        der_detail::der_integer(m, smk.key.data(), smk.key.size());
+        k = sm9_private_key_from_der(sm9_pkcs8("06082a811ccf5501822e" "06092a811ccf5501822e01", m));
+        EXPECT_EQ(k.kind, sm9_key_kind::sign_master);
+        EXPECT_EQ(k.master_public_key, ppubs);
+        std::vector<unsigned char> b;
+        der_detail::der_bit_string(b, ppube.data(), ppube.size());
+        EXPECT_EQ(sm9_master_public_key_from_der(b), ppube);
+        // a master key with another master public key
+        std::vector<unsigned char> c;
+        der_detail::der_integer(c, emk.key.data(), emk.key.size());
+        auto other = sm9_encrypt_master_public_key(sm9_generate_master_key());
+        der_detail::der_bit_string(c, other.data(), other.size());
+        EXPECT_THROW_PREFIX((void)sm9_private_key_from_der(sm9_pkcs8("06082a811ccf5501822e" "06092a811ccf5501822e03", der_detail::der_sequence(c))),
+            "sm9: the master public key does not match the master key");
+        EXPECT_THROW_PREFIX((void)sm9_private_key_from_der(sm9_pkcs8("06082a811ccf5501822e" "06092a811ccf5501822e02", m)),
+            "sm9: wrong master key (the parameters sm9sign or sm9encrypt expected)");
+    }
+
+    // errors
+    EXPECT_THROW_PREFIX((void)sm9_master_key_to_der(sm9_key_kind::sign_user, smk.key), "sm9: a master key kind expected");
+    EXPECT_THROW_PREFIX((void)sm9_user_key_to_der(smk.key, ppubs), "sm9: wrong private key size (65 bytes ds or 129 bytes de expected)");
+    EXPECT_THROW_PREFIX((void)sm9_user_key_to_der(suk.key, ppube), "sm9: wrong master public key");
+    EXPECT_THROW_PREFIX((void)sm9_master_public_key_to_der(msg), "sm9: wrong master public key size (65 or 129 bytes expected)");
+    EXPECT_THROW_PREFIX((void)sm9_private_key_from_der(private_key_to_der(ed25519_key, std::vector<unsigned char>(32, 1))),
+        "sm9: not an SM9 key (sm9, sm9sign or sm9encrypt expected)");
+    std::string swapped = gmssl_enc_mpk;
+    swapped.replace(swapped.find("ENC"), 3, "SIGN");
+    swapped.replace(swapped.rfind("ENC"), 3, "SIGN");
+    EXPECT_THROW_PREFIX((void)sm9_master_public_key_from_pem(swapped), "sm9: the master public key does not fit its PEM label");
+    EXPECT_THROW_PREFIX((void)sm9_master_public_key_from_pem(gmssl_enc_key), "sm9: no \"SM9 SIGN MASTER PUBLIC KEY\"");
+    EXPECT_THROW_PREFIX((void)sm9_encrypt_message(ppube, "Bob", msg, sm9_encryption_options{ .mac = static_cast<sm9_mac>(5) }), "sm9: unknown C3 variant");
+    EXPECT_THROW_PREFIX((void)sm9_encrypt_message(ppube, "Bob", msg, sm9_encryption_options{ .format = static_cast<sm9_ciphertext_format>(5) }), "sm9: unknown ciphertext format");
 }
 
 }

@@ -13,7 +13,7 @@
 //     SHA-512, SM3 or Streebog-512) or scrypt (RFC 7914); AES-128/192/256-CBC, SM4-CBC, DES-EDE3-CBC or
 //     DES-CBC with PKCS#7 padding, or Kuznyechik / Magma in CTR-ACPKM, with or without OMAC (RFC 9337).
 //     "ENCRYPTED PRIVATE KEY" in PEM, as OpenSSL 3 writes it (openssl pkcs8 -topk8 -v2 aes-256-cbc,
-//     -scrypt, -v2 sm4-cbc -v2prf hmacWithSM3; gost-engine: -v2 kuznyechik-ctr-acpkm).
+//     -scrypt, -v2 sm4-cbc -v2prf hmacWithSM3; gost-engine: -v2 kuznyechik-ctr-acpkm); also the HMAC-SM3 of GmSSL.
 //   PBES1 (RFC 8018 section 6.1: MD2, MD5 or SHA-1 with DES-CBC or RC2-CBC of 64 bits) and the PBE of
 //     PKCS#12 (RFC 7292 appendix C: SHA-1 with 3-key and 2-key Triple DES, RC2-CBC of 128 or 40 bits,
 //     RC4 of 128 or 40 bits) for the old files (openssl pkcs8 -topk8 -v1 PBE-SHA1-3DES ...). They are
@@ -59,7 +59,9 @@
 namespace dataforge {
 
 enum class pbes2_kdf { pbkdf2, scrypt };
-enum class pbes2_prf { hmac_sha1, hmac_sha224, hmac_sha256, hmac_sha384, hmac_sha512, hmac_sm3, hmac_streebog512 };
+// hmac_sm3_gmssl: HMAC-SM3 under the OID of GmSSL (1.2.156.10197.1.401.2, written without the NULL parameters),
+// which GmSSL alone reads; hmac_sm3 is the hmacWithSM3 of OpenSSL (1.2.156.10197.1.401.3.1)
+enum class pbes2_prf { hmac_sha1, hmac_sha224, hmac_sha256, hmac_sha384, hmac_sha512, hmac_sm3, hmac_streebog512, hmac_sm3_gmssl };
 enum class pbes2_cipher
 {
     aes128_cbc, aes192_cbc, aes256_cbc,
@@ -110,7 +112,7 @@ inline constexpr const char* oid_pbes2 = "1.2.840.113549.1.5.13";
 inline constexpr const char* oid_pbkdf2 = "1.2.840.113549.1.5.12";
 inline constexpr const char* oid_scrypt = "1.3.6.1.4.1.11591.4.11";
 inline constexpr const char* prf_oids[] = { "1.2.840.113549.2.7", "1.2.840.113549.2.8", "1.2.840.113549.2.9",
-    "1.2.840.113549.2.10", "1.2.840.113549.2.11", "1.2.156.10197.1.401.3.1", "1.2.643.7.1.1.4.2" };
+    "1.2.840.113549.2.10", "1.2.840.113549.2.11", "1.2.156.10197.1.401.3.1", "1.2.643.7.1.1.4.2", "1.2.156.10197.1.401.2" };
 inline constexpr const char* cipher_oids[] = { "2.16.840.1.101.3.4.1.2", "2.16.840.1.101.3.4.1.22", "2.16.840.1.101.3.4.1.42",
     "1.2.156.10197.1.104.2", "1.2.840.113549.3.7", "1.3.14.3.2.7",
     "1.2.643.7.1.1.5.2.1", "1.2.643.7.1.1.5.2.2", "1.2.643.7.1.1.5.1.1", "1.2.643.7.1.1.5.1.2" };
@@ -181,7 +183,7 @@ inline bytes derive(pbes2_options const& o, cspan password, cspan salt, size_t s
     case pbes2_prf::hmac_sha256: return pbkdf2(sha256, password, salt, o.iterations, size);
     case pbes2_prf::hmac_sha384: return pbkdf2(sha384, password, salt, o.iterations, size);
     case pbes2_prf::hmac_sha512: return pbkdf2(sha512, password, salt, o.iterations, size);
-    case pbes2_prf::hmac_sm3: return pbkdf2(sm3, password, salt, o.iterations, size);
+    case pbes2_prf::hmac_sm3: case pbes2_prf::hmac_sm3_gmssl: return pbkdf2(sm3, password, salt, o.iterations, size);
     case pbes2_prf::hmac_streebog512: return pbkdf2(streebog512, password, salt, o.iterations, size);
     }
     fail("unknown PRF");
@@ -251,8 +253,10 @@ inline bytes algorithm(pbes2_options const& o, cspan salt, cspan iv)
         der_uint(kdf_params, o.iterations);
         if (o.prf != pbes2_prf::hmac_sha1) { // the default is omitted
             bytes prf = der_oid(prf_oids[static_cast<int>(o.prf)]);
-            prf.push_back(0x05);
-            prf.push_back(0x00);
+            if (o.prf != pbes2_prf::hmac_sm3_gmssl) {
+                prf.push_back(0x05);
+                prf.push_back(0x00);
+            }
             append(kdf_params, der_sequence(prf));
         }
     }

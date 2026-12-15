@@ -300,6 +300,7 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\der.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\random.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\sm9_keys.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\curve25519.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\curve448.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\ecdsa.hpp" />

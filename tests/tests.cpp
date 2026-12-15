@@ -87,6 +87,7 @@ TEST(DataforgeTest, sm3) { sm3_test(); }
 TEST(DataforgeTest, zuc) { zuc_test(); }
 TEST(DataforgeTest, sm2) { sm2_test(); }
 TEST(DataforgeTest, sm9) { sm9_test(); }
+TEST(DataforgeTest, sm9_formats) { sm9_formats_test(); }
 TEST(DataforgeTest, curve25519) { curve25519_test(); }
 TEST(DataforgeTest, curve448) { curve448_test(); }
 TEST(DataforgeTest, ecdsa) { ecdsa_test(); }

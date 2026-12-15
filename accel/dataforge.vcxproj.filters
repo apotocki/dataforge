@@ -927,6 +927,9 @@
     <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\sm9_keys.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\pubkey\curve25519.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
