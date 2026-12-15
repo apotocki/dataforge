@@ -277,6 +277,7 @@ void aegis_test();
 void lea_test();
 void hight_test();
 void kalyna_test();
+void kalyna_dstu_test();
 void simon_test();
 void speck_test();
 void blake3_test();

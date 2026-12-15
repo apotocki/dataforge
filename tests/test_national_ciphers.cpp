@@ -3016,6 +3016,37 @@ void speck_test()
     round_trip([&] { return int8 | speck64(std::span{ key }.first(12), cbc(std::span{ iv }.first(8), padding_type::pkcs)) / int8; },
                [&] { return int8 / speck64(std::span{ key }.first(12), cbc(std::span{ iv }.first(8), padding_type::pkcs)) | int8; }, msg, "SPECK64-CBC");
 
+    // the paper, Appendix C: the 32, 48 and 96-bit blocks (printed most significant first: the bytes here are reversed)
+    DATAFORGE_TEST(base16l | int8 | speck32(from_hex("0001080910111819"), ecb(padding_type::none)) / int8 | base16l, "4c697465"sv, "f24268a8"sv); // Speck32/64
+    DATAFORGE_TEST(base16l | int8 | speck48(from_hex("00010208090a101112"), ecb(padding_type::none)) / int8 | base16l, "72616c6c7920"sv, "dc5a38a549c0"sv); // Speck48/72
+    DATAFORGE_TEST(base16l | int8 | speck48(from_hex("00010208090a10111218191a"), ecb(padding_type::none)) / int8 | base16l, "74686973206d"sv, "5d44b6105e73"sv); // Speck48/96
+    DATAFORGE_TEST(base16l | int8 | speck96(from_hex("00010203040508090a0b0c0d"), ecb(padding_type::none)) / int8 | base16l, "2075736167652c20686f7765"sv, "aa798fdebd627871ab094d9e"sv); // Speck96/96
+    DATAFORGE_TEST(base16l | int8 | speck96(from_hex("00010203040508090a0b0c0d101112131415"), ecb(padding_type::none)) / int8 | base16l, "7665722c20696e2074696d65"sv, "e62e2540e47a8a227210f32b"sv); // Speck96/144
+    round_trip([&] { return int8 | speck32(std::span{ key }.first(8), ctr(std::span{ iv }.first(4))) / int8; },
+               [&] { return int8 / speck32(std::span{ key }.first(8), ctr(std::span{ iv }.first(4))) | int8; }, msg, "SPECK32-CTR");
+    round_trip([&] { return int8 | speck48(std::span{ key }.first(9), ofb(std::span{ iv }.first(6))) / int8; },
+               [&] { return int8 / speck48(std::span{ key }.first(9), ofb(std::span{ iv }.first(6))) | int8; }, msg, "SPECK48-OFB");
+    round_trip([&] { return int8 | speck48(std::span{ key }.first(12), ctr(std::span{ iv }.first(6))) / int8; },
+               [&] { return int8 / speck48(std::span{ key }.first(12), ctr(std::span{ iv }.first(6))) | int8; }, msg, "SPECK48-CTR");
+    round_trip([&] { return int8 | speck96(std::span{ key }.first(18), cbc(std::span{ iv }.first(12), padding_type::pkcs)) / int8; },
+               [&] { return int8 / speck96(std::span{ key }.first(18), cbc(std::span{ iv }.first(12), padding_type::pkcs)) | int8; }, msg, "SPECK96-CBC");
+    round_trip([&] { return int8 | speck96(std::span{ key }.first(12), ctr(iv)) / int8; },
+               [&] { return int8 / speck96(std::span{ key }.first(12), ctr(iv)) | int8; }, msg, "SPECK96-CTR");
+    { // the CTR counter is the IV block as a big-endian number, the carry crosses the 24 and 48-bit words
+        const std::vector<unsigned char> zeros(24);
+        for (auto const& [ivh, nexth] : { std::pair{ "00000000ffff"sv, "000000010000"sv }, std::pair{ "000000000000ffffffffffff"sv, "000000000001000000000000"sv } }) {
+            const auto civ = from_hex(ivh), next = from_hex(nexth);
+            const auto k = std::span{ key }.first(12);
+            const std::string ctr_ks = civ.size() == 6 ? push_chunked(int8 | speck48(k, ctr(civ)) / int8, std::span{ zeros }.first(12), 5)
+                                                       : push_chunked(int8 | speck96(k, ctr(civ)) / int8, zeros, 5);
+            const std::string e0 = civ.size() == 6 ? push_chunked(int8 | speck48(k, ecb(padding_type::none)) / int8, civ, 6) : push_chunked(int8 | speck96(k, ecb(padding_type::none)) / int8, civ, 12);
+            const std::string e1 = civ.size() == 6 ? push_chunked(int8 | speck48(k, ecb(padding_type::none)) / int8, next, 6) : push_chunked(int8 | speck96(k, ecb(padding_type::none)) / int8, next, 12);
+            EXPECT_EQ(ctr_ks, e0 + e1) << "SPECK CTR " << ivh;
+        }
+    }
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | speck32(std::span{ key }.first(12), ecb()) / int8, msg, 4), "speck32: wrong key size, 8 bytes expected");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | speck48(std::span{ key }.first(8), ecb()) / int8, msg, 6), "speck48: wrong key size, 9 or 12 bytes expected");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | speck96(std::span{ key }.first(16), ecb()) / int8, msg, 12), "speck96: wrong key size, 12 or 18 bytes expected");
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | speck64(std::span{ key }.first(8), ecb()) / int8, msg, 8), "speck64: wrong key size, 12 or 16 bytes expected");
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | speck128(std::span{ key }.first(12), ecb()) / int8, msg, 16), "speck128: wrong key size, 16, 24 or 32 bytes expected");
 }
@@ -3041,6 +3072,37 @@ void simon_test()
     round_trip([&] { return int8 | simon64(std::span{ key }.first(16), ofb(std::span{ iv }.first(8))) / int8; },
                [&] { return int8 / simon64(std::span{ key }.first(16), ofb(std::span{ iv }.first(8))) | int8; }, msg, "SIMON64-OFB");
 
+    // the paper, Appendix B: the 32, 48 and 96-bit blocks (printed most significant first: the bytes here are reversed)
+    DATAFORGE_TEST(base16l | int8 | simon32(from_hex("0001080910111819"), ecb(padding_type::none)) / int8 | base16l, "77686565"sv, "bbe99bc6"sv); // Simon32/64
+    DATAFORGE_TEST(base16l | int8 | simon48(from_hex("00010208090a101112"), ecb(padding_type::none)) / int8 | base16l, "6c696e672061"sv, "ac2c29ace5da"sv); // Simon48/72
+    DATAFORGE_TEST(base16l | int8 | simon48(from_hex("00010208090a10111218191a"), ecb(padding_type::none)) / int8 | base16l, "6e6420636972"sv, "56f1aca5066e"sv); // Simon48/96
+    DATAFORGE_TEST(base16l | int8 | simon96(from_hex("00010203040508090a0b0c0d"), ecb(padding_type::none)) / int8 | base16l, "207468652070696c6c617220"sv, "82f08f3d0669b462a4072860"sv); // Simon96/96
+    DATAFORGE_TEST(base16l | int8 | simon96(from_hex("00010203040508090a0b0c0d101112131415"), ecb(padding_type::none)) / int8 | base16l, "6f6620647573742074686174"sv, "e91adbc5593f1e456c1cadec"sv); // Simon96/144
+    round_trip([&] { return int8 | simon32(std::span{ key }.first(8), ctr(std::span{ iv }.first(4))) / int8; },
+               [&] { return int8 / simon32(std::span{ key }.first(8), ctr(std::span{ iv }.first(4))) | int8; }, msg, "SIMON32-CTR");
+    round_trip([&] { return int8 | simon48(std::span{ key }.first(9), ofb(std::span{ iv }.first(6))) / int8; },
+               [&] { return int8 / simon48(std::span{ key }.first(9), ofb(std::span{ iv }.first(6))) | int8; }, msg, "SIMON48-OFB");
+    round_trip([&] { return int8 | simon48(std::span{ key }.first(12), ctr(std::span{ iv }.first(6))) / int8; },
+               [&] { return int8 / simon48(std::span{ key }.first(12), ctr(std::span{ iv }.first(6))) | int8; }, msg, "SIMON48-CTR");
+    round_trip([&] { return int8 | simon96(std::span{ key }.first(18), cbc(std::span{ iv }.first(12), padding_type::pkcs)) / int8; },
+               [&] { return int8 / simon96(std::span{ key }.first(18), cbc(std::span{ iv }.first(12), padding_type::pkcs)) | int8; }, msg, "SIMON96-CBC");
+    round_trip([&] { return int8 | simon96(std::span{ key }.first(12), ctr(iv)) / int8; },
+               [&] { return int8 / simon96(std::span{ key }.first(12), ctr(iv)) | int8; }, msg, "SIMON96-CTR");
+    { // the CTR counter is the IV block as a big-endian number, the carry crosses the 24 and 48-bit words
+        const std::vector<unsigned char> zeros(24);
+        for (auto const& [ivh, nexth] : { std::pair{ "00000000ffff"sv, "000000010000"sv }, std::pair{ "000000000000ffffffffffff"sv, "000000000001000000000000"sv } }) {
+            const auto civ = from_hex(ivh), next = from_hex(nexth);
+            const auto k = std::span{ key }.first(12);
+            const std::string ctr_ks = civ.size() == 6 ? push_chunked(int8 | simon48(k, ctr(civ)) / int8, std::span{ zeros }.first(12), 5)
+                                                       : push_chunked(int8 | simon96(k, ctr(civ)) / int8, zeros, 5);
+            const std::string e0 = civ.size() == 6 ? push_chunked(int8 | simon48(k, ecb(padding_type::none)) / int8, civ, 6) : push_chunked(int8 | simon96(k, ecb(padding_type::none)) / int8, civ, 12);
+            const std::string e1 = civ.size() == 6 ? push_chunked(int8 | simon48(k, ecb(padding_type::none)) / int8, next, 6) : push_chunked(int8 | simon96(k, ecb(padding_type::none)) / int8, next, 12);
+            EXPECT_EQ(ctr_ks, e0 + e1) << "SIMON CTR " << ivh;
+        }
+    }
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | simon32(std::span{ key }.first(12), ecb()) / int8, msg, 4), "simon32: wrong key size, 8 bytes expected");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | simon48(std::span{ key }.first(8), ecb()) / int8, msg, 6), "simon48: wrong key size, 9 or 12 bytes expected");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | simon96(std::span{ key }.first(16), ecb()) / int8, msg, 12), "simon96: wrong key size, 12 or 18 bytes expected");
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | simon64(std::span{ key }.first(20), ecb()) / int8, msg, 8), "simon64: wrong key size, 12 or 16 bytes expected");
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | simon128(std::span{ key }.first(8), ecb()) / int8, msg, 16), "simon128: wrong key size, 16, 24 or 32 bytes expected");
 }

@@ -69,6 +69,9 @@
     <ClCompile Include="..\tests\test_national_ciphers.cpp">
       <Filter>test</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\test_dstu7624.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_modern_aead.cpp">
       <Filter>test</Filter>
     </ClCompile>

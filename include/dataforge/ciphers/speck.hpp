@@ -15,7 +15,13 @@
 //                                                              a 16, 24 or 32-byte key; all the modes
 //
 // The byte order is that of the reference implementation (Crypto++, the Linux kernel): little-endian
-// words, the paper prints them in the reverse order. The 32, 48 and 96-bit blocks are not provided.
+// words, the paper prints them in the reverse order.
+//
+//   int8 | speck32(key8, ctr(iv4)) / int8                       SPECK32/64: a 32-bit block, an 8-byte key
+//   int8 | speck48(key, ofb(iv6)) / int8                        SPECK48/72, /96: a 9 or 12-byte key
+//   int8 | speck96(key, cbc(iv12, padding_type::pkcs)) / int8   SPECK96/96, /144: a 12 or 18-byte key
+//
+// The 32, 48 and 96-bit blocks have the block modes only (ECB, CBC, CFB, OFB, CTR).
 
 #include "../detail/quarks.hpp"
 
@@ -42,11 +48,32 @@ struct speck_qrk : cvt_qrk<ErrorHandlerT>
     {}
 };
 
+// a 32-bit block, an 8-byte key
+template <SpanConvertible KT, CipherMode ModeT = block_cipher_mode>
+auto speck32(KT&& key, ModeT mode = ecb())
+{
+    return speck_qrk<16, throw_error_handler, ModeT>{ cipher_detail::as_byte_span(std::forward<KT>(key)), mode };
+}
+
+// a 48-bit block, a 9 or 12-byte key
+template <SpanConvertible KT, CipherMode ModeT = block_cipher_mode>
+auto speck48(KT&& key, ModeT mode = ecb())
+{
+    return speck_qrk<24, throw_error_handler, ModeT>{ cipher_detail::as_byte_span(std::forward<KT>(key)), mode };
+}
+
 // a 64-bit block, a 12 or 16-byte key
 template <SpanConvertible KT, CipherMode ModeT = block_cipher_mode>
 auto speck64(KT&& key, ModeT mode = ecb())
 {
     return speck_qrk<32, throw_error_handler, ModeT>{ cipher_detail::as_byte_span(std::forward<KT>(key)), mode };
+}
+
+// a 96-bit block, a 12 or 18-byte key
+template <SpanConvertible KT, CipherMode ModeT = block_cipher_mode>
+auto speck96(KT&& key, ModeT mode = ecb())
+{
+    return speck_qrk<48, throw_error_handler, ModeT>{ cipher_detail::as_byte_span(std::forward<KT>(key)), mode };
 }
 
 // a 128-bit block, a 16, 24 or 32-byte key

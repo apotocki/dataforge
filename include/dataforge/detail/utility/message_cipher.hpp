@@ -18,6 +18,9 @@
 //   void init(ModeT const& mode);                  // may throw std::invalid_argument
 //   template <class AlgoFactoryT, typename QrkT> void setup(QrkT const& q);  // optional: after the
 //                                                  // cipher is created (more cipher instances, key checks)
+//   static constexpr bool allow_64;                // optional: the 64-bit block ciphers too
+//   static constexpr bool any_block;               // optional: any block size (the DSTU 7624 modes)
+//   void set_block_size(size_t bsz);               // optional: told the block size (may throw)
 //   const char* encrypt(CipherT& c, std::vector<unsigned char>& data);  // in place; error or nullptr
 //   const char* decrypt(CipherT& c, std::vector<unsigned char>& data);
 
@@ -344,10 +347,11 @@ public:
     {
         auto const& q = cipher_quark(src, dest);
         policy_.init(q.mode);
-        // a policy with allow_64 takes the 64-bit block ciphers too and learns the block size
+        // a policy with allow_64 takes the 64-bit block ciphers too, with any_block any block size
         constexpr bool allow_64 = requires { PolicyT::allow_64; };
-        cipher_ = make_block_cipher_instance<AlgoFactoryT>(q, q.key, PolicyT::name, allow_64);
-        if constexpr (allow_64) policy_.set_block_size(cipher_->block_size());
+        constexpr bool any_block = requires { PolicyT::any_block; };
+        cipher_ = make_block_cipher_instance<AlgoFactoryT>(q, q.key, PolicyT::name, allow_64, any_block);
+        if constexpr (requires { policy_.set_block_size(size_t{}); }) policy_.set_block_size(cipher_->block_size());
         if constexpr (requires { policy_.template setup<AlgoFactoryT>(q); }) {
             policy_.template setup<AlgoFactoryT>(q);
         }

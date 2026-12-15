@@ -9,7 +9,7 @@
 
 // One instance of a block cipher of basic_block_cipher (its AlgoFactoryT) with its own key,
 // one block at a time, bytes in and out. For the constructions that call the cipher directly
-// (XTS, CCM, the key wraps, CMAC).
+// (XTS, CCM, the key wraps, CMAC, the DSTU 7624 modes).
 
 #include <algorithm>
 #include <cstring>
@@ -31,7 +31,7 @@ class block_cipher_instance
 {
     using algo_t = typename AlgoFactoryT::template apply<block_cipher_instance>::type;
     using word_type = typename algo_t::word_type;
-    static constexpr size_t max_bsz = 32;
+    static constexpr size_t max_bsz = 128; // up to Threefish-1024
     static constexpr size_t max_wcount = max_bsz * 8 / algo_t::word_size;
 
     template <typename QrkT>
@@ -43,14 +43,16 @@ class block_cipher_instance
 
 public:
     // q: the cipher quark (it sets the algorithm parameters), key: the key to expand.
-    // The block must be 128 bits, or 64 bits too if allow_64 (CMAC).
+    // The block must be 128 bits, or 64 bits too if allow_64 (CMAC), or any size if any_size (the
+    // DSTU 7624 modes of Kalyna: 128, 256, 512 bits).
     template <typename QrkT>
     [[nodiscard]] static block_cipher_instance* create(QrkT const& q, cbyte_span_t key, const char* mode_name,
-        bool allow_64 = false, AllocatorT alloc = AllocatorT{})
+        bool allow_64 = false, bool any_size = false, AllocatorT alloc = AllocatorT{})
     {
         algo_t zombie{ q };
         const size_t bits = zombie.block_wsize() * algo_t::word_size;
-        if (bits != 128 && !(allow_64 && bits == 64)) {
+        if (bits > max_bsz * 8) throw std::invalid_argument(std::string{ mode_name } + ": the block is too large");
+        if (!any_size && bits != 128 && !(allow_64 && bits == 64)) {
             throw std::invalid_argument(std::string{ mode_name } + (allow_64 ? " requires a 64 or 128-bit block cipher" : " requires a 128-bit block cipher"));
         }
         size_t total_sz = sizeof(block_cipher_instance);
@@ -74,7 +76,7 @@ public:
         alloc.deallocate(reinterpret_cast<char*>(this), osz);
     }
 
-    // the block size in bytes: 16 (or 8)
+    // the block size in bytes
     size_t block_size() const noexcept { return bsz_; }
 
     void encrypt_bytes(const unsigned char* in, unsigned char* out)
@@ -111,10 +113,11 @@ private:
 
 // shared_ptr to a new instance (destroyed with destroy())
 template <class AlgoFactoryT, typename QrkT>
-std::shared_ptr<block_cipher_instance<AlgoFactoryT>> make_block_cipher_instance(QrkT const& q, cbyte_span_t key, const char* mode_name, bool allow_64 = false)
+std::shared_ptr<block_cipher_instance<AlgoFactoryT>> make_block_cipher_instance(QrkT const& q, cbyte_span_t key, const char* mode_name,
+    bool allow_64 = false, bool any_size = false)
 {
     using instance_t = block_cipher_instance<AlgoFactoryT>;
-    return std::shared_ptr<instance_t>(instance_t::create(q, key, mode_name, allow_64), [](instance_t* p) { p->destroy(); });
+    return std::shared_ptr<instance_t>(instance_t::create(q, key, mode_name, allow_64, any_size), [](instance_t* p) { p->destroy(); });
 }
 
 }

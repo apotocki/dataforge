@@ -585,6 +585,9 @@
     <ClInclude Include="..\include\dataforge\detail\utility\message_cipher.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\dstu7624_modes.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\cmac.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>

@@ -340,6 +340,11 @@ inline T reverse_bytes(T value) noexcept
     else if constexpr (BitC > 8) {
         value = (value >> 8) | (value << 8);
     }
+    // a word of 24 or 48 bits: the reversed bytes are at the top of the 32 or 64 reversed ones
+    constexpr size_t full = BitC > 32 ? 64 : BitC > 16 ? 32 : BitC > 8 ? 16 : 8;
+    if constexpr (BitC != full) {
+        value = T(value >> (full - BitC)) & T((uint_least64_t{ 1 } << BitC) - 1);
+    }
     return value;
 }
 

@@ -254,6 +254,7 @@
     <ClInclude Include="..\include\dataforge\detail\utility\bytewise_block_mode.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\message_aead.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\message_cipher.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\dstu7624_modes.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\cmac.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\gmac.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\message_converter.hpp" />
