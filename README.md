@@ -102,9 +102,11 @@ DataForge combines multiple types of data transformations in one consistent fram
   WBL, KWP, SDE, BDE, FMT); the DSTU 7624 modes of Kalyna (CTR, GCM, GMAC, CCM, XTS, KW, CMAC)
 - Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, ZUC-128 / ZUC-256 (also 3GPP 128-EEA3), RC4
 - Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, XSalsa20-Poly1305 (the NaCl / libsodium secretbox),
-  Ascon-AEAD128 (NIST SP 800-232), AEGIS-128L and AEGIS-256, AES-GCM and the other modes above
+  Ascon-AEAD128 (NIST SP 800-232), AEGIS-128L and AEGIS-256 (also AEGIS-128X / 256X, AEGISMAC), AES-GCM and the other modes above
 - MACs: HMAC (over any of the hashes), CMAC and GMAC (over the block ciphers), KMAC, SipHash, Poly1305, belt-mac,
   128-EIA3 and the ZUC-256 MAC
+- Encrypted private keys: PBES2 (PBKDF2 / scrypt with AES, SM4, Triple DES, DES; the GOST schemes of RFC 9337 with
+  CTR-ACPKM), PBES1 and the PBE of PKCS#12 for old files
 - Key derivation and password hashing: PBKDF2, HKDF, scrypt, Argon2 (d, i, id), belt-krp, HChaCha20, HSalsa20
 - Public key: X25519, X448 (RFC 7748); `crypto_box` and the sealed boxes of NaCl / libsodium; Ed25519, Ed25519ctx,
   Ed25519ph, Ed448, Ed448ph (RFC 8032); ECDSA (RFC 6979

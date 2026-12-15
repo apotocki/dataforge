@@ -69,10 +69,13 @@ TEST(DataforgeTest, gmac) { gmac_test(); }
 TEST(DataforgeTest, xsalsa20_poly1305) { xsalsa20_poly1305_test(); }
 TEST(DataforgeTest, ascon) { ascon_test(); }
 TEST(DataforgeTest, aegis) { aegis_test(); }
+TEST(DataforgeTest, aegis_x) { aegis_x_test(); }
 TEST(DataforgeTest, lea) { lea_test(); }
 TEST(DataforgeTest, hight) { hight_test(); }
 TEST(DataforgeTest, kalyna) { kalyna_test(); }
 TEST(DataforgeTest, kalyna_dstu) { kalyna_dstu_test(); }
+TEST(DataforgeTest, ctr_acpkm) { ctr_acpkm_test(); }
+TEST(DataforgeTest, pbe) { pbe_test(); }
 TEST(DataforgeTest, simon) { simon_test(); }
 TEST(DataforgeTest, speck) { speck_test(); }
 TEST(DataforgeTest, blake3) { blake3_test(); }

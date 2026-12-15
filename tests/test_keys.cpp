@@ -953,7 +953,7 @@ void encrypted_key_test()
         EXPECT_EQ(private_key_to_pem(ec_p256, priv, "secret"sv, o), s.pem);
         EXPECT_THROW_PREFIX((void)private_key_from_pem(ec_p256, s.pem, "Secret"sv), "encrypted key: wrong password or damaged data");
     }
-    EXPECT_THROW_PREFIX((void)private_key_from_pem(ec_p256, e5, "secret"sv), "encrypted key: an unsupported encryption (PBES2 expected)");
+    EXPECT_EQ(to_hex(private_key_from_pem(ec_p256, e5, "secret"sv)), priv_hex); // the PBE of PKCS#12 (see also test_pbe.cpp)
 
     // a key without encryption is taken as it is; the round trip of the other types
     EXPECT_EQ(private_key_from_pem(ec_p256, private_key_to_pem(ec_p256, priv), "any"sv), priv);

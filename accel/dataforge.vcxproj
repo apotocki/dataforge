@@ -47,6 +47,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\des.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\idea.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\kalyna.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\ctr_acpkm.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\kuznyechik.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\lea.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\hight.hpp" />

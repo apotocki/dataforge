@@ -1341,6 +1341,32 @@ const aegis_sodium_vector aegis_sodium_vectors[] = {
       "2511e6dc439622e86340ec1657cd9899ce8e3600c2c89d98bf0c08f0237b84e6871712edd776330d20a13a7abc9eb7bb"
       "8c11faa31014150f40bc027f6df762694d16dd834929c062" },
 };
+
+struct aegis_x_vector { bool l128; size_t degree; const char* key; const char* nonce; const char* ad; const char* msg; const char* ct; const char* tag128; const char* tag256; };
+
+// draft-irtf-cfrg-aegis-aead-18 Appendix A.4 to A.7 (AEGIS-128X2, 128X4, 256X2, 256X4)
+const aegis_x_vector aegis_x_vectors[] = {
+    { true, 2, "000102030405060708090a0b0c0d0e0f", "101112131415161718191a1b1c1d1e1f", "", "", "", "63117dc57756e402819a82e13eca8379", "b92c71fdbd358b8a4de70b27631ace90cffd9b9cfba82028412bac41b4f53759" },
+    { true, 2, "000102030405060708090a0b0c0d0e0f", "101112131415161718191a1b1c1d1e1f", "0102030401020304", "040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607", "5795544301997f93621b278809d6331b3bfa6f18e90db12c4aa35965b5e98c5fc6fb4e54bcb6111842c20637252eff747cb3a8f85b37de80919a589fe0f24872bc926360696739e05520647e390989e1eb5fd42f99678a0276a498f8c454761c9d6aacb647ad56be62b29c22cd4b5761b38f43d5a5ee062f", "1aebc200804f405cab637f2adebb6d77", "c471876f9b4978c44f2ae1ce770cdb11a094ee3feca64e7afcd48bfe52c60eca" },
+    { true, 4, "000102030405060708090a0b0c0d0e0f", "101112131415161718191a1b1c1d1e1f", "", "", "", "5bef762d0947c00455b97bb3af30dfa3", "a4b25437f4be93cfa856a2f27e4416b42cac79fd4698f2cdbe6af25673e10a68" },
+    { true, 4, "000102030405060708090a0b0c0d0e0f", "101112131415161718191a1b1c1d1e1f", "0102030401020304", "040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607", "e836118562f4479c9d35c17356a833114c21f9aa39e4dda5e5c87f4152a00fce9a7c38f832eafe8b1c12f8a7cf12a81a1ad8a9c24ba9dedfbdaa586ffea67ddc801ea97d9ab4a872f42d0e352e2713dacd609f9442c17517c5a29daf3e2a3fac4ff6b1380c4e46df7b086af6ce6bc1ed594b8dd64aed2a7e", "0e56ab94e2e85db80f9d54010caabfb4", "69abf0f64a137dd6e122478d777e98bc422823006cf57f5ee822dd78397230b2" },
+    { false, 2, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f", "", "", "", "62cdbab084c83dacdb945bb446f049c8", "25d7e799b49a80354c3f881ac2f1027f471a5d293052bd9997abd3ae84014bb7" },
+    { false, 2, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f", "0102030401020304", "040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607", "72120c2ea8236180d67859001f4729077b7064c414384fe3a7b52f1571f4f8a7d0f01e18db4f3bc0adb150702e5d147a8d36522132761b994c1bd395589e2ccf0790dfe2a3d12d61cd666b2859827739db4037dd3124c78424459376f6cac08e1a7223a2a43e398ce6385cd654a19f481cba3b8f25910b42", "635d391828520bf1512763f0c8f5cdbd", "b5668d3317159e9cc5d46e4803c3a76ad63bb42b3f47956d94f30db8cb366ad7" },
+    { false, 4, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f", "", "", "", "3b7fee6cee7bf17888ad11ed2397beb4", "6093a1a8aab20ec635dc1ca71745b01b5bec4fc444c9ffbebd710d4a34d20eaf" },
+    { false, 4, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f", "0102030401020304", "040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607", "bfc2085b7e8017da99b0b6d646ae4d01f4ba8f2e7dfca1d759ae48a135139b9aaac6b4f5db810d426be1fdaff4e1454153a34b11da78ed7e418ee2ee9853042e95536aecbb694cea1b16a478eb0d4d1bf6509b1ce652a45af58e0e46ffccfa2d0426e702391d2ff5813808b81748a490dd656465fed61f09", "b63b611b13975e2f3dc3cb6c2397bfcd", "7847eace74409ee56c8f4cf63a9c2841ce7c8bd567d7c0ca514c879a190b978c" },
+};
+
+struct aegis_mac_vector { bool l128; size_t degree; const char* key; const char* nonce; const char* data; const char* tag128; const char* tag256; };
+
+// draft-irtf-cfrg-aegis-aead-18 Appendix A.8 (AEGISMAC-128L, 128X2, 128X4, 256, 256X2, 256X4)
+const aegis_mac_vector aegis_mac_vectors[] = {
+    { true, 1, "10010000000000000000000000000000", "10000200000000000000000000000000", "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122", "d3f09b2842ad301687d6902c921d7818", "9490e7c89d420c9f37417fa625eb38e8cad53c5cbec55285e8499ea48377f2a3" },
+    { true, 2, "10010000000000000000000000000000", "10000200000000000000000000000000", "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122", "6873ee34e6b5c59143b6d35c5e4f2c6e", "afcba3fc2d63c8d6c7f2d63f3ec8fbbbaf022e15ac120e78ffa7755abccd959c" },
+    { true, 4, "10010000000000000000000000000000", "10000200000000000000000000000000", "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122", "c45a98fd9ab8956ce616eb008cfe4e53", "26fdc76f41b1da7aec7779f6e964beae8904e662f05aca8345ae3befb357412a" },
+    { false, 1, "1001000000000000000000000000000000000000000000000000000000000000", "1000020000000000000000000000000000000000000000000000000000000000", "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122", "c08e20cfc56f27195a46c9cef5c162d4", "a5c906ede3d69545c11e20afa360b221f936e946ed2dba3d7c75ad6dc2784126" },
+    { false, 2, "1001000000000000000000000000000000000000000000000000000000000000", "1000020000000000000000000000000000000000000000000000000000000000", "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122", "fb319cb6dd728a764606fb14d37f2a5e", "0844b20ed5147ceae89c7a160263afd4b1382d6b154ecf560ce8a342cb6a8fd1" },
+    { false, 4, "1001000000000000000000000000000000000000000000000000000000000000", "1000020000000000000000000000000000000000000000000000000000000000", "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122", "a51f9bc5beae60cce77f0dbc60761edd", "b36a16ef07c36d75a91f437502f24f545b8dfa88648ed116943c29fead3bf10c" },
+};
 }
 
 void xsalsa20_poly1305_test()
@@ -1474,6 +1500,95 @@ void ascon_test()
         EXPECT_THROW_PREFIX((void)push_chunked(int8 | ascon_cxof128(32, std::vector<unsigned char>(257)), msg, 1), "ascon-cxof128: the customization string must be at most 256 bytes");
         EXPECT_EQ(push_chunked(int8 | ascon_cxof128(32, std::vector<unsigned char>(256)), msg, 1).size(), 64u);
     }
+}
+
+// the parallel modes and the MACs
+template <bool L128, size_t D>
+std::string aegis_x_run(std::vector<unsigned char> const& key, std::vector<unsigned char> const& nonce, std::vector<unsigned char> const& ad,
+    size_t ts, std::span<const unsigned char> in, bool decrypt, size_t chunk)
+{
+    auto q = aegis_detail::make_aegis<L128, D>(key, nonce, ad, ts);
+    return decrypt ? push_chunked(int8 / q | int8, in, chunk) : push_chunked(int8 | q / int8, in, chunk);
+}
+
+std::string aegis_x_any(bool l128, size_t d, std::vector<unsigned char> const& key, std::vector<unsigned char> const& nonce,
+    std::vector<unsigned char> const& ad, size_t ts, std::span<const unsigned char> in, bool decrypt, size_t chunk)
+{
+    if (l128) return d == 2 ? aegis_x_run<true, 2>(key, nonce, ad, ts, in, decrypt, chunk) : aegis_x_run<true, 4>(key, nonce, ad, ts, in, decrypt, chunk);
+    return d == 2 ? aegis_x_run<false, 2>(key, nonce, ad, ts, in, decrypt, chunk) : aegis_x_run<false, 4>(key, nonce, ad, ts, in, decrypt, chunk);
+}
+
+std::string aegis_mac_any(bool l128, size_t d, std::vector<unsigned char> const& key, std::vector<unsigned char> const& nonce, size_t ts,
+    std::span<const unsigned char> in, size_t chunk)
+{
+    if (l128) {
+        if (d == 1) return push_chunked(int8 | aegis128l_mac(key, nonce, ts), in, chunk);
+        if (d == 2) return push_chunked(int8 | aegis128x2_mac(key, nonce, ts), in, chunk);
+        return push_chunked(int8 | aegis128x4_mac(key, nonce, ts), in, chunk);
+    }
+    if (d == 1) return push_chunked(int8 | aegis256_mac(key, nonce, ts), in, chunk);
+    if (d == 2) return push_chunked(int8 | aegis256x2_mac(key, nonce, ts), in, chunk);
+    return push_chunked(int8 | aegis256x4_mac(key, nonce, ts), in, chunk);
+}
+
+void aegis_x_test()
+{
+    size_t n = 0;
+    for (auto const& v : aegis_x_vectors) {
+        const auto key = from_hex(v.key), nonce = from_hex(v.nonce), ad = from_hex(v.ad), msg = from_hex(v.msg);
+        for (size_t ts : { size_t{ 16 }, size_t{ 32 } }) {
+            const std::string out = std::string{ v.ct } + (ts == 16 ? v.tag128 : v.tag256);
+            for (size_t chunk : { size_t{ 1 }, size_t{ 13 }, msg.size() + 1 }) {
+                EXPECT_EQ(aegis_x_any(v.l128, v.degree, key, nonce, ad, ts, msg, false, chunk), out) << n << " chunk " << chunk;
+                EXPECT_EQ(aegis_x_any(v.l128, v.degree, key, nonce, ad, ts, from_hex(out), true, chunk), std::string{ v.msg }) << n << " decryption";
+            }
+            auto bad = from_hex(out);
+            bad.back() ^= 1;
+            EXPECT_THROW_PREFIX((void)aegis_x_any(v.l128, v.degree, key, nonce, ad, ts, bad, true, 7), "authentication failed");
+        }
+        ++n;
+    }
+    EXPECT_EQ(n, 8u);
+
+    size_t nm = 0;
+    for (auto const& v : aegis_mac_vectors) {
+        const auto key = from_hex(v.key), nonce = from_hex(v.nonce), data = from_hex(v.data);
+        for (size_t chunk : { size_t{ 1 }, size_t{ 5 }, data.size() + 1 }) {
+            EXPECT_EQ(aegis_mac_any(v.l128, v.degree, key, nonce, 16, data, chunk), v.tag128) << "mac " << nm;
+            EXPECT_EQ(aegis_mac_any(v.l128, v.degree, key, nonce, 32, data, chunk), v.tag256) << "mac " << nm;
+        }
+        ++nm;
+    }
+    EXPECT_EQ(nm, 6u);
+
+    // the parallel modes with partial blocks, the MAC of several messages through one converter
+    std::vector<unsigned char> msg(300), k32(32);
+    for (size_t i = 0; i < msg.size(); ++i) msg[i] = static_cast<unsigned char>(i * 5 + 3);
+    for (size_t i = 0; i < 32; ++i) k32[i] = static_cast<unsigned char>(0x40 + i);
+    const std::vector<unsigned char> k16(k32.begin(), k32.begin() + 16), ad(msg.begin(), msg.begin() + 77);
+    for (size_t len : { size_t{ 0 }, size_t{ 1 }, size_t{ 63 }, size_t{ 64 }, size_t{ 129 }, size_t{ 300 } }) {
+        const auto m = std::span{ msg }.first(len);
+        for (bool l128 : { true, false }) {
+            for (size_t d : { size_t{ 2 }, size_t{ 4 } }) {
+                auto const& k = l128 ? k16 : k32;
+                const auto ct = aegis_x_any(l128, d, k, k, ad, 16, m, false, 11);
+                EXPECT_EQ(aegis_x_any(l128, d, k, k, ad, 16, from_hex(ct), true, 3), to_hex(m)) << len << " " << l128 << " " << d;
+            }
+        }
+    }
+    {
+        std::vector<unsigned char> out;
+        quark_push_iterator it{ int8 | aegis128x2_mac(k16, k16, 16), std::back_inserter(out) };
+        (it << std::span{ msg }.first(100)).finish();
+        (it << std::span{ msg }.first(100)).finish();
+        ASSERT_EQ(out.size(), 32u);
+        EXPECT_TRUE(std::equal(out.begin(), out.begin() + 16, out.begin() + 16));
+        EXPECT_EQ(to_hex(std::span{ out }.first(16)), aegis_mac_any(true, 2, k16, k16, 16, std::span{ msg }.first(100), 7));
+    }
+    EXPECT_THROW_PREFIX((void)aegis_x_any(true, 2, k32, k16, ad, 16, msg, false, 1), "aegis-128x2: wrong key size, 16 bytes expected");
+    EXPECT_THROW_PREFIX((void)aegis_x_any(false, 4, k32, k16, ad, 16, msg, false, 1), "aegis-256x4: wrong nonce size, 32 bytes expected");
+    EXPECT_THROW_PREFIX((void)aegis_x_any(false, 2, k32, k32, ad, 24, msg, false, 1), "aegis-256x2: wrong tag size, 16 or 32 bytes expected");
+    EXPECT_THROW_PREFIX((void)aegis_mac_any(true, 4, k16, k32, 16, msg, 1), "aegis-128x4: wrong nonce size, 16 bytes expected");
 }
 
 void aegis_test()

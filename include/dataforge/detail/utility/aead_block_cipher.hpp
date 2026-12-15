@@ -141,7 +141,7 @@ public:
         if constexpr (requires { PolicyT::max_tag_size; }) return size_t{ PolicyT::max_tag_size };
         else return bsz;
     }();
-    static_assert(bsz <= 32 && max_tag <= 32);
+    static_assert(bsz <= 128 && max_tag <= 32); // AEGIS-128X4: a 128-byte block
 
     // Restarts the message with the same key and IV. Fine for decryption; an encrypter
     // that has already produced output becomes locked.
