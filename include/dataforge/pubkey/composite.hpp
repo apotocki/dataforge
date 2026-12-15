@@ -47,7 +47,8 @@
 // ECDH gives the x-coordinate, X25519 / X448 their secret (an all-zero one throws std::runtime_error); the
 // decapsulation computes the traditional public key from the private one. The sizes of the RSA keys are checked
 // (2048, 3072, 4096 bits), the ECDH ciphertexts must be uncompressed points, the ML-KEM key passes the check of
-// FIPS 203 7.2. Wrong keys throw std::invalid_argument, a failed RSA decryption std::runtime_error. The composite
+// FIPS 203 7.2. Wrong keys throw std::invalid_argument, a failed RSA decryption std::runtime_error. The RSA part reports
+// its progress (composite_signature_options::progress, the last parameter of composite_kem_decapsulate; three steps). The composite
 // KEM is still a draft: its labels or combiner may change before the RFC. Not constant-time.
 
 #include <span>
@@ -63,6 +64,7 @@
 #include "ml_kem.hpp"
 #include "../hashes/sha2.hpp"
 #include "../detail/hashes/digest_generic_pusher.hpp"
+#include "../detail/pubkey/errors.hpp"
 #include "../detail/pubkey/composite.hpp"
 #include "../detail/pubkey/keccak_xof.hpp"
 #include "../detail/pubkey/prehash.hpp"
@@ -81,6 +83,7 @@ struct composite_signature_options
 {
     std::vector<unsigned char> context; // at most 255 bytes
     bool deterministic = false;         // the deterministic ML-DSA (rnd = 0^32)
+    progress_callback progress = {};    // optional: the RSA part (the steps of rsa_signature_options), false cancels
 };
 
 struct composite_kem_encapsulation
@@ -214,24 +217,28 @@ bytes part_generate(pubkey_random const& rng, progress_callback const& progress)
 }
 
 template <typename TagT, typename PartT>
-bytes part_sign(cspan sk, cspan m, pubkey_random const& rng)
+bytes part_sign(cspan sk, cspan m, pubkey_random const& rng, progress_callback const& progress)
 {
     if constexpr (is_rsa<PartT>) {
         require_rsa<PartT>();
 #if DATAFORGE_COMPOSITE_RSA
         rsa_signature_options o;
         if constexpr (PartT::kind == part_kind::rsa_pss) o = { rsa_signature_scheme::pss, PartT::salt };
+        o.progress = progress;
         return rsa_sign_message(sk, m, hash_quark<PartT::hash>(), o, rng);
 #endif
     } else if constexpr (PartT::kind == part_kind::ecdsa) {
+        (void)progress;
         bytes d = ck::part_private<TagT, PartT>(sk);
         bytes s = ecdsa_sign_message(typename PartT::curve_type{}, d, m, hash_quark<PartT::hash>());
         wipe(d);
         return s;
     } else if constexpr (PartT::kind == part_kind::ed25519) {
+        (void)progress;
         return ed25519_sign_message(sk, m);
     } else {
         static_assert(PartT::kind == part_kind::ed448);
+        (void)progress;
         return ed448_sign_message(sk, m);
     }
 }
@@ -290,27 +297,30 @@ std::pair<bytes, bytes> part_encapsulate(cspan pk, pubkey_random const& rng)
 }
 
 template <typename TagT, typename PartT>
-bytes part_decapsulate(cspan sk, cspan ct)
+bytes part_decapsulate(cspan sk, cspan ct, progress_callback const& progress)
 {
     if constexpr (is_rsa<PartT>) {
         require_rsa<PartT>();
 #if DATAFORGE_COMPOSITE_RSA
         if (ct.size() != PartT::bits / 8) fail<TagT>("wrong ciphertext (the RSA-OAEP part must be " + std::to_string(PartT::bits / 8) + " bytes)");
-        bytes ss = rsa_decrypt(sk, ct, rsa_oaep(sha256));
+        bytes ss = rsa_decrypt(sk, ct, rsa_oaep(sha256), progress);
         if (ss.size() != 32) { wipe(ss); throw std::runtime_error("rsa: decryption error"); }
         return ss;
 #endif
     } else if constexpr (is_ec<PartT>) {
         using curve = typename PartT::curve_type;
         if (ct.size() != 2 * curve::curve().coord_size() + 1 || ct[0] != 4) fail<TagT>("wrong ciphertext (an uncompressed point expected)");
+        (void)progress;
         bytes d = ck::part_private<TagT, PartT>(sk);
         bytes ss = ecdh(curve{}, d, ct);
         wipe(d);
         return ss;
     } else if constexpr (PartT::kind == part_kind::x25519) {
+        (void)progress;
         auto ss = x25519(sk, ct);
         return bytes(ss.begin(), ss.end());
     } else {
+        (void)progress;
         auto ss = x448(sk, ct);
         return bytes(ss.begin(), ss.end());
     }
@@ -328,7 +338,7 @@ bytes sign_prehashed(cspan priv, cspan ph, composite_signature_options const& o,
     const auto l = label_bytes(TagT::label);
     ml_dsa_options mo{ bytes(l.begin(), l.end()), o.deterministic };
     bytes s = ml_dsa_sign_message(typename TagT::ml_type{}, seed, m, mo, rng);
-    append(s, part_sign<TagT, typename TagT::part_type>(trad, m, rng));
+    append(s, part_sign<TagT, typename TagT::part_type>(trad, m, rng, o.progress));
     return s;
 }
 
@@ -442,7 +452,7 @@ public:
         if (done_) return;
         done_ = true;
         if (!verify_prehashed<TagT>(pk_, h_.digest(), sig_, options_.context)) {
-            throw std::runtime_error(std::string(TagT::name) + ": signature verification failed");
+            throw signature_verification_failed(std::string(TagT::name) + ": signature verification failed");
         }
     }
 
@@ -564,7 +574,7 @@ composite_kem_encapsulation composite_kem_encapsulate(TagT const&, PT&& pub, pub
 }
 
 template <composite_detail::CompositeKemType TagT, SpanConvertible KT, SpanConvertible CT>
-std::vector<unsigned char> composite_kem_decapsulate(TagT const&, KT&& priv, CT&& ciphertext)
+std::vector<unsigned char> composite_kem_decapsulate(TagT const&, KT&& priv, CT&& ciphertext, progress_callback const& progress = {})
 {
     using namespace composite_detail;
     const auto k = cipher_detail::as_byte_span(std::forward<KT>(priv));
@@ -574,7 +584,7 @@ std::vector<unsigned char> composite_kem_decapsulate(TagT const&, KT&& priv, CT&
     const auto mlct = c.first(TagT::ml_output_size), tradct = c.subspan(TagT::ml_output_size);
     ck::check_private<TagT>(k);
     const bytes tradpk = ck::part_public_of<typename TagT::part_type>(trad);
-    bytes tss = part_decapsulate<TagT, typename TagT::part_type>(trad, tradct);
+    bytes tss = part_decapsulate<TagT, typename TagT::part_type>(trad, tradct, progress);
     bytes mss = ml_kem_decapsulate(typename TagT::ml_type{}, seed, mlct);
     bytes ss = combine<TagT>(mss, tss, tradct, tradpk);
     wipe(tss);

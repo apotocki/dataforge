@@ -471,7 +471,7 @@ public:
         if (done_) return;
         done_ = true;
         const auto e = h_.digest();
-        if (!valid_ || !verify_digest(TagT::curve(), pub_, e, sig_)) throw std::runtime_error("gost3410: signature verification failed");
+        if (!valid_ || !verify_digest(TagT::curve(), pub_, e, sig_)) throw signature_verification_failed("gost3410: signature verification failed");
     }
 
 private:

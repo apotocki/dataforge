@@ -123,7 +123,8 @@ DataForge combines multiple types of data transformations in one consistent fram
   draft-ietf-lamps-pq-composite-kem (ML-KEM with RSA-OAEP, ECDH, X25519, X448: 12 types)
 - Key formats: PKCS#8, SubjectPublicKeyInfo, SEC 1 ECPrivateKey, PKCS#1, the DSA and DH forms in DER and PEM for all of these keys (as
   OpenSSL and gost-engine write them); encrypted PKCS#8 (PBES2: PBKDF2 or scrypt, AES-CBC); any key type at run time
-  (writing, generation, the components, the kind of a container: `pubkey/any_key.hpp`)
+  (writing, generation, the components, the kind of a container: `pubkey/any_key.hpp`) and its operations: streaming
+  signatures, encryption, key agreement, key encapsulation (`pubkey/any_pubkey.hpp`)
 - Identity-based: SM9 (GM/T 0044, GB/T 38635) signature, encryption (KDF stream or SM4), key encapsulation and key exchange; the GM/T 0080 formats (SM9Cipher, the keys in PKCS#8 and PEM, as GmSSL)
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules

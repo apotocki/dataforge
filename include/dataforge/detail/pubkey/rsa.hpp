@@ -24,6 +24,7 @@
 #include "../../hashes/md5.hpp"
 #include "../../hashes/sha1.hpp"
 #include "../../hashes/sha2.hpp"
+#include "errors.hpp"
 #include "../../hashes/sha3.hpp"
 #include "../hashes/digest_generic_pusher.hpp"
 #include "bigint.hpp"
@@ -42,6 +43,7 @@ struct rsa_signature_options
 {
     rsa_signature_scheme scheme = rsa_signature_scheme::pkcs1_v15;
     size_t salt_length = rsa_pss_salt_default; // PSS; its MGF1 takes the hash of the signature
+    progress_callback progress = {};            // the signature: three steps (the two halves of the CRT, the check)
 };
 
 // the parts of an RSA private key, big-endian without leading zeros; d mod (p - 1), d mod (q - 1) and
@@ -216,15 +218,20 @@ inline bigint encrypt_primitive(public_key const& k, bigint const& m)
 }
 
 // RSADP / RSASP1 with the CRT, the result checked by the public operation (a fault would give a
-// signature that tells the factors)
-inline bigint decrypt_primitive(private_key const& k, bigint const& c)
+// signature that tells the factors). progress: three steps (the two exponentiations of the CRT, the check); a
+// coarse one, as numetron's exponentiation has no steps of its own
+inline bigint decrypt_primitive(private_key const& k, bigint const& c, progress_callback const& progress = {})
 {
     if (c >= k.n) fail("the representative is out of range");
+    progress_detail::reporter pr{ progress, 3 };
     const bigint m1 = numetron::powm(c % k.p, k.dp, k.p);
+    pr.advance();
     const bigint m2 = numetron::powm(c % k.q, k.dq, k.q);
+    pr.advance();
     const bigint h = numetron::mod(k.qinv * (m1 - m2), k.p);
     bigint m = m2 + h * k.q;
     if (numetron::powm(m, k.e, k.n) != c) throw std::runtime_error("rsa: the private key operation failed its check");
+    pr.advance();
     return m;
 }
 
@@ -338,7 +345,7 @@ bytes sign_digest(private_key const& k, HashQrkT const& hash, cspan digest, rsa_
             em = pkcs1_v15_encode(digest_info(oid, digest), k.k);
         }
     }
-    return to_bytes(decrypt_primitive(k, to_int(em)), k.k);
+    return to_bytes(decrypt_primitive(k, to_int(em), o.progress), k.k);
 }
 
 template <typename HashQrkT>
@@ -399,7 +406,8 @@ bytes oaep_encrypt(public_key const& k, HashQrkT const& hash, MgfQrkT const& mgf
 [[noreturn]] inline void decryption_error() { throw std::runtime_error("rsa: decryption error"); }
 
 template <typename HashQrkT, typename MgfQrkT>
-bytes oaep_decrypt(private_key const& k, HashQrkT const& hash, MgfQrkT const& mgf_hash, cspan label, cspan c)
+bytes oaep_decrypt(private_key const& k, HashQrkT const& hash, MgfQrkT const& mgf_hash, cspan label, cspan c,
+    progress_callback const& progress = {})
 {
     hasher<HashQrkT> h{ hash };
     hasher<MgfQrkT> mh{ mgf_hash };
@@ -408,7 +416,7 @@ bytes oaep_decrypt(private_key const& k, HashQrkT const& hash, MgfQrkT const& mg
     if (c.size() != k.k || k.k < 2 * h_len + 2) decryption_error();
     const bigint ci = to_int(c);
     if (ci >= k.n) decryption_error();
-    bytes em = to_bytes(decrypt_primitive(k, ci), k.k);
+    bytes em = to_bytes(decrypt_primitive(k, ci, progress), k.k);
     bytes seed(em.begin() + 1, em.begin() + 1 + h_len);
     bytes db(em.begin() + 1 + h_len, em.end());
     const bytes seed_mask = mgf1(mh, db, h_len);
@@ -447,12 +455,12 @@ inline bytes pkcs1_v15_encrypt(public_key const& k, cspan m, pubkey_random const
     return c;
 }
 
-inline bytes pkcs1_v15_decrypt(private_key const& k, cspan c)
+inline bytes pkcs1_v15_decrypt(private_key const& k, cspan c, progress_callback const& progress = {})
 {
     if (c.size() != k.k || k.k < 11) decryption_error();
     const bigint ci = to_int(c);
     if (ci >= k.n) decryption_error();
-    bytes em = to_bytes(decrypt_primitive(k, ci), k.k);
+    bytes em = to_bytes(decrypt_primitive(k, ci, progress), k.k);
     size_t i = 2;
     while (i < em.size() && em[i] != 0) ++i;
     const bool good = em[0] == 0 && em[1] == 2 && i < em.size() && i >= 10;
@@ -588,7 +596,7 @@ public:
     {
         if (done_) return;
         done_ = true;
-        if (!verify_digest(key_, hash_, h_.digest(), signature_, options_)) throw std::runtime_error("rsa: signature verification failed");
+        if (!verify_digest(key_, hash_, h_.digest(), signature_, options_)) throw signature_verification_failed("rsa: signature verification failed");
     }
 
 private:

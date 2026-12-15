@@ -401,7 +401,7 @@ public:
     {
         if (done_) return;
         done_ = true;
-        if (!valid_ || !verify(h_, ppubs_, id_, hid_, sig_)) throw std::runtime_error("sm9: signature verification failed");
+        if (!valid_ || !verify(h_, ppubs_, id_, hid_, sig_)) throw signature_verification_failed("sm9: signature verification failed");
     }
 
 private:

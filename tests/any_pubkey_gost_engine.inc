@@ -1,0 +1,89 @@
+// gost-engine 3.0.2-1ubuntu2 with OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+const interop_gost gost_engine_vectors[] = {
+    { "gost256a",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MD4CAQAwFwYIKoUDBwEBAQEwCwYJKoUDBwECAQEBBCBJaQaxeYlkVycxbq+61skm\n"
+    "Ipgw3jvG/0JBMDN4hISbOw==\n"
+    "-----END PRIVATE KEY-----\n"
+,
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MF4wFwYIKoUDBwEBAQEwCwYJKoUDBwECAQEBA0MABEDxQSTIi5J+svEi2WWFQAW8\n"
+    "gv+DfQXI/YwqKQ1HX3QMzeWUKfiBqgutcNKka3W8WrkuCLAYCtVBPPEZ7+OEkxnS\n"
+    "-----END PUBLIC KEY-----\n"
+,
+        "2624482f75e5a127d1553125d6ee9c4c8504131d18ec39fb2ece704896b4caee05fad0457e7ee06423d7a6a27b877d1733eacc0b8df47660aa0be0d92a41278a",
+        "eab1ceebfb3ea81a5b2f6b7dfa0cf96920baca7eb9ad1552f36d9d98288ea859" },
+    { "gost256b",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEYCAQAwHwYIKoUDBwEBAQEwEwYHKoUDAgIjAQYIKoUDBwEBAgIEIFYqRLlDu7YC\n"
+    "cuvUeKoTH3kqjTEMqsoYGh9t5BC4F6e4\n"
+    "-----END PRIVATE KEY-----\n"
+,
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MGYwHwYIKoUDBwEBAQEwEwYHKoUDAgIjAQYIKoUDBwEBAgIDQwAEQMTc5o26a4a1\n"
+    "jWAY3x/BBa8RDrUXPhIBdRv2XEq+Snd8+p2fCpYPVDJMPeM0uO/BPNmyTJUQBkLi\n"
+    "KQJVpfSxPkk=\n"
+    "-----END PUBLIC KEY-----\n"
+,
+        "71dd3fa00d3373204d714a7e0a6ddc29f9255f40f46599daa950f8bbc392790d58de3d946245647e872eddb70b926c27fea3da20e59919cd67f9dadcdbcb284c",
+        "8bf890dd78f5a86f72f39f14f8714121ac79137bbf462b548bf11b07dd0e081d" },
+    { "gost256c",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEYCAQAwHwYIKoUDBwEBAQEwEwYHKoUDAgIjAgYIKoUDBwEBAgIEIIbPszkqOsgZ\n"
+    "WwOKa5uujxOrR14lBHJD/Vn55pC6qQ4o\n"
+    "-----END PRIVATE KEY-----\n"
+,
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MGYwHwYIKoUDBwEBAQEwEwYHKoUDAgIjAgYIKoUDBwEBAgIDQwAEQIWwzT6Gvj55\n"
+    "jTd6ZUE6x5neClR7XqFW5xSqUH/juaIGOiLpykpieliE6ZS/YLiXC9rHWKgu9iLw\n"
+    "doC3ScrYWWw=\n"
+    "-----END PUBLIC KEY-----\n"
+,
+        "598deb7a94b9372387347372d85fbe59d55602a2a53e2a29c7613c647610552029569fc6a808083f989cd40747307774d5ab8d827857b22f699e17157b022bf9",
+        "f63deba0688721b7634aabb291a0c69ce1344790cc6bece81fa367f4889666d8" },
+    { "gost512a",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MGgCAQAwIQYIKoUDBwEBAQIwFQYJKoUDBwECAQIBBggqhQMHAQECAwRAgEsES3WS\n"
+    "aNcw0Fb3HcHo7CncKwodhUS2D7DD/2ihf8QYymejmX8lXyNIDK845laW8+Oy8N9V\n"
+    "C9LEy8nUovtNKg==\n"
+    "-----END PRIVATE KEY-----\n"
+,
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MIGqMCEGCCqFAwcBAQECMBUGCSqFAwcBAgECAQYIKoUDBwEBAgMDgYQABIGATr9Z\n"
+    "N9LhWqkR1BrlwjKghVYV0mmDirRGmz2PCeBlb0gprSFoc72uokPb145JCt1qCNjs\n"
+    "0HYwB3Y/pBLwizXmoHWt/+HG5ryUmdchoSeMKklThsW6z8QlVvjBuDl5/AD74clQ\n"
+    "gPC551jCUnuzM1xmbBCXhJEYnieG34htA0MgLDY=\n"
+    "-----END PUBLIC KEY-----\n"
+,
+        "adab73446ec0ad41c377b3daa4aba5a72261a788df6dbce7d474c73c913517579ada9c36b31add380fa3cf8c20ee6fc3ee47b964ef42aea9a59fa2dd032694d12b441fa7d7d86a6d8547727004a5151a200ada0e0f32a638348c903807e7cf42d509c58fb91b9bdb4d2fa48b2561e4e9a4a4de67a25ae76eec1829329032df6c",
+        "34ee6544cc567ad1ef9b10dceb303de12957ff45b2ce767e254f2fd41408c983" },
+    { "gost512c",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MF4CAQAwFwYIKoUDBwEBAQIwCwYJKoUDBwECAQIDBEDpLujLEZ+aLPaeVk2HJBLE\n"
+    "RmNsu6BYXOt0504yre7MfHMOERPhgqNe1AFFtxL6+gF1p+xsCE735HPvoZWF2jcG\n"
+    "-----END PRIVATE KEY-----\n"
+,
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MIGgMBcGCCqFAwcBAQECMAsGCSqFAwcBAgECAwOBhAAEgYC2X3LXclDljcjt4uaN\n"
+    "Cu8USg7COfPahLM3LvmVC25Zc6zXM9Dz1XPbqwkvyJhvQu65UKsOwKJQ7B7SCtt8\n"
+    "xpgzUaH8SnC4MpOwu/Ws1aNrQUTRibrolBvH6dgLDHJnIMe3AP1pLO31ZtTpDZvV\n"
+    "7423XrkSWo0vr+CKQGx25eC18w==\n"
+    "-----END PUBLIC KEY-----\n"
+,
+        "0d4b0a19ed344a8f84e0b77770aef6badfb02876feaa32ecef50bf3c51ff51584c42412000eef881eb414516139e1d99f540c780896f78da46f0f86df5e651c20f7737da3d60f4c7fad058c63afb215b24a00d9aeb1dcc513fa3253f16e9637130061f16f72cab9f505b187a202c84ab6258239063cd69da8858665abebf4072",
+        "4b67695c0b3641570daddbb69367bb7a94489712cfb34ef2319d0838d8a82cb4" },
+    { "gost2001a",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEMCAQAwHAYGKoUDAgITMBIGByqFAwICIwEGByqFAwICHgEEIFiusixtLFWFZZgF\n"
+    "fSsVZw/maTIZFO6sVXRlWM+OPJuM\n"
+    "-----END PRIVATE KEY-----\n"
+,
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MGMwHAYGKoUDAgITMBIGByqFAwICIwEGByqFAwICHgEDQwAEQK2iJbYRS2lr1rFS\n"
+    "9Ivjb0Un10+Hzj1hGRdGtXwX0OYzwc1dA0NyY4ASdtrsWIQ44e6Dp5smMTI/XWwI\n"
+    "7Kh2vNY=\n"
+    "-----END PUBLIC KEY-----\n"
+,
+        "62c2ed4500fe1b98211f1e0cbe3e95539e543097b1234f368b544635858f272d86686d0d8b6155e298753a0681fc249b40b9acd7c660a022bc0fd27022cf457d",
+        "80a6c07af4dad95674761f6690b0483df54c02470d2d83f56aef4ff36bcd0216" },
+};

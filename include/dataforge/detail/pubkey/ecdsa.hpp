@@ -23,6 +23,7 @@
 #include "../../hashes/hmac.hpp"   // hmac_qrk, hmac_detail::hmac_impl, hash_traits, take_digest
 #include "../ecc/weierstrass.hpp"
 #include "../hashes/digest_generic_pusher.hpp"
+#include "errors.hpp"
 #include "random.hpp"
 #include "der.hpp"
 
@@ -523,7 +524,7 @@ public:
         if (done_) return;
         done_ = true;
         const auto e = h_.digest();
-        if (!valid_ || !verify_digest(TagT::curve(), pub_, e, sig_)) throw std::runtime_error("ecdsa: signature verification failed");
+        if (!valid_ || !verify_digest(TagT::curve(), pub_, e, sig_)) throw signature_verification_failed("ecdsa: signature verification failed");
     }
 
 private:

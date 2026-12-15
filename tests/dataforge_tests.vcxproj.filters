@@ -51,6 +51,12 @@
     <ClCompile Include="..\tests\test_any_key.cpp">
       <Filter>test</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\test_any_pubkey.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\test_any_pubkey_interop.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_crypto_box.cpp">
       <Filter>test</Filter>
     </ClCompile>
@@ -149,6 +155,12 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\tests\any_pubkey_openssl.inc">
+      <Filter>test</Filter>
+    </None>
+    <None Include="..\tests\any_pubkey_gost_engine.inc">
+      <Filter>test</Filter>
+    </None>
     <ClInclude Include="..\tests\test_common.hpp">
       <Filter>test</Filter>
     </ClInclude>

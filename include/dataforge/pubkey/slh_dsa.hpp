@@ -34,6 +34,7 @@
 #include "../ciphers/modes.hpp" // cipher_detail::as_byte_span
 #include "../detail/quarks.hpp"
 #include "../detail/hashes/digest_generic_pusher.hpp"
+#include "../detail/pubkey/errors.hpp"
 #include "../detail/pubkey/slh_dsa.hpp"
 #include "../detail/pubkey/prehash.hpp"
 #include "../detail/progress.hpp"
@@ -44,7 +45,7 @@ struct slh_dsa_options
 {
     std::vector<unsigned char> context; // at most 255 bytes
     bool deterministic = false;         // opt_rand = PK.seed instead of n random bytes
-    progress_callback progress;         // optional: the progress of the signature, false cancels
+    progress_callback progress = {};    // optional: the progress of the signature, false cancels
 };
 
 namespace slh_dsa_detail {
@@ -234,7 +235,7 @@ public:
         bool ok;
         if constexpr (pure) ok = hm_ && verify_digest<TagT>(pk_, sig_, hm_->finish());
         else ok = verify_parts<TagT>(pk_, prefix(1, options_), msg_.finish(), sig_);
-        if (!ok) throw std::runtime_error("slh-dsa: signature verification failed");
+        if (!ok) throw signature_verification_failed("slh-dsa: signature verification failed");
     }
 
 private:

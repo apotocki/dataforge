@@ -1084,6 +1084,72 @@ key and the traditional form of a DSA or DH private key without its public key (
 none); the rest works. The hybrid key exchanges of TLS (`hybrid_kem.hpp`) and SM9 (`sm9_keys.hpp`) have no
 `key_info` and are not among the types.
 
+### Public-key operations at run time
+
+`pubkey/any_pubkey.hpp`: the operations of a `key_info` with its type known at run time: signatures as a stream,
+encryption, key agreement, key encapsulation. The typed headers do the work; the results are theirs.
+
+```cpp
+#include "dataforge/pubkey/any_pubkey.hpp"
+
+key_info k = read_private_key(der);
+if (key_operations(k.algorithm) & unsigned(key_operation::sign)) {
+    any_signer s = make_signer(k, { .hash = "sha384", .format = "raw" });
+    for (auto piece : pieces) s.update(piece);             // any sizes; the message is not kept (see below)
+    std::vector<unsigned char> sig = s.finish();
+}
+any_verifier v = make_verifier(pub, sig);                   // a public key, or a private one (its public key)
+v.update(message);
+v.finish();                                                 // signature_verification_failed if it does not match
+auto c = public_encrypt(rsa_pub, msg, { .hash = "sha256" });  // OAEP
+auto m = private_decrypt(rsa_priv, c, { .hash = "sha256" });
+auto z = agree(my_key, peer_key, {});                       // the raw shared secret
+kem_result r = encapsulate(ml_kem_pub);                     // r.secret (wiped by the destructor), r.ciphertext
+auto ss = decapsulate(ml_kem_priv, r.ciphertext);
+```
+
+| Function | Output |
+|---|---|
+| `key_operations(algorithm)` | a mask of `key_operation`: `sign`, `verify`, `encrypt`, `decrypt`, `agree`, `encapsulate`, `decapsulate`; 0 for RSA, DSA, DH and the composite types with RSA without C++23 and numetron |
+| `signature_hashes(algorithm, scheme = {})` | the hash names the signature takes: ECDSA, DSA, RSA `sha1`, `sha224`, `sha256`, `sha384`, `sha512`, `sha512-224`, `sha512-256`, `sha3-224` ... `sha3-512`; HashML-DSA and HashSLH-DSA (scheme `"hash"`) the same without `sha1`, with `shake128`, `shake256`; empty where the hash is fixed (EdDSA, GOST, SM2, ML-DSA, SLH-DSA, composite) |
+| `default_signature_hash(algorithm)`, `default_signature_hash(key_info)` | P-224 `sha224`, P-256, secp256k1, brainpoolP256r1 `sha256`, P-384, brainpoolP384r1 `sha384`, P-521, brainpoolP512r1 `sha512`; RSA `sha256`; DSA `sha256` (of a key: by q, 160 bits `sha1`, 224 `sha224`); HashML-DSA `sha512`; HashSLH-DSA by the set (SHA2-128 `sha256`, SHA2-192/256 `sha512`, SHAKE-128 `shake128`, SHAKE-192/256 `shake256`); empty where the hash is fixed |
+| `signer_collects_message(algorithm, options)` | true where the signer keeps the message until `finish()`: EdDSA pure and ctx (EdDSA reads the message twice), the SLH-DSA pure signature; the app may limit the input then. The verifications and the other signatures hash it as it comes (Ed25519ph and Ed448ph too) |
+| `make_signer(private_key, signature_options)`, `make_verifier(key, signature, signature_options)` | `any_signer` (`update`, `finish` → the signature), `any_verifier` (`update`, `finish`); each is used once (`std::logic_error` after `finish`) |
+| `public_encrypt(key, plaintext, encryption_options)`, `private_decrypt(private_key, ciphertext, encryption_options)` | RSA OAEP or PKCS#1 v1.5, SM2, X25519 (the sealed box of libsodium) |
+| `max_plaintext_size(key, encryption_options)` | RSA OAEP: k − 2 hLen − 2, PKCS#1 v1.5: k − 11; `SIZE_MAX` for SM2 and the sealed box |
+| `agree(private_key, peer, agreement_options)` | ECDH (the x-coordinate), X25519, X448, DH and DHX (the size of p; the peer must have the same p, g and q), GOST VKO (32 or 64 bytes); the peer a public key or a private one |
+| `encapsulate(key, kem_options)`, `decapsulate(private_key, ciphertext, kem_options)`, `kem_ciphertext_size(key, kem_options)` | ML-KEM, X-Wing, the composite ML-KEM, RSA-KEM |
+
+`signature_options`; what a type does not take must be left empty (`std::invalid_argument` otherwise):
+
+| Field | Types | Values |
+|---|---|---|
+| `hash` | ECDSA, DSA, RSA, HashML-DSA, HashSLH-DSA | a name of `signature_hashes`; empty: `default_signature_hash` |
+| `scheme` | RSA; EdDSA; ML-DSA, SLH-DSA | `"pkcs1"` (default) \| `"pss"`; `"pure"` (default) \| `"ctx"` \| `"ph"` (for Ed448 pure and ctx are the same: it always has a context); `"pure"` (default) \| `"hash"` |
+| `format` | ECDSA, DSA, SM2; GOST | `"der"` (default) \| `"raw"` (r ‖ s); `"s_r"` (default, RFC 9215) \| `"r_s"` |
+| `context` | Ed25519ctx, Ed25519ph, Ed448, ML-DSA, SLH-DSA, composite | at most 255 bytes |
+| `id` | SM2 | none: `"1234567812345678"` (GM/T 0009, GmSSL); an empty span: the empty ID, the default of `openssl dgst` and `pkeyutl` 3.x |
+| `salt_length` | PSS | `size_t(-1)`: the size of the digest (when verifying: any) |
+| `deterministic` | ML-DSA, SLH-DSA, composite | the deterministic variant; ECDSA and DSA are always deterministic (RFC 6979), EdDSA and RSA PKCS#1 v1.5 are by nature and take it; GOST, SM2 and PSS (with a salt) are randomized and refuse it |
+| `progress` | RSA, SLH-DSA, composite with RSA | see [Progress](#progress-and-cancellation-of-the-long-operations) |
+| `rng` | | the randomness where the scheme needs it: hedged ML-DSA and SLH-DSA, the PSS salt, the k of GOST and SM2; never the k of ECDSA and DSA |
+
+`encryption_options`: `scheme` (RSA `"oaep"` (default) | `"pkcs1"`; SM2 `"c1c3c2"` (default) | `"c1c2c3"` | `"der"`
+(GM/T 0009, as OpenSSL); X25519 `"sealed-box"` (default)), `hash` and `mgf1_hash` (OAEP: SHA-1, SHA-2, SHA-3;
+`sha256` by default, MGF1 with the hash unless given), `label` (OAEP), `progress` (the RSA decryption), `rng`.
+`agreement_options`: `ukm` and `variant` (`"vko256"` (default) | `"vko512"`; the GOST R 34.10-2001 keys: vko256
+only), GOST only. `kem_options`: `hash` (RSA-KEM: the hash of KDF3, `sha256` by default), `key_length` (RSA-KEM:
+the secret, 32 bytes by default), `progress` (the decapsulation of RSA-KEM and of the composite types with RSA),
+`rng`.
+
+The errors: a wrong key, a key of a type without the operation, wrong options throw `std::invalid_argument`; a
+signature that does not match throws `signature_verification_failed` (a `std::runtime_error`, thrown by the typed
+verifications too): also a signature that cannot be one of the key by its size or its encoding, possibly at
+`make_verifier` already. A ciphertext that does not decrypt throws `std::runtime_error`; ML-KEM, X-Wing and the
+composite ML-KEM give the pseudo-random secret of the implicit rejection instead. SM2 keys are refused by `agree`
+(their key exchange is the interactive protocol of `sm2.hpp`). Checked against OpenSSL 3.5 (its signatures,
+ciphertexts, shared secrets and ML-KEM ciphertexts, and ours by it) and gost-engine 3.0.2 (signatures, VKO).
+
 ### Encrypted private keys (PBES2, PBES1, PKCS#12)
 
 `pubkey/encrypted_key.hpp`: EncryptedPrivateKeyInfo (RFC 5958), `ENCRYPTED PRIVATE KEY`, as
@@ -1490,6 +1556,9 @@ auto priv = rsa_generate_private_key(4096, {}, 65537, [&](uint64_t done, uint64_
 | `generate_private_key` (`any_key.hpp`) | `key_generation_options::progress` | that of the type's generator above (RSA, the DSA parameters, SLH-DSA, the composite types) |
 | `slh_dsa_generate_private_key`, `slh_dsa_private_key`, `slh_dsa_check_private_key` | the last parameter | the hash calls of the leaves of the top tree: 2^h' · len · (w − 1) |
 | the SLH-DSA and HashSLH-DSA signatures (`slh_dsa_sign`, `slh_dsa_sign_message`, ...) | `slh_dsa_options::progress` (the quark calls it in `finish()`) | the hash calls of the leaves: k · (2^a − 1) + d · 2^h' · len · (w − 1) |
+| the RSA private key operations: signatures, decryption, RSA-KEM decapsulation | `rsa_signature_options::progress`; the last parameter of `rsa_decrypt` and `rsa_kem_decapsulate` | 3: the two exponentiations of the CRT and the check (coarse: numetron's exponentiation has no steps; a cancellation takes effect between them) |
+| the composite types with RSA: signatures, decapsulation | `composite_signature_options::progress`; the last parameter of `composite_kem_decapsulate` | those of the RSA part (the other parts do not call it) |
+| `make_signer`, `private_decrypt`, `decapsulate` (`any_pubkey.hpp`) | `signature_options::progress`, `encryption_options::progress`, `kem_options::progress` | those of the operations above (RSA, SLH-DSA, the composite types with RSA) |
 | `pbkdf2` (function and quark) | the last parameter | an iteration: the blocks of the key · iterations |
 | `scrypt` (function and quark) | the last parameter | a BlockMix: 2 · N · p |
 | `argon2id`, `argon2i`, `argon2d` (functions and quarks) | the last parameter, after `secret` and `ad` (`{}, {}` without them) | a block of the memory: passes · blocks |
@@ -1506,7 +1575,8 @@ not wiped, on normal completion either. Without a callback the behaviour is that
 the same (the Miller-Rabin rounds take the same random bases).
 
 The other public-key operations are short: SM9 (keys, signatures, encryption), ECDSA, EdDSA, ML-KEM, ML-DSA and
-the RSA, DSA and DH operations with a key take milliseconds on a desktop computer. The check of a peer's DH public key
+the DSA and DH operations with a key take milliseconds on a desktop computer, as do the RSA operations with the keys
+of up to 4096 bits. The check of a peer's DH public key
 in the groups of RFC 7919 (y^q = 1, a part of `dh_check_public_key` and `dh_shared_secret`) is the Legendre symbol
 (y / p) = 1, the same by Euler's criterion since p is a safe prime: 1.5 ms with ffdhe8192 instead of the 190 ms of
 the exponentiation (other groups with q keep y^q mod p).
@@ -1526,6 +1596,8 @@ the exponentiation (other groups with q keep y^q mod p).
 | `<mode>: IV reuse, ...` / `<cipher>: nonce reuse, ...` / `rc4: key reuse, ...` | a second message through one encrypter |
 | `<cipher>: keystream exhausted, ...` | the block counter would wrap |
 | `the operation was cancelled` (`operation_cancelled`) | a progress callback of a long public-key operation returned false |
+| `<type>: signature verification failed` (`signature_verification_failed`, a `std::runtime_error`) | a signature does not match: the typed verifications (`ecdsa`, `rsa`, `dsa`, `gost3410`, `sm2`, `sm9`, `ed25519`, `ed448`, `ml-dsa`, `slh-dsa`, the composite types) and `any_verifier` (the name of the key type) |
+| `<type>: this key type does not sign` (`... verify signatures`, `encrypt`, `decrypt`, `agree on keys`, `encapsulate keys`, `decapsulate keys`), `<type>: the hash ... is not one of this signature`, `<type>: an unknown signature scheme ...`, `<type>: the peer key is of another type (...)`, `<type>: the peer key has other domain parameters`, `<type>: the operation needs C++23 and numetron` | the run-time operations of `any_pubkey.hpp` (`std::invalid_argument`) |
 | `<name>: wrong key size ...`, `wrong IV size`, `wrong nonce size ...`, `wrong tag size` | wrong parameters (`std::invalid_argument`) |
 | `MGM: the most significant bit of the nonce must be zero` | MGM nonce |
 | `GCM: empty IV` | GCM without an IV |

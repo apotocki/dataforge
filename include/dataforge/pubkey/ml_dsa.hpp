@@ -29,6 +29,7 @@
 #include "../ciphers/modes.hpp" // cipher_detail::as_byte_span
 #include "../detail/quarks.hpp"
 #include "../detail/hashes/digest_generic_pusher.hpp"
+#include "../detail/pubkey/errors.hpp"
 #include "../hashes/hmac.hpp"   // hash_traits, make_hash, take_digest
 #include "../hashes/sha2.hpp"
 #include "../hashes/sha3.hpp"
@@ -217,7 +218,7 @@ public:
         if (done_) return;
         done_ = true;
         msg_.finish(mu_);
-        if (!verify_mu<TagT>(pk_, mu_.finish(), sig_)) throw std::runtime_error("ml-dsa: signature verification failed");
+        if (!verify_mu<TagT>(pk_, mu_.finish(), sig_)) throw signature_verification_failed("ml-dsa: signature verification failed");
     }
 
 private:

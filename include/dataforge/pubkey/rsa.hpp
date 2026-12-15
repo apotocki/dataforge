@@ -31,7 +31,9 @@
 // result with the public key. The generated keys: two random probable primes of half the size, the two top
 // bits set (n has exactly the bits asked), |p - q| > 2^(bits/2 - 100), d = e^-1 mod lcm(p - 1, q - 1); the
 // smallest key is 512 bits (2048 and more for real use). Wrong keys throw std::invalid_argument; a failed
-// decryption throws std::runtime_error("rsa: decryption error") whatever went wrong.
+// decryption throws std::runtime_error("rsa: decryption error") whatever went wrong. Progress (detail/progress.hpp): the
+// private key operations (rsa_signature_options::progress, the last parameter of rsa_decrypt and rsa_kem_decapsulate)
+// report three steps, the two exponentiations of the CRT and the check; false cancels (operation_cancelled).
 //
 // Not constant-time, and the PKCS#1 v1.5 decryption is open to Bleichenbacher's attack when its errors can be
 // observed: the arithmetic is written for correctness, not hardened against timing or other side channels, and
@@ -218,10 +220,12 @@ std::vector<unsigned char> rsa_encrypt(PT&& pub, MT&& msg, rsa_oaep_padding<Hash
 }
 
 template <SpanConvertible KT, SpanConvertible CT, typename HashQrkT, typename MgfQrkT>
-std::vector<unsigned char> rsa_decrypt(KT&& priv, CT&& ciphertext, rsa_oaep_padding<HashQrkT, MgfQrkT> const& padding)
+std::vector<unsigned char> rsa_decrypt(KT&& priv, CT&& ciphertext, rsa_oaep_padding<HashQrkT, MgfQrkT> const& padding,
+    progress_callback const& progress = {})
 {
     const auto k = rsa_detail::load_private(cipher_detail::as_byte_span(std::forward<KT>(priv)));
-    return rsa_detail::oaep_decrypt(k, padding.hash, padding.mgf_hash, padding.label, cipher_detail::as_byte_span(std::forward<CT>(ciphertext)));
+    return rsa_detail::oaep_decrypt(k, padding.hash, padding.mgf_hash, padding.label, cipher_detail::as_byte_span(std::forward<CT>(ciphertext)),
+        progress);
 }
 
 template <SpanConvertible PT, SpanConvertible MT>
@@ -232,10 +236,10 @@ std::vector<unsigned char> rsa_encrypt(PT&& pub, MT&& msg, rsa_pkcs1_v15_encrypt
 }
 
 template <SpanConvertible KT, SpanConvertible CT>
-std::vector<unsigned char> rsa_decrypt(KT&& priv, CT&& ciphertext, rsa_pkcs1_v15_encryption_t)
+std::vector<unsigned char> rsa_decrypt(KT&& priv, CT&& ciphertext, rsa_pkcs1_v15_encryption_t, progress_callback const& progress = {})
 {
     const auto k = rsa_detail::load_private(cipher_detail::as_byte_span(std::forward<KT>(priv)));
-    return rsa_detail::pkcs1_v15_decrypt(k, cipher_detail::as_byte_span(std::forward<CT>(ciphertext)));
+    return rsa_detail::pkcs1_v15_decrypt(k, cipher_detail::as_byte_span(std::forward<CT>(ciphertext)), progress);
 }
 
 
@@ -276,14 +280,15 @@ rsa_kem_encapsulation rsa_kem_encapsulate(PT&& pub, HashT const& hash, size_t si
 
 // the ciphertext must be of the size of n and below n ("rsa: decryption error" otherwise)
 template <SpanConvertible KT, SpanConvertible CT, typename HashT>
-std::vector<unsigned char> rsa_kem_decapsulate(KT&& priv, CT&& ciphertext, HashT const& hash, size_t size, rsa_kem_kdf kdf = rsa_kem_kdf::kdf3)
+std::vector<unsigned char> rsa_kem_decapsulate(KT&& priv, CT&& ciphertext, HashT const& hash, size_t size, rsa_kem_kdf kdf = rsa_kem_kdf::kdf3,
+    progress_callback const& progress = {})
 {
     const auto k = rsa_detail::load_private(cipher_detail::as_byte_span(std::forward<KT>(priv)));
     const auto c = cipher_detail::as_byte_span(std::forward<CT>(ciphertext));
     if (c.size() != k.k) rsa_detail::decryption_error();
     const bigint_detail::bigint ci = bigint_detail::to_int(c);
     if (ci >= k.n) rsa_detail::decryption_error();
-    auto zb = bigint_detail::to_bytes(rsa_detail::decrypt_primitive(k, ci), k.k);
+    auto zb = bigint_detail::to_bytes(rsa_detail::decrypt_primitive(k, ci, progress), k.k);
     auto ss = rsa_detail::kem_kdf(hash, zb, size, kdf);
     rsa_detail::wipe(zb.data(), zb.size());
     return ss;

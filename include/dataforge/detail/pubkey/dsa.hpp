@@ -22,6 +22,7 @@
 #include "../../hashes/sha2.hpp"
 #include "../hashes/digest_generic_pusher.hpp"
 #include "bigint.hpp"
+#include "errors.hpp"
 #include "ffc.hpp"
 
 namespace dataforge {
@@ -397,7 +398,7 @@ public:
     {
         if (done_) return;
         done_ = true;
-        if (!valid_ || !verify_digest(m_, y_, h_.digest(), sig_)) throw std::runtime_error("dsa: signature verification failed");
+        if (!valid_ || !verify_digest(m_, y_, h_.digest(), sig_)) throw signature_verification_failed("dsa: signature verification failed");
     }
 
 private:

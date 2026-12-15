@@ -28,7 +28,8 @@
 // C++20. The randomness is the pubkey_random of the options (the system generator by default). The long
 // generations (RSA, DSA parameters, SLH-DSA, the composite types with RSA) report to the progress callback of the
 // options (detail/progress.hpp); false cancels: operation_cancelled. Wrong keys and unknown names throw
-// std::invalid_argument. Not constant-time.
+// std::invalid_argument. Not constant-time. The operations of the keys (signatures, encryption, agreement, KEM):
+// any_pubkey.hpp.
 
 #include <algorithm>
 #include <array>

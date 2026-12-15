@@ -24,6 +24,7 @@
 #include "../hashes/sha3.hpp"
 #include "../hashes/digest_generic_pusher.hpp"
 #include "../hashes/kdf.hpp" // kdf_converter
+#include "errors.hpp"
 #include "random.hpp"
 
 namespace dataforge {
@@ -250,16 +251,16 @@ std::vector<unsigned char> message_of(eddsa_variant v, std::span<const unsigned 
     return m;
 }
 
-// the signature R || S of RFC 8032 5.1.6 / 5.2.6
+// the signature R || S of RFC 8032 5.1.6 / 5.2.6 of m: the message, or PH(M) for ph (computed elsewhere, as a stream)
 template <typename TraitsT, typename LimbT = limb_t>
-std::vector<unsigned char> sign(expanded_key<TraitsT, LimbT> const& k, eddsa_variant v, std::span<const unsigned char> ctx,
-    std::span<const unsigned char> msg)
+std::vector<unsigned char> sign_representative(expanded_key<TraitsT, LimbT> const& k, eddsa_variant v, std::span<const unsigned char> ctx,
+    std::span<const unsigned char> m)
 {
     constexpr size_t b = TraitsT::key_size;
     check_params<TraitsT>(v, ctx);
+    if (v == eddsa_variant::ph && m.size() != TraitsT::prehash_size) fail<TraitsT>("wrong size of PH(M)");
     auto const& c = TraitsT::template curve<LimbT>();
     auto const& fl = c.fl();
-    const auto m = message_of<TraitsT>(v, msg);
     unsigned char h[TraitsT::hash_size];
     typename TraitsT::hash hr;
     TraitsT::dom(hr, v, ctx);
@@ -286,6 +287,15 @@ std::vector<unsigned char> sign(expanded_key<TraitsT, LimbT> const& k, eddsa_var
     sm = decltype(sm)::zero();
     secure_zero(h, sizeof(h));
     return sig;
+}
+
+// the signature of the message M
+template <typename TraitsT, typename LimbT = limb_t>
+std::vector<unsigned char> sign(expanded_key<TraitsT, LimbT> const& k, eddsa_variant v, std::span<const unsigned char> ctx,
+    std::span<const unsigned char> msg)
+{
+    check_params<TraitsT>(v, ctx);
+    return sign_representative<TraitsT, LimbT>(k, v, ctx, message_of<TraitsT>(v, msg));
 }
 
 // the verification state: the public key, the signature, H(dom || R || A || ...) waiting for M or PH(M)
@@ -460,7 +470,7 @@ public:
     {
         if (done_) return;
         done_ = true;
-        if (!v_.finish()) throw std::runtime_error(std::string(TraitsT::name) + ": signature verification failed");
+        if (!v_.finish()) throw signature_verification_failed(std::string(TraitsT::name) + ": signature verification failed");
     }
 
 private:

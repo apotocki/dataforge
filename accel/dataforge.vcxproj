@@ -292,6 +292,7 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\bigint.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\ffc.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\dsa.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\errors.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\dh.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\keccak_xof.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\ml_kem.hpp" />
@@ -318,6 +319,7 @@
     <ClInclude Include="..\include\dataforge\pubkey\slh_dsa.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\hybrid_kem.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\any_key.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\any_pubkey.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\composite.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\xwing.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\crypto_box.hpp" />

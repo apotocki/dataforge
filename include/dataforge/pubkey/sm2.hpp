@@ -47,6 +47,7 @@
 #include "../ciphers/modes.hpp" // cipher_detail::as_byte_span
 #include "../detail/pubkey/sm2.hpp"
 #include "../detail/hashes/digest_generic_pusher.hpp"
+#include "../detail/pubkey/errors.hpp"
 #include "../detail/hashes/kdf.hpp" // kdf_converter
 
 namespace dataforge {
@@ -347,7 +348,7 @@ public:
         done_ = true;
         unsigned char e[fsize];
         sm3_digest(h_, e);
-        if (!valid_ || !verify_digest(curve(), pub_, e, sig_)) throw std::runtime_error("sm2: signature verification failed");
+        if (!valid_ || !verify_digest(curve(), pub_, e, sig_)) throw signature_verification_failed("sm2: signature verification failed");
     }
 
 private:
