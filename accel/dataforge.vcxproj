@@ -292,6 +292,8 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\keccak_xof.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\ml_kem.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\ml_dsa.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\prehash.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\pubkey\slh_dsa.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\der.hpp" />
     <ClInclude Include="..\include\dataforge\detail\pubkey\random.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp" />
@@ -307,6 +309,7 @@
     <ClInclude Include="..\include\dataforge\pubkey\dh.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\ml_kem.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\ml_dsa.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\slh_dsa.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\ascon.hpp" />

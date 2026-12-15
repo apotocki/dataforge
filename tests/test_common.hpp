@@ -298,6 +298,7 @@ void dsa_test();
 void dh_test();
 void ml_kem_test();
 void ml_dsa_test();
+void slh_dsa_test();
 void cts_test();
 void cfb_segment_test();
 void ocb_test();

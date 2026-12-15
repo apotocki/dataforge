@@ -10,7 +10,8 @@
 // The keys in the standard containers: PKCS#8 (RFC 5208, RFC 5958) for private keys,
 // SubjectPublicKeyInfo (RFC 5280) for public keys, the ECPrivateKey of SEC 1 (RFC 5915), in DER or PEM.
 // The key type is the first argument: x25519_key, x448_key, ed25519_key, ed448_key, sm2_key, rsa_key, a
-// curve of ecdsa.hpp (ec_p256, ...) or of gost3410.hpp (gost_256_a, ...). The keys are in the form the
+// curve of ecdsa.hpp (ec_p256, ...) or of gost3410.hpp (gost_256_a, ...), a set of ML-KEM, ML-DSA or SLH-DSA
+// (ml_kem_768, ml_dsa_65, slh_dsa_shake_128f, ...). The keys are in the form the
 // functions of the type take and give (RSA: the RSAPrivateKey and RSAPublicKey of PKCS#1 in DER).
 //
 //     std::string pem = private_key_to_pem(ed25519_key, priv);       // "PRIVATE KEY"

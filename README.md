@@ -112,8 +112,9 @@ DataForge combines multiple types of data transformations in one consistent fram
   (GB/T 32918) signature, encryption and key exchange over sm2p256v1; RSA (RFC 8017: PKCS#1 v1.5 and PSS
   signatures, OAEP and PKCS#1 v1.5 encryption, key generation), DSA (FIPS 186-4, RFC 6979) and finite field DH
   (the groups of RFC 7919, PKCS#3, X9.42): C++23 with [numetron](https://github.com/apotocki/numetron)
-- Post-quantum: ML-KEM-512 / 768 / 1024 (FIPS 203) and ML-DSA-44 / 65 / 87 (FIPS 204, pure and HashML-DSA, with
-  contexts, deterministic or hedged)
+- Post-quantum: ML-KEM-512 / 768 / 1024 (FIPS 203), ML-DSA-44 / 65 / 87 (FIPS 204) and the 12 sets of SLH-DSA
+  (FIPS 205, SHA2 and SHAKE); the signatures pure and pre-hashed (HashML-DSA, HashSLH-DSA), with contexts,
+  deterministic or hedged
 - Key formats: PKCS#8, SubjectPublicKeyInfo, SEC 1 ECPrivateKey, PKCS#1, the DSA and DH forms in DER and PEM for all of these keys (as
   OpenSSL and gost-engine write them); encrypted PKCS#8 (PBES2: PBKDF2 or scrypt, AES-CBC)
 - Identity-based: SM9 (GM/T 0044, GB/T 38635) signature, encryption (KDF stream or SM4), key encapsulation and key exchange
