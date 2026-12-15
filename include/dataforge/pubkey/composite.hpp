@@ -66,6 +66,7 @@
 #include "../detail/pubkey/composite.hpp"
 #include "../detail/pubkey/keccak_xof.hpp"
 #include "../detail/pubkey/prehash.hpp"
+#include "../detail/progress.hpp"
 
 #if __has_include(<numetron/modular.hpp>) && (defined(_MSVC_LANG) ? _MSVC_LANG : __cplusplus) > 202002L
 #   define DATAFORGE_COMPOSITE_RSA 1
@@ -186,12 +187,12 @@ bytes representative(cspan ph, cspan ctx)
 // the traditional parts
 
 template <typename PartT>
-bytes part_generate(pubkey_random const& rng)
+bytes part_generate(pubkey_random const& rng, progress_callback const& progress)
 {
     if constexpr (is_rsa<PartT>) {
         require_rsa<PartT>();
 #if DATAFORGE_COMPOSITE_RSA
-        return rsa_generate_private_key(PartT::bits, rng);
+        return rsa_generate_private_key(PartT::bits, rng, 65537, progress);
 #endif
     } else if constexpr (is_ec<PartT>) {
         using curve = typename PartT::curve_type;
@@ -469,15 +470,23 @@ struct cvt_resolver<FromQuarkT, composite_verify_qrk<TagT>>
 
 // keys
 
+// progress (detail/progress.hpp): the key generation of the RSA part (a step per prime candidate and
+// per Miller-Rabin round, the total unknown; the other parts are fast and do not call it); false cancels
+// (operation_cancelled)
 template <composite_detail::CompositeType TagT>
-std::vector<unsigned char> composite_generate_private_key(TagT const&, pubkey_random const& rng = {})
+std::vector<unsigned char> composite_generate_private_key(TagT const&, pubkey_random const& rng = {}, progress_callback const& progress = {})
 {
     std::vector<unsigned char> k;
     if constexpr (TagT::is_kem) k = ml_kem_generate_private_key(typename TagT::ml_type{}, rng);
     else k = ml_dsa_generate_private_key(typename TagT::ml_type{}, rng);
-    auto t = composite_detail::part_generate<typename TagT::part_type>(rng);
-    composite_detail::append(k, t);
-    composite_detail::wipe(t);
+    try {
+        auto t = composite_detail::part_generate<typename TagT::part_type>(rng, progress);
+        progress_detail::wipe_guard wt{ t };
+        composite_detail::append(k, t);
+    } catch (...) {
+        composite_detail::wipe(k);
+        throw;
+    }
     return k;
 }
 

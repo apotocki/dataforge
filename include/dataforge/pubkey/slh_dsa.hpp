@@ -22,6 +22,10 @@
 // signature is hedged (opt_rand random) unless the options ask for the deterministic one (opt_rand = PK.seed);
 // the context is at most 255 bytes. The "s" sets are small and slow to sign, the "f" sets fast and large.
 // Wrong keys throw std::invalid_argument. Not constant-time.
+//
+// Progress (detail/progress.hpp): slh_dsa_options::progress for the signatures (the quark calls it in
+// finish()), a last parameter for the key generation and slh_dsa_check_private_key. The units are the hash
+// calls of the leaves of the trees; done grows to total. Returning false throws operation_cancelled.
 
 #include <optional>
 #include <span>
@@ -32,6 +36,7 @@
 #include "../detail/hashes/digest_generic_pusher.hpp"
 #include "../detail/pubkey/slh_dsa.hpp"
 #include "../detail/pubkey/prehash.hpp"
+#include "../detail/progress.hpp"
 
 namespace dataforge {
 
@@ -39,6 +44,7 @@ struct slh_dsa_options
 {
     std::vector<unsigned char> context; // at most 255 bytes
     bool deterministic = false;         // opt_rand = PK.seed instead of n random bytes
+    progress_callback progress;         // optional: the progress of the signature, false cancels
 };
 
 namespace slh_dsa_detail {
@@ -89,7 +95,9 @@ template <typename P>
 bytes sign_parts(cspan sk, bytes const& pre, cspan rest, slh_dsa_options const& o, pubkey_random const& rng)
 {
     const cspan parts[2] = { pre, rest };
-    return sign_internal<P>(sk, parts, addrnd_of<P>(o, rng));
+    bytes addrnd = addrnd_of<P>(o, rng);
+    progress_detail::wipe_guard wa{ addrnd };
+    return sign_internal<P>(sk, parts, addrnd, o.progress);
 }
 
 template <typename P>
@@ -269,24 +277,23 @@ struct cvt_resolver<FromQuarkT, slh_dsa_verify_qrk<TagT, HashQrkT>>
 
 // the private key of the three seeds (slh_keygen_internal): SK.seed || SK.prf || PK.seed || PK.root
 template <typename TagT, SpanConvertible ST, SpanConvertible RT, SpanConvertible PT>
-std::vector<unsigned char> slh_dsa_private_key(TagT const&, ST&& sk_seed, RT&& sk_prf, PT&& pk_seed)
+std::vector<unsigned char> slh_dsa_private_key(TagT const&, ST&& sk_seed, RT&& sk_prf, PT&& pk_seed, progress_callback const& progress = {})
 {
     const auto s = cipher_detail::as_byte_span(std::forward<ST>(sk_seed));
     const auto r = cipher_detail::as_byte_span(std::forward<RT>(sk_prf));
     const auto p = cipher_detail::as_byte_span(std::forward<PT>(pk_seed));
     if (s.size() != TagT::n || r.size() != TagT::n || p.size() != TagT::n) slh_dsa_detail::fail<TagT>("wrong seed size, " + std::to_string(TagT::n) + " bytes expected");
-    return slh_dsa_detail::keygen<TagT>(s, r, p);
+    return slh_dsa_detail::keygen<TagT>(s, r, p, progress);
 }
 
 template <typename TagT>
-std::vector<unsigned char> slh_dsa_generate_private_key(TagT const& tag, pubkey_random const& rng = {})
+std::vector<unsigned char> slh_dsa_generate_private_key(TagT const& tag, pubkey_random const& rng = {}, progress_callback const& progress = {})
 {
     std::vector<unsigned char> s(3 * TagT::n);
+    progress_detail::wipe_guard ws{ s };
     pubkey_detail::fill_random(rng, s.data(), s.size());
     const std::span<const unsigned char> v{ s };
-    auto k = slh_dsa_private_key(tag, v.subspan(0, TagT::n), v.subspan(TagT::n, TagT::n), v.subspan(2 * TagT::n));
-    std::fill(s.begin(), s.end(), static_cast<unsigned char>(0));
-    return k;
+    return slh_dsa_private_key(tag, v.subspan(0, TagT::n), v.subspan(TagT::n, TagT::n), v.subspan(2 * TagT::n), progress);
 }
 
 // PK.seed || PK.root of the private key
@@ -301,10 +308,10 @@ std::vector<unsigned char> slh_dsa_public_key(TagT const&, KT&& priv)
 
 // the size and PK.root: the root of the top tree of SK.seed and PK.seed (the cost of 2^h' WOTS+ keys)
 template <typename TagT, SpanConvertible KT>
-bool slh_dsa_check_private_key(TagT const&, KT&& priv)
+bool slh_dsa_check_private_key(TagT const&, KT&& priv, progress_callback const& progress = {})
 {
     const auto k = cipher_detail::as_byte_span(std::forward<KT>(priv));
-    return k.size() == TagT::private_key_size && slh_dsa_detail::check_private<TagT>(k);
+    return k.size() == TagT::private_key_size && slh_dsa_detail::check_private<TagT>(k, progress);
 }
 
 // SLH-DSA

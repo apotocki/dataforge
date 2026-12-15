@@ -161,6 +161,7 @@ struct domain
     size_t pbits = 0, pbytes = 0;
     unsigned long length = 0;
     int group = -1;
+    bool safe_group = false; // a group of RFC 7919 with q = (p - 1) / 2: p is a known safe prime
 };
 
 // the parameters checked: p odd of at least 512 bits, 1 < g < p - 1; q (given, or (p - 1) / 2 of a group of RFC 7919)
@@ -176,6 +177,7 @@ inline domain load(dh_params const& d)
     m.group = group_of(p);
     const bool known = m.group >= 0 && m.g == 2 && (m.q == 0 || m.q == ((m.p - 1) >> 1u)); // a group of RFC 7919 as it is
     if (m.q == 0 && m.group >= 0) m.q = (m.p - 1) >> 1u;
+    m.safe_group = m.group >= 0 && m.q == ((m.p - 1) >> 1u);
     bool ok = m.pbits >= 512 && numetron::test_bit(m.p, 0) && m.g > 1 && m.g < m.p - 1 && m.length < m.pbits;
     if (ok && m.q != 0 && !known) ok = m.q < m.p && (m.p - 1) % m.q == 0 && numetron::powm(m.g, m.q, m.p) == 1;
     if (!ok) fail("wrong domain parameters");
@@ -189,11 +191,19 @@ inline bigint private_value(domain const& m, cspan x)
     return v;
 }
 
-// 2 <= y <= p - 2 and, with q, y^q = 1 (SP 800-56A 5.6.2.3.1)
+// y^q = 1 (SP 800-56A 5.6.2.3.1); in a group of RFC 7919 (p a known safe prime, q = (p - 1) / 2) by Euler's
+// criterion it is the Legendre symbol (y / p) = 1, quadratic in the size instead of an exponentiation
+inline bool in_subgroup(domain const& m, bigint const& v)
+{
+    if (m.safe_group) return bigint_detail::jacobi(v, m.p) == 1;
+    return numetron::powm(v, m.q, m.p) == 1;
+}
+
+// 2 <= y <= p - 2 and, with q, y^q = 1
 inline bigint public_value(domain const& m, cspan y)
 {
     bigint v = to_int(y);
-    if (v < 2 || v > m.p - 2 || (m.q != 0 && numetron::powm(v, m.q, m.p) != 1)) fail("wrong public key");
+    if (v < 2 || v > m.p - 2 || (m.q != 0 && !in_subgroup(m, v))) fail("wrong public key");
     return v;
 }
 

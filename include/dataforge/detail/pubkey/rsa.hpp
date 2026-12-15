@@ -71,6 +71,7 @@ using bigint_detail::to_bytes;
 using bigint_detail::bytes_of;
 using bigint_detail::hasher;
 using bigint_detail::random_generator;
+using bigint_detail::probable_prime;
 using ecdsa_detail::wipe;
 
 [[noreturn]] inline void fail(std::string const& what) { throw std::invalid_argument("rsa: " + what); }
@@ -465,21 +466,23 @@ inline bytes pkcs1_v15_decrypt(private_key const& k, cspan c)
 // the Miller-Rabin rounds for a random candidate of the size (FIPS 186-4 C.3, table C.2: error below 2^-100)
 inline int prime_rounds(size_t bits) { return bits >= 1536 ? 4 : bits >= 1024 ? 5 : bits >= 512 ? 7 : 40; }
 
-// a random probable prime of exactly bits bits, its two top bits set, with gcd(e, p - 1) = 1
+// a random probable prime of exactly bits bits, its two top bits set, with gcd(e, p - 1) = 1; a progress step
+// per candidate and per Miller-Rabin round
 template <typename GeneratorT>
-bigint generate_prime(size_t bits, bigint const& e, GeneratorT& g)
+bigint generate_prime(size_t bits, bigint const& e, GeneratorT& g, progress_detail::reporter& pr)
 {
     const bigint top = bigint{ 3 } << static_cast<unsigned>(bits - 2);
     const bigint range = bigint{ 1 } << static_cast<unsigned>(bits - 2);
     for (;;) {
+        pr.advance();
         bigint c = numetron::random_below(range, g) + top;
         if (!numetron::test_bit(c, 0)) c += 1;
         if (numetron::gcd(e, c - 1) != 1) continue;
-        if (numetron::is_probable_prime(c, prime_rounds(bits), g)) return c;
+        if (probable_prime(c, prime_rounds(bits), g, pr)) return c;
     }
 }
 
-inline bytes generate(size_t bits, unsigned long e_value, pubkey_random const& rng)
+inline bytes generate(size_t bits, unsigned long e_value, pubkey_random const& rng, progress_callback const& progress = {})
 {
     if (bits < 512) fail("the key must have at least 512 bits");
     if (e_value < 3 || !(e_value & 1)) fail("e must be odd and at least 3");
@@ -489,9 +492,10 @@ inline bytes generate(size_t bits, unsigned long e_value, pubkey_random const& r
     const size_t pbits = (bits + 1) / 2, qbits = bits - pbits;
     // |p - q| > 2^(bits/2 - 100) (FIPS 186-5 A.1.3)
     const bigint min_gap = bigint{ 1 } << static_cast<unsigned>(bits / 2 - 100);
+    progress_detail::reporter pr{ progress };
     for (;;) {
-        k.p = generate_prime(pbits, k.e, g);
-        k.q = generate_prime(qbits, k.e, g);
+        k.p = generate_prime(pbits, k.e, g, pr);
+        k.q = generate_prime(qbits, k.e, g, pr);
         const bigint gap = k.p > k.q ? k.p - k.q : k.q - k.p;
         if (gap <= min_gap) continue;
         k.n = k.p * k.q;

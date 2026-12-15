@@ -49,10 +49,13 @@
 
 namespace dataforge {
 
-// an RSAPrivateKey of a new key: n of `bits` bits, e (odd, at least 3; 65537 by default)
-inline std::vector<unsigned char> rsa_generate_private_key(size_t bits = 3072, pubkey_random const& rng = {}, unsigned long e = 65537)
+// an RSAPrivateKey of a new key: n of `bits` bits, e (odd, at least 3; 65537 by default). progress
+// (detail/progress.hpp): a step per prime candidate and per Miller-Rabin round, the total unknown;
+// false cancels (operation_cancelled)
+inline std::vector<unsigned char> rsa_generate_private_key(size_t bits = 3072, pubkey_random const& rng = {}, unsigned long e = 65537,
+    progress_callback const& progress = {})
 {
-    return rsa_detail::generate(bits, e, rng);
+    return rsa_detail::generate(bits, e, rng, progress);
 }
 
 // the RSAPublicKey of an RSAPrivateKey

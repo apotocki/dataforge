@@ -296,7 +296,9 @@ public:
 
     ~instance() { kdf_detail::secure_zero(memory_.data(), memory_.size() * sizeof(uint_least64_t)); }
 
-    std::vector<unsigned char> run(cbyte_span_t password, cbyte_span_t salt, cbyte_span_t secret, cbyte_span_t ad)
+    // progress: a step per block of the memory filled, total = passes * blocks
+    std::vector<unsigned char> run(cbyte_span_t password, cbyte_span_t salt, cbyte_span_t secret, cbyte_span_t ad,
+        progress_callback const& progress = {})
     {
         // H_0 = H^64(LE32(p) || LE32(T) || LE32(m) || LE32(t) || LE32(v) || LE32(y) || P || S || K || X),
         // each of P, S, K, X preceded by its LE32 length
@@ -329,10 +331,17 @@ public:
         }
         kdf_detail::secure_zero(h0, sizeof h0);
 
-        for (uint_least32_t pass = 0; pass < pr_.passes; ++pass) {
-            for (uint_least32_t slice = 0; slice < sync_points; ++slice) {
-                for (uint_least32_t lane = 0; lane < pr_.lanes; ++lane) fill_segment(pass, lane, slice);
+        progress_detail::reporter rep{ progress, static_cast<uint_least64_t>(pr_.passes) * blocks_ };
+        try {
+            rep.advance(2 * static_cast<uint_least64_t>(pr_.lanes));
+            for (uint_least32_t pass = 0; pass < pr_.passes; ++pass) {
+                for (uint_least32_t slice = 0; slice < sync_points; ++slice) {
+                    for (uint_least32_t lane = 0; lane < pr_.lanes; ++lane) fill_segment(pass, lane, slice, rep);
+                }
             }
+        } catch (...) {
+            kdf_detail::secure_zero(bytes, sizeof bytes);
+            throw; // the memory is wiped by the destructor
         }
 
         // C = the XOR of the last blocks of the lanes; the tag is H'^T(C)
@@ -380,7 +389,7 @@ private:
         return static_cast<uint_least32_t>((start + rel) % lane_length_);
     }
 
-    void fill_segment(uint_least32_t pass, uint_least32_t lane, uint_least32_t slice)
+    void fill_segment(uint_least32_t pass, uint_least32_t lane, uint_least32_t slice, progress_detail::reporter& rep)
     {
         const bool data_independent = pr_.type == argon2_type::i
             || (pr_.type == argon2_type::id && pass == 0 && slice < sync_points / 2);
@@ -422,6 +431,17 @@ private:
             const uint_least32_t ref_index = index_alpha(pass, slice, i, static_cast<uint_least32_t>(pseudo_rand), ref_lane == lane);
 
             fill_block(block(prev), block(static_cast<size_t>(ref_lane) * lane_length_ + ref_index), block(cur), pass != 0 && pr_.version != argon2_version::v10);
+            if (rep.active()) {
+                try {
+                    rep.advance();
+                } catch (...) {
+                    if (data_independent) {
+                        kdf_detail::secure_zero(address, sizeof address);
+                        kdf_detail::secure_zero(input, sizeof input);
+                    }
+                    throw;
+                }
+            }
         }
         if (data_independent) {
             kdf_detail::secure_zero(address, sizeof address);
@@ -436,12 +456,13 @@ private:
     std::vector<uint_least64_t> memory_;
 };
 
-inline std::vector<unsigned char> argon2(params const& pr, cbyte_span_t password, cbyte_span_t salt, cbyte_span_t secret, cbyte_span_t ad)
+inline std::vector<unsigned char> argon2(params const& pr, cbyte_span_t password, cbyte_span_t salt, cbyte_span_t secret, cbyte_span_t ad,
+    progress_callback const& progress = {})
 {
     check(pr, salt.size(), secret.size(), ad.size());
     if (password.size() > 0xffffffffull) throw std::invalid_argument("argon2: the password is too long");
     instance inst{ pr };
-    return inst.run(password, salt, secret, ad);
+    return inst.run(password, salt, secret, ad, progress);
 }
 
 }}

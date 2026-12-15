@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "../quarks.hpp"
+#include "../progress.hpp"
 #include "hmac.hpp"
 
 namespace dataforge::kdf_detail {
@@ -46,8 +47,10 @@ void pbkdf2_check(HashQrkT const& hash, uint_least64_t iterations, size_t size)
     if (size / digest_size(hash) >= 0xffffffffull) throw std::invalid_argument("pbkdf2: the key is too long");
 }
 
+// progress: a step per iteration (the HMAC calls), total = the blocks of the key * iterations
 template <typename HashQrkT>
-std::vector<unsigned char> pbkdf2(HashQrkT const& hash, cbyte_span_t password, cbyte_span_t salt, uint_least64_t iterations, size_t size)
+std::vector<unsigned char> pbkdf2(HashQrkT const& hash, cbyte_span_t password, cbyte_span_t salt, uint_least64_t iterations, size_t size,
+    progress_callback const& progress = {})
 {
     pbkdf2_check(hash, iterations, size);
     prf_t<HashQrkT> prf{ hmac_qrk<HashQrkT>{ hash, password } };
@@ -55,30 +58,40 @@ std::vector<unsigned char> pbkdf2(HashQrkT const& hash, cbyte_span_t password, c
 
     std::vector<unsigned char> result(size);
     unsigned char u[128], t[128];
-    unsigned char* out = result.data();
-    for (uint_least32_t block = 1; size; ++block) {
-        // U_1 = PRF(P, S || INT(i))
-        const unsigned char be[4] = {
-            static_cast<unsigned char>(block >> 24), static_cast<unsigned char>(block >> 16),
-            static_cast<unsigned char>(block >> 8), static_cast<unsigned char>(block) };
-        prf.reset();
-        prf.input(salt.data(), salt.size());
-        prf.input(be, 4);
-        prf.finalize();
-        std::memcpy(u, prf.digest_span().data(), hlen);
-        std::memcpy(t, u, hlen);
-        // U_j = PRF(P, U_{j-1}), T_i = U_1 ^ ... ^ U_c
-        for (uint_least64_t j = 1; j < iterations; ++j) {
+    progress_detail::reporter pr{ progress, static_cast<uint_least64_t>((size + hlen - 1) / hlen) * iterations };
+    try {
+        unsigned char* out = result.data();
+        for (uint_least32_t block = 1; size; ++block) {
+            // U_1 = PRF(P, S || INT(i))
+            const unsigned char be[4] = {
+                static_cast<unsigned char>(block >> 24), static_cast<unsigned char>(block >> 16),
+                static_cast<unsigned char>(block >> 8), static_cast<unsigned char>(block) };
             prf.reset();
-            prf.input(u, hlen);
+            prf.input(salt.data(), salt.size());
+            prf.input(be, 4);
             prf.finalize();
             std::memcpy(u, prf.digest_span().data(), hlen);
-            for (size_t k = 0; k < hlen; ++k) t[k] ^= u[k];
+            std::memcpy(t, u, hlen);
+            pr.advance();
+            // U_j = PRF(P, U_{j-1}), T_i = U_1 ^ ... ^ U_c
+            for (uint_least64_t j = 1; j < iterations; ++j) {
+                prf.reset();
+                prf.input(u, hlen);
+                prf.finalize();
+                std::memcpy(u, prf.digest_span().data(), hlen);
+                for (size_t k = 0; k < hlen; ++k) t[k] ^= u[k];
+                pr.advance();
+            }
+            const size_t n = (std::min)(size, hlen);
+            std::memcpy(out, t, n);
+            out += n;
+            size -= n;
         }
-        const size_t n = (std::min)(size, hlen);
-        std::memcpy(out, t, n);
-        out += n;
-        size -= n;
+    } catch (...) {
+        secure_zero(u, sizeof u);
+        secure_zero(t, sizeof t);
+        secure_zero(result.data(), result.size());
+        throw;
     }
     secure_zero(u, sizeof u);
     secure_zero(t, sizeof t);

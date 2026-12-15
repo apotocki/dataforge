@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <limits>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <numetron/modular.hpp>
@@ -20,6 +21,7 @@
 #include "../quarks.hpp"
 #include "../../hashes/hmac.hpp" // hash_traits, make_hash, take_digest
 #include "random.hpp"
+#include "../progress.hpp"
 
 namespace dataforge::bigint_detail {
 
@@ -92,5 +94,39 @@ struct random_generator
         return v;
     }
 };
+
+// the Jacobi symbol (a / n) of n odd and positive, 0 <= a: 1, -1 or 0 (binary algorithm, quadratic in the size). For a
+// prime n it is the Legendre symbol: a^((n - 1) / 2) mod n by Euler's criterion, in a fraction of the time.
+inline int jacobi(bigint a, bigint n)
+{
+    a = a % n;
+    int t = 1;
+    while (a != 0) {
+        size_t s = 0;
+        while (!numetron::test_bit(a, s)) ++s;
+        if (s) {
+            a = a >> static_cast<unsigned>(s);
+            const bool n1 = numetron::test_bit(n, 1), n2 = numetron::test_bit(n, 2); // n mod 8 = 1 + 2 n1 + 4 n2
+            if ((s & 1) && (n1 != n2)) t = -t;  // (2 / n) = -1 for n mod 8 = 3, 5
+        }
+        if (numetron::test_bit(a, 1) && numetron::test_bit(n, 1)) t = -t; // both 3 mod 4
+        std::swap(a, n);
+        a = a % n;
+    }
+    return n == 1 ? t : 0;
+}
+
+// numetron::is_probable_prime with a progress step per Miller-Rabin round. With a callback the rounds are
+// run one by one: the trial division is repeated, the random bases are the same, so is the result.
+template <typename GeneratorT>
+bool probable_prime(bigint const& n, int rounds, GeneratorT& g, progress_detail::reporter& pr)
+{
+    if (!pr.active()) return numetron::is_probable_prime(n, rounds, g);
+    for (int i = 0; i < rounds; ++i) {
+        if (!numetron::is_probable_prime(n, 1, g)) return false;
+        pr.advance();
+    }
+    return true;
+}
 
 }

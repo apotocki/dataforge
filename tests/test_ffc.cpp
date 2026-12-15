@@ -850,6 +850,43 @@ void dh_test()
         const auto b = dh_generate_private_key(params);
         EXPECT_EQ(dh_shared_secret(params, a, dh_public_key(params, b)), dh_shared_secret(params, b, dh_public_key(params, a)));
     }
+
+    // the check of the peer's key in the groups of RFC 7919 is the Legendre symbol: the Jacobi symbol against its
+    // definition (the product of a^((p - 1) / 2) mod p over the prime factors p of n), then against y^q on the groups
+    {
+        auto legendre = [](unsigned a, unsigned p) {
+            unsigned long long r = 1, b = a % p;
+            for (unsigned e = (p - 1) / 2; e; e >>= 1, b = b * b % p) if (e & 1) r = r * b % p;
+            return r == 0 ? 0 : r == 1 ? 1 : -1;
+        };
+        for (unsigned n = 3; n < 100; n += 2) {
+            for (unsigned a = 0; a < 2 * n; ++a) {
+                int expected = 1;
+                unsigned m = n;
+                for (unsigned p = 3; m > 1; p += 2) {
+                    while (m % p == 0) { expected *= legendre(a, p); m /= p; }
+                }
+                EXPECT_EQ(bigint_detail::jacobi(bigint_detail::bigint{ a }, bigint_detail::bigint{ n }), expected) << a << " / " << n;
+            }
+        }
+        std::mt19937 g{ 9 };
+        for (auto group : { dh_group::ffdhe2048, dh_group::ffdhe3072, dh_group::ffdhe4096, dh_group::ffdhe6144, dh_group::ffdhe8192 }) {
+            const auto params = dh_group_params(group);
+            const auto p = bigint_detail::to_int(params.p), q = bigint_detail::to_int(params.q);
+            const auto y = dh_public_key(params, dh_generate_private_key(params)); // g = 2 generates the subgroup of order q
+            const auto ny = bigint_detail::to_bytes(p - bigint_detail::to_int(y), params.p.size()); // -1 is not a square (p = 3 mod 4)
+            EXPECT_TRUE(dh_check_public_key(params, y));
+            EXPECT_FALSE(dh_check_public_key(params, ny));
+            if (params.p.size() > 256) continue; // y^q costs seconds in a debug build
+            for (int i = 0; i < 8; ++i) {
+                std::vector<unsigned char> r(params.p.size());
+                for (auto& c : r) c = static_cast<unsigned char>(g());
+                const auto v = bigint_detail::to_int(r) % p;
+                EXPECT_EQ(bigint_detail::jacobi(v, p) == 1, numetron::powm(v, q, p) == 1);
+            }
+        }
+    }
+
     check_openssl_dh(ffdhe2048_t{}, 256);
     check_openssl_dh(ffdhe3072_t{}, 384);
     check_openssl_dh(dh1024_t{}, 128);

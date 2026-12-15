@@ -15,6 +15,12 @@
 //     argon2id(password, salt, passes, memory_kib, lanes, size [, secret, ad])
 //                                                                             -> std::vector<unsigned char>
 //     argon2d(...), argon2i(...)                                              the other two types
+//     argon2id(password, salt, passes, memory_kib, lanes, size, {}, {}, progress)
+//                                                                             with a progress callback
+//                                                                             (detail/progress.hpp): a step
+//                                                                             per memory block, total passes *
+//                                                                             blocks; false cancels
+//                                                                             (operation_cancelled)
 //     argon2id(argon2_version::v10, ...)                                      version 1.0 (0x10) of the
 //                                                                             reference implementation
 //
@@ -43,9 +49,10 @@ struct argon2_qrk : cvt_qrk<void>
     cbyte_span_t salt;
     cbyte_span_t secret;
     cbyte_span_t ad;
+    progress_callback progress;
 
-    argon2_qrk(argon2_detail::params const& pr, cbyte_span_t s, cbyte_span_t k, cbyte_span_t x)
-        : params{ pr }, salt{ s }, secret{ k }, ad{ x }
+    argon2_qrk(argon2_detail::params const& pr, cbyte_span_t s, cbyte_span_t k, cbyte_span_t x, progress_callback pg = {})
+        : params{ pr }, salt{ s }, secret{ k }, ad{ x }, progress{ std::move(pg) }
     {}
 
     void check() const { argon2_detail::check(params, salt.size(), secret.size(), ad.size()); }
@@ -55,29 +62,31 @@ struct argon2_qrk : cvt_qrk<void>
 
     std::vector<unsigned char> derive(cbyte_span_t password) const
     {
-        return argon2_detail::argon2(params, password, salt, secret, ad);
+        return argon2_detail::argon2(params, password, salt, secret, ad, progress);
     }
 };
 
 namespace argon2_detail {
 
 template <typename SaltT, typename SecretT, typename AdT>
-argon2_qrk make_qrk(argon2_type type, argon2_version v, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes, size_t size, SecretT&& secret, AdT&& ad)
+argon2_qrk make_qrk(argon2_type type, argon2_version v, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes, size_t size, SecretT&& secret, AdT&& ad,
+    progress_callback progress)
 {
     return argon2_qrk{ params{ type, passes, memory_kib, lanes, size, v },
         cipher_detail::as_byte_span(std::forward<SaltT>(salt)),
         cipher_detail::as_byte_span(std::forward<SecretT>(secret)),
-        cipher_detail::as_byte_span(std::forward<AdT>(ad)) };
+        cipher_detail::as_byte_span(std::forward<AdT>(ad)), std::move(progress) };
 }
 
 template <typename PasswordT, typename SaltT, typename SecretT, typename AdT>
-std::vector<unsigned char> derive(argon2_type type, argon2_version v, PasswordT&& password, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes, size_t size, SecretT&& secret, AdT&& ad)
+std::vector<unsigned char> derive(argon2_type type, argon2_version v, PasswordT&& password, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes, size_t size, SecretT&& secret, AdT&& ad,
+    progress_callback const& progress)
 {
     return argon2(params{ type, passes, memory_kib, lanes, size, v },
         cipher_detail::as_byte_span(std::forward<PasswordT>(password)),
         cipher_detail::as_byte_span(std::forward<SaltT>(salt)),
         cipher_detail::as_byte_span(std::forward<SecretT>(secret)),
-        cipher_detail::as_byte_span(std::forward<AdT>(ad)));
+        cipher_detail::as_byte_span(std::forward<AdT>(ad)), progress);
 }
 
 }
@@ -89,33 +98,34 @@ std::vector<unsigned char> derive(argon2_type type, argon2_version v, PasswordT&
 #define DATAFORGE_ARGON2_FUNCTIONS(name, type)                                                                          \
 template <SpanConvertible SaltT, SpanConvertible SecretT = cbyte_span_t, SpanConvertible AdT = cbyte_span_t>          \
 auto name(argon2_version v, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes,      \
-    size_t size, SecretT&& secret = {}, AdT&& ad = {})                                                                 \
+    size_t size, SecretT&& secret = {}, AdT&& ad = {}, progress_callback progress = {})                                \
 {                                                                                                                      \
     return argon2_detail::make_qrk(type, v, std::forward<SaltT>(salt), passes, memory_kib, lanes, size,                \
-        std::forward<SecretT>(secret), std::forward<AdT>(ad)) / int8;                                                  \
+        std::forward<SecretT>(secret), std::forward<AdT>(ad), std::move(progress)) / int8;                             \
 }                                                                                                                      \
 template <SpanConvertible SaltT, SpanConvertible SecretT = cbyte_span_t, SpanConvertible AdT = cbyte_span_t>          \
 auto name(SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib, uint_least32_t lanes, size_t size,           \
-    SecretT&& secret = {}, AdT&& ad = {})                                                                              \
+    SecretT&& secret = {}, AdT&& ad = {}, progress_callback progress = {})                                             \
 {                                                                                                                      \
     return name(argon2_version::v13, std::forward<SaltT>(salt), passes, memory_kib, lanes, size,                       \
-        std::forward<SecretT>(secret), std::forward<AdT>(ad));                                                         \
+        std::forward<SecretT>(secret), std::forward<AdT>(ad), std::move(progress));                                    \
 }                                                                                                                      \
 template <SpanConvertible PasswordT, SpanConvertible SaltT, SpanConvertible SecretT = cbyte_span_t,                    \
     SpanConvertible AdT = cbyte_span_t>                                                                                \
 std::vector<unsigned char> name(argon2_version v, PasswordT&& password, SaltT&& salt, uint_least32_t passes,           \
-    uint_least32_t memory_kib, uint_least32_t lanes, size_t size, SecretT&& secret = {}, AdT&& ad = {})                \
+    uint_least32_t memory_kib, uint_least32_t lanes, size_t size, SecretT&& secret = {}, AdT&& ad = {},                \
+    progress_callback const& progress = {})                                                                            \
 {                                                                                                                      \
     return argon2_detail::derive(type, v, std::forward<PasswordT>(password), std::forward<SaltT>(salt), passes,        \
-        memory_kib, lanes, size, std::forward<SecretT>(secret), std::forward<AdT>(ad));                                \
+        memory_kib, lanes, size, std::forward<SecretT>(secret), std::forward<AdT>(ad), progress);                      \
 }                                                                                                                      \
 template <SpanConvertible PasswordT, SpanConvertible SaltT, SpanConvertible SecretT = cbyte_span_t,                    \
     SpanConvertible AdT = cbyte_span_t>                                                                                \
 std::vector<unsigned char> name(PasswordT&& password, SaltT&& salt, uint_least32_t passes, uint_least32_t memory_kib,  \
-    uint_least32_t lanes, size_t size, SecretT&& secret = {}, AdT&& ad = {})                                           \
+    uint_least32_t lanes, size_t size, SecretT&& secret = {}, AdT&& ad = {}, progress_callback const& progress = {})   \
 {                                                                                                                      \
     return name(argon2_version::v13, std::forward<PasswordT>(password), std::forward<SaltT>(salt), passes,             \
-        memory_kib, lanes, size, std::forward<SecretT>(secret), std::forward<AdT>(ad));                                \
+        memory_kib, lanes, size, std::forward<SecretT>(secret), std::forward<AdT>(ad), progress);                      \
 }
 
 DATAFORGE_ARGON2_FUNCTIONS(argon2d, argon2_type::d)

@@ -40,9 +40,11 @@
 namespace dataforge {
 
 // domain parameters of p of L bits and q of N bits: (1024, 160), (2048, 224), (2048, 256), (3072, 256)
-inline dsa_params dsa_generate_params(size_t L = 2048, size_t N = 256, pubkey_random const& rng = {})
+// progress (detail/progress.hpp): a step per prime candidate and per Miller-Rabin round, the total
+// unknown; false cancels (operation_cancelled)
+inline dsa_params dsa_generate_params(size_t L = 2048, size_t N = 256, pubkey_random const& rng = {}, progress_callback const& progress = {})
 {
-    return dsa_detail::generate_params(L, N, rng);
+    return dsa_detail::generate_params(L, N, rng, progress);
 }
 
 // a random x in [1, q - 1], the size of q

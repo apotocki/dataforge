@@ -55,8 +55,10 @@ inline void block_mix(const uint_least32_t* b, uint_least32_t* y, size_t r) noex
     kdf_detail::secure_zero(t, sizeof t);
 }
 
-// scryptROMix (RFC 7914 section 5) of one 128 r-byte block in place; v holds 32 r N words, xy 64 r
-inline void ro_mix(unsigned char* block, size_t r, uint_least64_t n, uint_least32_t* v, uint_least32_t* xy) noexcept
+// scryptROMix (RFC 7914 section 5) of one 128 r-byte block in place; v holds 32 r N words, xy 64 r; a progress step
+// per BlockMix (2 N) if ReportV (without a callback the loops are those of before)
+template <bool ReportV>
+void ro_mix(unsigned char* block, size_t r, uint_least64_t n, uint_least32_t* v, uint_least32_t* xy, progress_detail::reporter& pr) noexcept(!ReportV)
 {
     const size_t words = 32 * r;
     uint_least32_t* x = xy;
@@ -67,6 +69,7 @@ inline void ro_mix(unsigned char* block, size_t r, uint_least64_t n, uint_least3
         std::memcpy(v + i * words, x, words * 4);
         block_mix(x, y, r);
         std::swap(x, y);
+        if constexpr (ReportV) pr.advance();
     }
     for (uint_least64_t i = 0; i < n; ++i) {
         // Integerify: the last 64-byte block as a little-endian integer, modulo N
@@ -75,19 +78,32 @@ inline void ro_mix(unsigned char* block, size_t r, uint_least64_t n, uint_least3
         xor_words(x, v + j * words, words);
         block_mix(x, y, r);
         std::swap(x, y);
+        if constexpr (ReportV) pr.advance();
     }
     for (size_t i = 0; i < words; ++i) salsa20_detail::store_le32(block + 4 * i, x[i]);
 }
 
-// the memory-hard part: B = p blocks of 128 r bytes, each mixed by ROMix
-inline void mix(std::vector<unsigned char>& b, uint_least64_t n, uint_least32_t r, uint_least32_t p)
+// the memory-hard part: B = p blocks of 128 r bytes, each mixed by ROMix; progress: a step per BlockMix, total 2 N p
+inline void mix(std::vector<unsigned char>& b, uint_least64_t n, uint_least32_t r, uint_least32_t p, progress_callback const& progress = {})
 {
     const size_t words = 32 * static_cast<size_t>(r);
     std::vector<uint_least32_t> v(static_cast<size_t>(n) * words);
     std::vector<uint_least32_t> xy(2 * words);
-    for (uint_least32_t i = 0; i < p; ++i) ro_mix(b.data() + i * 4 * words, r, n, v.data(), xy.data());
-    kdf_detail::secure_zero(v.data(), v.size() * sizeof(uint_least32_t));
-    kdf_detail::secure_zero(xy.data(), xy.size() * sizeof(uint_least32_t));
+    auto wipe = [&] {
+        kdf_detail::secure_zero(v.data(), v.size() * sizeof(uint_least32_t));
+        kdf_detail::secure_zero(xy.data(), xy.size() * sizeof(uint_least32_t));
+    };
+    progress_detail::reporter pr{ progress, 2 * n * p };
+    try {
+        for (uint_least32_t i = 0; i < p; ++i) {
+            if (pr.active()) ro_mix<true>(b.data() + i * 4 * words, r, n, v.data(), xy.data(), pr);
+            else ro_mix<false>(b.data() + i * 4 * words, r, n, v.data(), xy.data(), pr);
+        }
+    } catch (...) {
+        wipe();
+        throw;
+    }
+    wipe();
 }
 
 }

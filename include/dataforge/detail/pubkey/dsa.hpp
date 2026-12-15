@@ -62,6 +62,7 @@ using bigint_detail::to_int;
 using bigint_detail::to_bytes;
 using bigint_detail::hasher;
 using bigint_detail::random_generator;
+using bigint_detail::probable_prime;
 
 [[noreturn]] inline void fail(std::string const& what) { throw std::invalid_argument("dsa: " + what); }
 
@@ -256,8 +257,9 @@ inline bool decode_signature(domain const& m, cspan in, dsa_signature_format f, 
 // the Miller-Rabin rounds for p and q: the largest of FIPS 186-4 C.3 table C.1 (it costs on the last candidate only)
 inline constexpr int prime_rounds = 64;
 
-// the domain parameters of FIPS 186-4 A.1.1.2 (p, q probable primes from a seed, SHA-256) and g of A.2.1
-inline dsa_params generate_params(size_t L, size_t N, pubkey_random const& rng)
+// the domain parameters of FIPS 186-4 A.1.1.2 (p, q probable primes from a seed, SHA-256) and g of A.2.1;
+// progress: a step per candidate of q and of p and per Miller-Rabin round, the total unknown
+inline dsa_params generate_params(size_t L, size_t N, pubkey_random const& rng, progress_callback const& progress = {})
 {
     const bool allowed = (L == 1024 && N == 160) || (L == 2048 && (N == 224 || N == 256)) || (L == 3072 && N == 256);
     if (!allowed) fail("(L, N) must be (1024, 160), (2048, 224), (2048, 256) or (3072, 256)");
@@ -269,15 +271,18 @@ inline dsa_params generate_params(size_t L, size_t N, pubkey_random const& rng)
     const bigint two_l1 = bigint{ 1 } << static_cast<unsigned>(L - 1);
     const bigint seed_mod = bigint{ 1 } << static_cast<unsigned>(seedlen);
     const bigint two_b = bigint{ 1 } << static_cast<unsigned>(b);
+    progress_detail::reporter pr{ progress };
     for (;;) {
+        pr.advance();
         bytes seed(seedlen / 8);
         pubkey_detail::fill_random(rng, seed.data(), seed.size());
         const bigint u = to_int(h.of(seed)) % two_n1;
         const bigint q = two_n1 + u + 1 - (u % 2);
-        if (!numetron::is_probable_prime(q, prime_rounds, g)) continue;
+        if (!probable_prime(q, prime_rounds, g, pr)) continue;
         const bigint s = to_int(seed);
         size_t offset = 1;
         for (size_t counter = 0; counter < 4 * L; ++counter, offset += n + 1) {
+            pr.advance();
             bigint w{ 0 };
             for (size_t j = 0; j <= n; ++j) {
                 bigint v = to_int(h.of(to_bytes((s + bigint{ offset + j }) % seed_mod, seed.size())));
@@ -288,7 +293,7 @@ inline dsa_params generate_params(size_t L, size_t N, pubkey_random const& rng)
             const bigint c = x % (q * 2);
             const bigint p = x - (c - 1);
             if (p < two_l1) continue;
-            if (!numetron::is_probable_prime(p, prime_rounds, g)) continue;
+            if (!probable_prime(p, prime_rounds, g, pr)) continue;
             const bigint e = (p - 1) / q;
             bigint gg{ 0 };
             for (bigint hh{ 2 }; ; hh += 1) {

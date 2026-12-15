@@ -22,6 +22,7 @@
 
 #include "keccak_xof.hpp"
 #include "random.hpp"
+#include "../progress.hpp"
 #include "../hashes/hmac.hpp" // take_digest
 #include "../../hashes/sha2.hpp"
 
@@ -120,6 +121,12 @@ void take(ImplT& h, unsigned char* out, size_t n)
     std::memcpy(out, d, n);
 }
 
+inline void wipe_seed(std::array<unsigned char, 32>& s) noexcept
+{
+    volatile unsigned char* p = s.data();
+    for (size_t i = 0; i < s.size(); ++i) p[i] = 0;
+}
+
 // PRF, F, H, T_l (11.1, 11.2): keyed with PK.seed (and SK.seed for PRF); the SHA2 states after the block
 // PK.seed || 0^(64 - n) (SHA-256) and PK.seed || 0^(128 - n) (SHA-512) are computed once
 template <typename P, bool Shake = P::shake>
@@ -134,6 +141,9 @@ public:
         seed_.absorb(pk_seed);
         std::copy(sk_seed.begin(), sk_seed.end(), sk_seed_.begin());
     }
+    ~hashes() { wipe_seed(sk_seed_); }
+    hashes(hashes const&) = default;
+    hashes& operator=(hashes const&) = default;
 
     void prf(adrs const& a, unsigned char* out) const
     {
@@ -167,6 +177,9 @@ public:
         if constexpr (big) s512_.input(blk, 128);
         std::copy(sk_seed.begin(), sk_seed.end(), sk_seed_.begin());
     }
+    ~hashes() { wipe_seed(sk_seed_); }
+    hashes(hashes const&) = default;
+    hashes& operator=(hashes const&) = default;
 
     void prf(adrs const& a, unsigned char* out) const
     {
@@ -328,7 +341,14 @@ class slh
     using node = std::array<unsigned char, 32>; // the first n bytes
 
 public:
-    slh(cspan pk_seed, cspan sk_seed) : hs_{ pk_seed, sk_seed } {}
+    slh(cspan pk_seed, cspan sk_seed, progress_detail::reporter* pr = nullptr) : hs_{ pk_seed, sk_seed }, pr_{ pr } {}
+
+    // the progress units: the hash calls of the leaves (len * (w - 1) for a WOTS+ public key or signature, 1 for
+    // a FORS leaf); keygen computes the leaves of the top tree, a signature those of the k FORS authentication
+    // paths and a WOTS+ signature and an authentication path for each of the d layers
+    static constexpr uint64_t wots_units = uint64_t{ P::len } * (P::w - 1);
+    static constexpr uint64_t keygen_units = (uint64_t{ 1 } << P::hp) * wots_units;
+    static constexpr uint64_t sign_units = uint64_t{ P::k } * ((uint64_t{ 1 } << P::a) - 1) + uint64_t{ P::d } * (uint64_t{ 1 } << P::hp) * wots_units;
 
     // chain (algorithm 5)
     void chain(unsigned char* x, uint32_t i, uint32_t s, adrs& a) const
@@ -412,6 +432,7 @@ public:
             a.type_and_clear(wots_hash);
             a.key_pair(i);
             wots_pk_gen(a, out);
+            if (pr_) pr_->advance(wots_units);
             return;
         }
         unsigned char lr[64];
@@ -431,6 +452,7 @@ public:
         a.type_and_clear(wots_hash);
         a.key_pair(idx);
         wots_sign(m, a, sig);
+        if (pr_) pr_->advance(wots_units);
     }
 
     // xmss_pkFromSig (algorithm 11)
@@ -515,6 +537,7 @@ public:
             a.tree_height(0);
             a.tree_index(i);
             hs_.t(a, sk, n, out);
+            if (pr_) pr_->advance(1);
             return;
         }
         unsigned char lr[64];
@@ -577,6 +600,7 @@ public:
 
 private:
     hashes<P> hs_;
+    progress_detail::reporter* pr_;
 };
 
 // the split of the digest of H_msg (algorithm 19 lines 7 to 13)
@@ -604,9 +628,10 @@ struct digest_parts
 
 // slh_keygen_internal (algorithm 18): SK.seed || SK.prf || PK.seed || PK.root
 template <typename P>
-bytes keygen(cspan sk_seed, cspan sk_prf, cspan pk_seed)
+bytes keygen(cspan sk_seed, cspan sk_prf, cspan pk_seed, progress_callback const& progress = {})
 {
-    slh<P> s{ pk_seed, sk_seed };
+    progress_detail::reporter pr{ progress, slh<P>::keygen_units };
+    slh<P> s{ pk_seed, sk_seed, &pr };
     adrs a;
     a.layer(P::d - 1);
     unsigned char root[32];
@@ -635,18 +660,20 @@ struct private_key
 
 // the root of the top tree of the private key is PK.root (the check of a key from outside)
 template <typename P>
-bool check_private(cspan sk)
+bool check_private(cspan sk, progress_callback const& progress = {})
 {
     private_key<P> k{ sk };
-    const bytes r = keygen<P>(k.sk_seed, k.sk_prf, k.pk_seed);
+    bytes r = keygen<P>(k.sk_seed, k.sk_prf, k.pk_seed, progress);
+    progress_detail::wipe_guard wr{ r };
     return std::equal(r.begin() + 3 * P::n, r.end(), k.pk_root.begin());
 }
 
 // slh_sign_internal (algorithm 19) after R and the digest of H_msg
 template <typename P>
-bytes sign_digest(private_key<P> const& k, cspan r, cspan digest)
+bytes sign_digest(private_key<P> const& k, cspan r, cspan digest, progress_callback const& progress = {})
 {
-    slh<P> s{ k.pk_seed, k.sk_seed };
+    progress_detail::reporter pr{ progress, slh<P>::sign_units };
+    slh<P> s{ k.pk_seed, k.sk_seed, &pr };
     bytes sig(P::signature_size);
     std::copy(r.begin(), r.end(), sig.begin());
     const digest_parts<P> dp{ digest };
@@ -682,7 +709,7 @@ bool verify_digest(cspan pk, cspan sig, cspan digest)
 // slh_sign_internal of M' given in pieces; addrnd: opt_rand (n bytes), or empty for the deterministic variant
 // (opt_rand = PK.seed)
 template <typename P>
-bytes sign_internal(cspan sk, std::span<const cspan> m, cspan addrnd)
+bytes sign_internal(cspan sk, std::span<const cspan> m, cspan addrnd, progress_callback const& progress = {})
 {
     const private_key<P> k{ sk };
     if (!addrnd.empty() && addrnd.size() != P::n) fail<P>("wrong additional randomness size, " + std::to_string(P::n) + " bytes expected");
@@ -691,7 +718,7 @@ bytes sign_internal(cspan sk, std::span<const cspan> m, cspan addrnd)
     const bytes r = pm.finish();
     h_msg<P> hm{ r, k.pk_seed, k.pk_root };
     for (cspan p : m) hm.input(p);
-    return sign_digest<P>(k, r, hm.finish());
+    return sign_digest<P>(k, r, hm.finish(), progress);
 }
 
 template <typename P>

@@ -14,6 +14,8 @@
 // PBKDF2 (RFC 8018), a key from a password:
 //     int8 | pbkdf2(sha256, salt, iterations, size)          the input is the password
 //     pbkdf2(sha256, password, salt, iterations, size)       -> std::vector<unsigned char>
+//     ... pbkdf2(..., size, progress)                         with a progress callback (detail/progress.hpp): a
+//                                                            step per iteration, false cancels (operation_cancelled)
 //
 // HKDF (RFC 5869), keys from a secret (IKM):
 //     int8 | hkdf(sha256, salt, info, size)                  the input is IKM
@@ -42,9 +44,10 @@ struct pbkdf2_qrk : cvt_qrk<void>
     cbyte_span_t salt;
     uint_least64_t iterations;
     size_t size;
+    progress_callback progress;
 
-    pbkdf2_qrk(HashQrkT const& h, cbyte_span_t s, uint_least64_t c, size_t sz)
-        : hash{ h }, salt{ s }, iterations{ c }, size{ sz }
+    pbkdf2_qrk(HashQrkT const& h, cbyte_span_t s, uint_least64_t c, size_t sz, progress_callback pg = {})
+        : hash{ h }, salt{ s }, iterations{ c }, size{ sz }, progress{ std::move(pg) }
     {}
 
     void check() const { kdf_detail::pbkdf2_check(hash, iterations, size); }
@@ -54,7 +57,7 @@ struct pbkdf2_qrk : cvt_qrk<void>
 
     std::vector<unsigned char> derive(cbyte_span_t password) const
     {
-        return kdf_detail::pbkdf2(hash, password, salt, iterations, size);
+        return kdf_detail::pbkdf2(hash, password, salt, iterations, size, progress);
     }
 };
 
@@ -87,10 +90,10 @@ struct hkdf_qrk : cvt_qrk<void>
 // ---- quarks
 
 template <typename HashT, SpanConvertible SaltT>
-auto pbkdf2(HashT const& hash, SaltT&& salt, uint_least64_t iterations, size_t size)
+auto pbkdf2(HashT const& hash, SaltT&& salt, uint_least64_t iterations, size_t size, progress_callback progress = {})
 {
     using hash_qrk_t = cvt_start_quark_t<HashT>;
-    return pbkdf2_qrk<hash_qrk_t>{ as_start(hash), cipher_detail::as_byte_span(std::forward<SaltT>(salt)), iterations, size } / int8;
+    return pbkdf2_qrk<hash_qrk_t>{ as_start(hash), cipher_detail::as_byte_span(std::forward<SaltT>(salt)), iterations, size, std::move(progress) } / int8;
 }
 
 template <typename HashT, SpanConvertible SaltT, SpanConvertible InfoT>
@@ -117,10 +120,11 @@ auto hkdf_extract(HashT const& hash, SaltT&& salt)
 // ---- functions
 
 template <typename HashT, SpanConvertible PasswordT, SpanConvertible SaltT>
-std::vector<unsigned char> pbkdf2(HashT const& hash, PasswordT&& password, SaltT&& salt, uint_least64_t iterations, size_t size)
+std::vector<unsigned char> pbkdf2(HashT const& hash, PasswordT&& password, SaltT&& salt, uint_least64_t iterations, size_t size,
+    progress_callback const& progress = {})
 {
     return kdf_detail::pbkdf2(as_start(hash), cipher_detail::as_byte_span(std::forward<PasswordT>(password)),
-        cipher_detail::as_byte_span(std::forward<SaltT>(salt)), iterations, size);
+        cipher_detail::as_byte_span(std::forward<SaltT>(salt)), iterations, size, progress);
 }
 
 template <typename HashT, SpanConvertible IkmT, SpanConvertible SaltT, SpanConvertible InfoT>

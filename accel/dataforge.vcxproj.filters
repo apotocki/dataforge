@@ -927,6 +927,9 @@
     <ClInclude Include="..\include\dataforge\detail\pubkey\random.hpp">
       <Filter>dataforge\detail\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\progress.hpp">
+      <Filter>dataforge\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\pubkey\sm9.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>

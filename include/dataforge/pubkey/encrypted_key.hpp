@@ -88,6 +88,7 @@ struct pbes2_options
     pbes2_cipher cipher = pbes2_cipher::aes256_cbc;
     pbe_legacy legacy = pbe_legacy::none;   // not none: that old scheme in place of PBES2
     pubkey_random rng = {};
+    progress_callback progress = {};        // optional: the progress of the key derivation (detail/progress.hpp)
 };
 
 // what a file read may ask: the PBKDF2 (PBES1, PKCS#12) iterations, the memory of scrypt (128 r N bytes)
@@ -95,6 +96,7 @@ struct pbes2_limits
 {
     uint_least64_t max_iterations = 10000000;
     uint_least64_t max_scrypt_memory = uint_least64_t{ 1 } << 30;
+    progress_callback progress = {};         // optional: the progress of the key derivation of the read; false cancels
 };
 
 namespace pbes2_detail {
@@ -176,15 +178,15 @@ bytes run(ChainT&& chain, cspan data)
 
 inline bytes derive(pbes2_options const& o, cspan password, cspan salt, size_t size)
 {
-    if (o.kdf == pbes2_kdf::scrypt) return dataforge::scrypt(password, salt, o.scrypt_n, o.scrypt_r, o.scrypt_p, size);
+    if (o.kdf == pbes2_kdf::scrypt) return dataforge::scrypt(password, salt, o.scrypt_n, o.scrypt_r, o.scrypt_p, size, o.progress);
     switch (o.prf) {
-    case pbes2_prf::hmac_sha1: return pbkdf2(sha1, password, salt, o.iterations, size);
-    case pbes2_prf::hmac_sha224: return pbkdf2(sha224, password, salt, o.iterations, size);
-    case pbes2_prf::hmac_sha256: return pbkdf2(sha256, password, salt, o.iterations, size);
-    case pbes2_prf::hmac_sha384: return pbkdf2(sha384, password, salt, o.iterations, size);
-    case pbes2_prf::hmac_sha512: return pbkdf2(sha512, password, salt, o.iterations, size);
-    case pbes2_prf::hmac_sm3: case pbes2_prf::hmac_sm3_gmssl: return pbkdf2(sm3, password, salt, o.iterations, size);
-    case pbes2_prf::hmac_streebog512: return pbkdf2(streebog512, password, salt, o.iterations, size);
+    case pbes2_prf::hmac_sha1: return pbkdf2(sha1, password, salt, o.iterations, size, o.progress);
+    case pbes2_prf::hmac_sha224: return pbkdf2(sha224, password, salt, o.iterations, size, o.progress);
+    case pbes2_prf::hmac_sha256: return pbkdf2(sha256, password, salt, o.iterations, size, o.progress);
+    case pbes2_prf::hmac_sha384: return pbkdf2(sha384, password, salt, o.iterations, size, o.progress);
+    case pbes2_prf::hmac_sha512: return pbkdf2(sha512, password, salt, o.iterations, size, o.progress);
+    case pbes2_prf::hmac_sm3: case pbes2_prf::hmac_sm3_gmssl: return pbkdf2(sm3, password, salt, o.iterations, size, o.progress);
+    case pbes2_prf::hmac_streebog512: return pbkdf2(streebog512, password, salt, o.iterations, size, o.progress);
     }
     fail("unknown PRF");
 }
@@ -361,14 +363,20 @@ inline bytes digest(pbe_legacy l, cspan data)
 }
 
 // PBKDF1 (RFC 8018 section 5.1): T = Hash^c(P || S), the key T[0, 8), the IV T[8, 16)
-inline bytes pbkdf1(pbe_legacy l, cspan password, cspan salt, uint_least64_t iterations)
+inline bytes pbkdf1(pbe_legacy l, cspan password, cspan salt, uint_least64_t iterations, progress_detail::reporter& pr)
 {
     bytes t(password.begin(), password.end());
     t.insert(t.end(), salt.begin(), salt.end());
-    for (uint_least64_t i = 0; i < iterations; ++i) {
-        bytes h = digest(l, t);
+    try {
+        for (uint_least64_t i = 0; i < iterations; ++i) {
+            bytes h = digest(l, t);
+            ecdsa_detail::wipe(t.data(), t.size());
+            t.swap(h);
+            pr.advance();
+        }
+    } catch (...) {
         ecdsa_detail::wipe(t.data(), t.size());
-        t.swap(h);
+        throw;
     }
     t.resize(16);
     return t;
@@ -401,7 +409,7 @@ inline bytes bmp_password(cspan p)
 }
 
 // the KDF of PKCS#12 (RFC 7292 appendix B.2) with SHA-1: id 1 the key, 2 the IV
-inline bytes pkcs12_kdf(cspan bmp_pass, cspan salt, uint_least64_t iterations, unsigned char id, size_t size)
+inline bytes pkcs12_kdf(cspan bmp_pass, cspan salt, uint_least64_t iterations, unsigned char id, size_t size, progress_detail::reporter& pr)
 {
     constexpr size_t u = 20, v = 64;
     auto fill = [](cspan x) {
@@ -412,11 +420,23 @@ inline bytes pkcs12_kdf(cspan bmp_pass, cspan salt, uint_least64_t iterations, u
     bytes i_ = fill(salt), p = fill(bmp_pass);
     i_.insert(i_.end(), p.begin(), p.end());
     ecdsa_detail::wipe(p.data(), p.size());
+    progress_detail::wipe_guard wi{ i_ };
     bytes out;
     while (out.size() < size) {
         bytes a(v, id);
+        progress_detail::wipe_guard wa{ a };
         a.insert(a.end(), i_.begin(), i_.end());
-        for (uint_least64_t c = 0; c < iterations; ++c) a = digest(pbe_legacy::sha1_3des, a);
+        try {
+            for (uint_least64_t c = 0; c < iterations; ++c) {
+                bytes h = digest(pbe_legacy::sha1_3des, a);
+                ecdsa_detail::wipe(a.data(), a.size());
+                a.swap(h);
+                pr.advance();
+            }
+        } catch (...) {
+            ecdsa_detail::wipe(out.data(), out.size());
+            throw;
+        }
         out.insert(out.end(), a.begin(), a.end());
         if (out.size() >= size) break;
         // I_j = (I_j + B + 1) mod 2^(8 v), B = A repeated
@@ -429,29 +449,35 @@ inline bytes pkcs12_kdf(cspan bmp_pass, cspan salt, uint_least64_t iterations, u
             }
         }
     }
-    ecdsa_detail::wipe(i_.data(), i_.size());
     out.resize(size);
     return out;
 }
 
-// the cipher of the scheme over data (PKCS#7 padding for the block ciphers); throws on a bad padding
-inline bytes legacy_crypt(pbe_legacy l, bool encrypt, cspan password, cspan salt, uint_least64_t iterations, cspan data)
+// the key and the IV of the scheme (PBKDF1, the KDF of PKCS#12); progress: a step per hash iteration
+inline void legacy_keys(pbe_legacy l, cspan password, cspan salt, uint_least64_t iterations, bytes& key, bytes& iv,
+    progress_callback const& progress)
 {
-    bytes key, iv;
     if (is_pkcs12(l)) {
-        const bytes pw = bmp_password(password);
+        bytes pw = bmp_password(password);
+        progress_detail::wipe_guard wp{ pw };
         const size_t ks = l == pbe_legacy::sha1_rc4_128 || l == pbe_legacy::sha1_rc2_128 ? 16
             : l == pbe_legacy::sha1_rc4_40 || l == pbe_legacy::sha1_rc2_40 ? 5 : l == pbe_legacy::sha1_3des ? 24 : 16;
-        key = pkcs12_kdf(pw, salt, iterations, 1, ks);
-        if (l != pbe_legacy::sha1_rc4_128 && l != pbe_legacy::sha1_rc4_40) iv = pkcs12_kdf(pw, salt, iterations, 2, 8);
-        bytes w = pw;
-        ecdsa_detail::wipe(w.data(), w.size());
+        const bool has_iv = l != pbe_legacy::sha1_rc4_128 && l != pbe_legacy::sha1_rc4_40;
+        progress_detail::reporter pr{ progress, ((ks + 19) / 20 + (has_iv ? 1 : 0)) * iterations };
+        key = pkcs12_kdf(pw, salt, iterations, 1, ks, pr);
+        if (has_iv) iv = pkcs12_kdf(pw, salt, iterations, 2, 8, pr);
     } else {
-        bytes t = pbkdf1(l, password, salt, iterations);
+        progress_detail::reporter pr{ progress, iterations };
+        bytes t = pbkdf1(l, password, salt, iterations, pr);
         key.assign(t.begin(), t.begin() + 8);
         iv.assign(t.begin() + 8, t.end());
         ecdsa_detail::wipe(t.data(), t.size());
     }
+}
+
+// the cipher of the scheme over data (PKCS#7 padding for the block ciphers); throws on a bad padding
+inline bytes legacy_cipher(pbe_legacy l, bool encrypt, cspan key, cspan iv, cspan data)
+{
     auto go = [&](auto q) { return encrypt ? run(int8 | q / int8, data) : run(int8 / q | int8, data); };
     bytes out;
     switch (l) {
@@ -471,7 +497,6 @@ inline bytes legacy_crypt(pbe_legacy l, bool encrypt, cspan password, cspan salt
     }
     default: out = run(int8 | rc4(key) / int8, data); break; // RC4: the same both ways
     }
-    ecdsa_detail::wipe(key.data(), key.size());
     return out;
 }
 
@@ -499,7 +524,10 @@ std::vector<unsigned char> encrypt_private_key(DT&& pkcs8_der, PT&& password, pb
         unsigned char salt[8];
         pubkey_detail::fill_random(options.rng, salt, sizeof salt);
         bytes c = legacy_algorithm(options.legacy, salt, options.iterations);
-        const bytes ct = legacy_crypt(options.legacy, true, pw, salt, options.iterations, plain);
+        bytes key, iv;
+        progress_detail::wipe_guard wk{ key }, wv{ iv };
+        legacy_keys(options.legacy, pw, salt, options.iterations, key, iv, options.progress);
+        const bytes ct = legacy_cipher(options.legacy, true, key, iv, plain);
         der_octets(c, ct.data(), ct.size());
         return der_sequence(c);
     }
@@ -550,8 +578,11 @@ std::vector<unsigned char> decrypt_private_key(DT&& encrypted_der, PT&& password
         if (!p.next(0x04, lsalt) || !read_uint(p, iterations) || !p.empty() || !iterations || lsalt.empty()) fail("wrong PBE parameters");
         if (!is_pkcs12(l) && lsalt.size() != 8) fail("wrong PBE parameters");
         if (iterations > limits.max_iterations) fail("more iterations than pbes2_limits allows");
+        bytes lkey, liv;
+        progress_detail::wipe_guard wk{ lkey }, wv{ liv };
+        legacy_keys(l, pw, lsalt, iterations, lkey, liv, limits.progress); // outside the try: a cancellation passes
         try {
-            plain = legacy_crypt(l, false, pw, lsalt, iterations, data);
+            plain = legacy_cipher(l, false, lkey, liv, data);
         } catch (std::invalid_argument const& e) {
             if (std::string_view{ e.what() }.starts_with("encrypted key:")) throw;
             fail("wrong password or damaged data");
@@ -561,6 +592,7 @@ std::vector<unsigned char> decrypt_private_key(DT&& encrypted_der, PT&& password
     } else {
         pbes2_options o;
         read_algorithm(a.s, o, salt, iv, limits);
+        o.progress = limits.progress;
         bytes key = derive(o, pw, salt, key_size(o.cipher));
         bool ok = true;
         try {
