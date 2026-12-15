@@ -103,6 +103,7 @@ TEST(DataforgeTest, hybrid_kem) { hybrid_kem_test(); }
 TEST(DataforgeTest, composite_sig) { composite_sig_test(); }
 TEST(DataforgeTest, composite_kem) { composite_kem_test(); }
 TEST(DataforgeTest, progress) { progress_test(); }
+TEST(DataforgeTest, any_key) { any_key_test(); }
 TEST(DataforgeTest, crypto_box) { crypto_box_test(); }
 TEST(DataforgeTest, gost_kdf) { gost_kdf_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }

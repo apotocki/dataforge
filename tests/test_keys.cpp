@@ -10,6 +10,7 @@
 #include "test_cipher_utils.hpp"
 
 #include "dataforge/pubkey/keys.hpp"
+#include "dataforge/pubkey/any_key.hpp"
 #include "dataforge/pubkey/encrypted_key.hpp"
 
 #include <cstring>
@@ -60,8 +61,10 @@ void check_openssl_key(TagT const& tag, std::string_view priv_hex, std::string_v
     EXPECT_EQ(k.algorithm, TagT::name);
     EXPECT_EQ(to_hex(k.private_key), priv_hex);
     EXPECT_EQ(to_hex(k.public_key), pub_hex);
-
+    EXPECT_EQ(private_key_to_der(k), pkcs8_der);
     const auto spki_der = pem_decode(spki, "PUBLIC KEY");
+    EXPECT_EQ(public_key_to_der(k), spki_der); // the SubjectPublicKeyInfo OpenSSL derives (pkey -pubout)
+
     EXPECT_EQ(public_key_to_der(tag, pub), spki_der);
     k = read_public_key(spki_der);
     EXPECT_EQ(k.algorithm, TagT::name);
@@ -557,6 +560,7 @@ void check_gost_engine_key(TagT const& tag, std::string_view d_be, std::string_v
     EXPECT_EQ(k.algorithm, TagT::name);
     EXPECT_EQ(k.private_key, d);
     EXPECT_EQ(k.public_key, pub);
+    if (same_der) EXPECT_EQ(public_key_to_der(k), pem_decode(spki, "PUBLIC KEY")); // as gost-engine derives it
     k = read_public_key(pem_decode(spki, "PUBLIC KEY"));
     EXPECT_EQ(k.algorithm, TagT::name);
     EXPECT_EQ(k.public_key, pub);

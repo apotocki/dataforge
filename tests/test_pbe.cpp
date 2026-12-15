@@ -323,6 +323,67 @@ void pbe_test()
         EXPECT_THROW_PREFIX((void)decrypt_private_key(der_of(f.pem), "tesT"sv), "encrypted key: wrong password or damaged data");
     }
 
+    // their schemes, read without the password; written again with the same salt and IV, the same file
+    struct expected { pbe_legacy legacy; pbes2_cipher cipher; pbes2_prf prf; size_t salt, iv; };
+    const expected schemes[] = {
+        { pbe_legacy::none, pbes2_cipher::sm4_cbc, pbes2_prf::hmac_sm3, 16, 16 },
+        { pbe_legacy::none, pbes2_cipher::des_ede3_cbc, pbes2_prf::hmac_sha256, 16, 8 },
+        { pbe_legacy::none, pbes2_cipher::des_cbc, pbes2_prf::hmac_sha256, 16, 8 },
+        { pbe_legacy::md5_des }, { pbe_legacy::sha1_des }, { pbe_legacy::md5_rc2 }, { pbe_legacy::sha1_rc2 },
+        { pbe_legacy::sha1_3des }, { pbe_legacy::sha1_2des }, { pbe_legacy::sha1_rc2_128 }, { pbe_legacy::sha1_rc2_40 },
+        { pbe_legacy::sha1_rc4_128 }, { pbe_legacy::sha1_rc4_40 },
+        { pbe_legacy::none, pbes2_cipher::kuznyechik_ctr_acpkm, pbes2_prf::hmac_streebog512, 16, 16 }, // the UKM of RFC 9337
+        { pbe_legacy::none, pbes2_cipher::magma_ctr_acpkm, pbes2_prf::hmac_streebog512, 16, 12 },
+    };
+    static_assert(std::size(schemes) == std::size(openssl_files) + std::size(gost_files));
+    for (size_t i = 0; i < std::size(schemes); ++i) {
+        const bool gost = i >= std::size(openssl_files);
+        const pbe_file& f = gost ? gost_files[i - std::size(openssl_files)] : openssl_files[i];
+        SCOPED_TRACE(f.what);
+        const auto der = der_of(f.pem);
+        const encrypted_key_scheme s = read_encrypted_key_scheme(der);
+        const expected& x = schemes[i];
+        EXPECT_EQ(s.options.legacy, x.legacy);
+        EXPECT_EQ(s.options.iterations, 2048u);
+        if (x.legacy == pbe_legacy::none) {
+            EXPECT_EQ(s.options.kdf, pbes2_kdf::pbkdf2);
+            EXPECT_EQ(s.options.cipher, x.cipher);
+            EXPECT_EQ(s.options.prf, x.prf);
+            EXPECT_EQ(s.salt.size(), x.salt);
+            EXPECT_EQ(s.iv.size(), x.iv);
+        } else {
+            EXPECT_EQ(s.salt.size(), 8u);
+            EXPECT_TRUE(s.iv.empty());
+        }
+        std::vector<unsigned char> salt_iv = s.salt;
+        salt_iv.insert(salt_iv.end(), s.iv.begin(), s.iv.end());
+        pbes2_options o = s.options;
+        o.rng = [salt_iv, pos = size_t{ 0 }](unsigned char* p, size_t n) mutable {
+            std::copy_n(salt_iv.begin() + pos, n, p);
+            pos += n;
+        };
+        EXPECT_EQ(encrypt_private_key(gost ? gplain : plain, "test"sv, o), der);
+        // the limits are checked as decrypt_private_key checks them
+        EXPECT_THROW_PREFIX((void)read_encrypted_key_scheme(der, pbes2_limits{ .max_iterations = 2047 }), "encrypted key: more");
+    }
+    {
+        pbes2_options o;
+        o.kdf = pbes2_kdf::scrypt;
+        o.scrypt_n = 1024;
+        o.scrypt_r = 4;
+        o.scrypt_p = 2;
+        const auto der = encrypt_private_key(plain, "test"sv, o);
+        const auto s = read_encrypted_key_scheme(der);
+        EXPECT_EQ(s.options.kdf, pbes2_kdf::scrypt);
+        EXPECT_EQ(s.options.scrypt_n, 1024u);
+        EXPECT_EQ(s.options.scrypt_r, 4u);
+        EXPECT_EQ(s.options.scrypt_p, 2u);
+        EXPECT_EQ(s.options.cipher, pbes2_cipher::aes256_cbc);
+        EXPECT_THROW_PREFIX((void)read_encrypted_key_scheme(der, pbes2_limits{ .max_scrypt_memory = 128 * 4 * 1024 - 1 }),
+            "encrypted key: more scrypt memory than pbes2_limits allows");
+        EXPECT_THROW_PREFIX((void)read_encrypted_key_scheme(plain), "encrypted key: wrong EncryptedPrivateKeyInfo");
+    }
+
     // our files: every scheme, written and read back (few iterations: a test)
     for (int c = 0; c <= static_cast<int>(pbes2_cipher::magma_ctr_acpkm_omac); ++c) {
         pbes2_options o;

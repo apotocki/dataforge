@@ -12,6 +12,7 @@
 #include "dataforge/hashes/sha2.hpp"
 #include "dataforge/hashes/sha3.hpp"
 #include "dataforge/pubkey/keys.hpp"
+#include "dataforge/pubkey/any_key.hpp"
 #include "dataforge/pubkey/ml_dsa.hpp"
 #include "dataforge/pubkey/ml_kem.hpp"
 
@@ -1654,6 +1655,8 @@ void ml_openssl()
             EXPECT_EQ(info.algorithm, decltype(tag)::name);
             EXPECT_EQ(info.private_key, seed);
             EXPECT_EQ(info.public_key, pub);
+            EXPECT_EQ(sha256_hex(pem_encode("PRIVATE KEY", private_key_to_der(info))), v.pkcs8_sha);
+            EXPECT_EQ(sha256_hex(pem_encode("PUBLIC KEY", public_key_to_der(info))), v.spki_sha); // as OpenSSL derives it
             check_private_forms(tag, seed);
             return std::pair{ seed, pub };
         };

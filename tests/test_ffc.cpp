@@ -18,6 +18,7 @@
 #include "dataforge/pubkey/dh.hpp"
 #include "dataforge/pubkey/dsa.hpp"
 #include "dataforge/pubkey/keys.hpp"
+#include "dataforge/pubkey/any_key.hpp"
 #include "dataforge/pubkey/rsa.hpp"
 
 #include <random>
@@ -742,8 +743,14 @@ void check_openssl_dsa(K)
     EXPECT_EQ(info.private_key, k.private_key);
     EXPECT_TRUE(info.public_key.empty());
     EXPECT_EQ(info.parameters, dsa_params_to_der(k.params));
+    // by key_info: y computed for the SubjectPublicKeyInfo and the traditional form, as OpenSSL derives them
+    EXPECT_EQ(private_key_to_der(info), pem_decode(K::pkcs8, "PRIVATE KEY"));
+    EXPECT_EQ(public_key_to_der(info), pem_decode(K::spki, "PUBLIC KEY"));
+    EXPECT_EQ(traditional_private_key_to_der(info), pem_decode(K::traditional, "DSA PRIVATE KEY"));
+    EXPECT_EQ(traditional_pem_label(info), "DSA PRIVATE KEY");
     info = read_private_key(pem_decode(K::traditional, "DSA PRIVATE KEY"));
     EXPECT_EQ(info.public_key, k.public_key);
+    EXPECT_EQ(public_key_to_der(info), pem_decode(K::spki, "PUBLIC KEY"));
     info = read_public_key(pem_decode(K::spki, "PUBLIC KEY"));
     EXPECT_EQ(info.algorithm, "dsa");
     EXPECT_EQ(info.public_key, k.public_key);
@@ -780,6 +787,13 @@ void check_openssl_dh(K, size_t pbytes)
     EXPECT_EQ(dh_private_key_to_pem(a.params, a.private_key), K::pkcs8_a);
     EXPECT_EQ(dh_public_key_to_pem(a.params, a.public_key), K::spki_a);
     EXPECT_EQ(dh_public_key_to_pem(b.params, b.public_key), K::spki_b);
+    // by key_info: y computed, as OpenSSL derives it
+    for (auto [pkcs8, spki] : { std::pair{ K::pkcs8_a, K::spki_a }, std::pair{ K::pkcs8_b, K::spki_b } }) {
+        const key_info info = read_private_key(pem_decode(pkcs8, "PRIVATE KEY"));
+        EXPECT_EQ(private_key_to_der(info), pem_decode(pkcs8, "PRIVATE KEY"));
+        EXPECT_EQ(public_key_to_der(info), pem_decode(spki, "PUBLIC KEY"));
+        EXPECT_THROW_PREFIX((void)traditional_private_key_to_der(info), info.algorithm + ": no traditional form");
+    }
     // a key of ours
     const auto c = dh_generate_private_key(a.params);
     const auto cy = dh_public_key(a.params, c);

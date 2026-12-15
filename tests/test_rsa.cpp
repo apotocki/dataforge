@@ -19,6 +19,7 @@
 #include "dataforge/hashes/sha3.hpp"
 #include "dataforge/hashes/sm3.hpp"
 #include "dataforge/pubkey/keys.hpp"
+#include "dataforge/pubkey/any_key.hpp"
 #include "dataforge/hashes/kdf.hpp"
 #include "dataforge/pubkey/rsa.hpp"
 
@@ -432,6 +433,11 @@ void check_openssl_rsa_key(K)
         EXPECT_EQ(info.private_key, priv);
         EXPECT_EQ(info.public_key, pub);
         EXPECT_EQ(private_key_from_der(rsa_key, der), priv);
+        // by key_info, as OpenSSL writes and derives them
+        EXPECT_EQ(private_key_to_der(info), pem_decode(K::pkcs8, "PRIVATE KEY"));
+        EXPECT_EQ(public_key_to_der(info), pem_decode(K::spki, "PUBLIC KEY"));
+        EXPECT_EQ(traditional_private_key_to_der(info), pem_decode(K::pkcs1, "RSA PRIVATE KEY"));
+        EXPECT_EQ(traditional_pem_label(info), "RSA PRIVATE KEY");
     }
     for (auto der : { pem_decode(K::spki, "PUBLIC KEY"), pem_decode(K::pkcs1_pub, "RSA PUBLIC KEY") }) {
         key_info info = read_public_key(der);

@@ -308,6 +308,7 @@ void hybrid_kem_test();
 void composite_sig_test();
 void composite_kem_test();
 void progress_test();
+void any_key_test();
 void crypto_box_test();
 void gost_kdf_test();
 void cts_test();

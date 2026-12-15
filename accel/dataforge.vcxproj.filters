@@ -978,6 +978,9 @@
     <ClInclude Include="..\include\dataforge\pubkey\hybrid_kem.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\any_key.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\pubkey\composite.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>

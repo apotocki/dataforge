@@ -12,6 +12,7 @@
 #include "dataforge/hashes/sha2.hpp"
 #include "dataforge/hashes/sha3.hpp"
 #include "dataforge/pubkey/keys.hpp"
+#include "dataforge/pubkey/any_key.hpp"
 #include "dataforge/pubkey/slh_dsa.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
@@ -709,6 +710,8 @@ void slh_dsa_openssl()
             EXPECT_EQ(info.algorithm, tag_t::name);
             EXPECT_EQ(info.private_key, priv);
             EXPECT_EQ(info.public_key, pub);
+            EXPECT_EQ(sha256_hex(pem_encode("PRIVATE KEY", private_key_to_der(info))), v.pkcs8_sha);
+            EXPECT_EQ(sha256_hex(pem_encode("PUBLIC KEY", public_key_to_der(info))), v.spki_sha); // as OpenSSL derives it
             if (slow(v.set)) return;
             slh_dsa_options o;
             o.deterministic = true;

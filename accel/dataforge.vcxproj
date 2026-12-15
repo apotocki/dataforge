@@ -317,6 +317,7 @@
     <ClInclude Include="..\include\dataforge\pubkey\ml_dsa.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\slh_dsa.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\hybrid_kem.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\any_key.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\composite.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\xwing.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\crypto_box.hpp" />

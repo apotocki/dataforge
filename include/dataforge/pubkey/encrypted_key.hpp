@@ -26,6 +26,7 @@
 //         .cipher = pbes2_cipher::kuznyechik_ctr_acpkm_omac });                // RFC 9337
 //     auto der = encrypt_private_key(pkcs8_der, "password"sv, { .iterations = 2048, .legacy = pbe_legacy::sha1_3des });
 //     auto pkcs8 = decrypt_private_key(der, "password"sv);                     // any of them -> read_private_key, ...
+//     auto scheme = read_encrypted_key_scheme(der);                            // its options, salt and IV: no password
 //
 // The salt (16 bytes; 8 for PBES1 and PKCS#12) and the IV or the UKM come from pubkey_random (the system
 // generator unless given). The password of PKCS#12 is taken as UTF-8 (converted to the BMPString of the
@@ -510,6 +511,66 @@ inline bytes legacy_algorithm(pbe_legacy l, cspan salt, uint_least64_t iteration
     return der_sequence(alg);
 }
 
+// the parts of an EncryptedPrivateKeyInfo, its parameters checked (pbes2_limits too)
+struct encrypted_parts
+{
+    pbes2_options options; // legacy: the old scheme and its iterations; otherwise PBES2
+    cspan salt, iv, data;  // iv: the IV or the UKM of PBES2 (none for the old schemes)
+};
+
+inline encrypted_parts parse_encrypted(cspan der, pbes2_limits const& limits)
+{
+    encrypted_parts e;
+    der_reader outer{ der };
+    cspan seq, alg_seq, oid, c;
+    if (!outer.next(0x30, seq) || !outer.empty()) fail("wrong EncryptedPrivateKeyInfo");
+    der_reader r{ seq };
+    if (!r.next(0x30, alg_seq) || !r.next(0x04, e.data) || !r.empty()) fail("wrong EncryptedPrivateKeyInfo");
+    der_reader a{ alg_seq };
+    if (!a.next(0x06, c, oid)) fail("wrong EncryptedPrivateKeyInfo");
+    if (same(oid, der_oid(oid_pbes2))) {
+        read_algorithm(a.s, e.options, e.salt, e.iv, limits);
+        return e;
+    }
+    // PBES1, PKCS#12
+    size_t li = 0;
+    while (li < std::size(legacy_oids) && !same(oid, der_oid(legacy_oids[li]))) ++li;
+    if (li == std::size(legacy_oids)) fail("an unsupported encryption (PBES2, PBES1 or the PBE of PKCS#12 expected)");
+    const auto l = static_cast<pbe_legacy>(li + 1);
+    cspan params;
+    uint_least64_t iterations = 0;
+    der_reader pr{ a.s };
+    if (!pr.next(0x30, params) || !pr.empty()) fail("wrong PBE parameters");
+    der_reader p{ params };
+    if (!p.next(0x04, e.salt) || !read_uint(p, iterations) || !p.empty() || !iterations || e.salt.empty()) fail("wrong PBE parameters");
+    if (!is_pkcs12(l) && e.salt.size() != 8) fail("wrong PBE parameters");
+    if (iterations > limits.max_iterations) fail("more iterations than pbes2_limits allows");
+    e.options.legacy = l;
+    e.options.iterations = iterations;
+    return e;
+}
+
+}
+
+// the scheme of an encrypted key, read without the password
+struct encrypted_key_scheme
+{
+    pbes2_options options;              // kdf, prf, cipher, iterations, scrypt_n / r / p; or legacy and iterations
+    std::vector<unsigned char> salt;
+    std::vector<unsigned char> iv;      // the IV (the UKM of the GOST ciphers); empty for the old schemes
+};
+
+// the scheme of an EncryptedPrivateKeyInfo, checked as decrypt_private_key checks it (pbes2_limits too); nothing
+// is decrypted
+template <SpanConvertible DT>
+encrypted_key_scheme read_encrypted_key_scheme(DT&& encrypted_der, pbes2_limits const& limits = {})
+{
+    const auto e = pbes2_detail::parse_encrypted(cipher_detail::as_byte_span(std::forward<DT>(encrypted_der)), limits);
+    encrypted_key_scheme s;
+    s.options = e.options;
+    s.salt.assign(e.salt.begin(), e.salt.end());
+    s.iv.assign(e.iv.begin(), e.iv.end());
+    return s;
 }
 
 // EncryptedPrivateKeyInfo of a PKCS#8 PrivateKeyInfo (DER)
@@ -554,33 +615,15 @@ template <SpanConvertible DT, SpanConvertible PT>
 std::vector<unsigned char> decrypt_private_key(DT&& encrypted_der, PT&& password, pbes2_limits const& limits = {})
 {
     using namespace pbes2_detail;
-    const cspan der = cipher_detail::as_byte_span(std::forward<DT>(encrypted_der));
-    der_reader outer{ der };
-    cspan seq, alg_seq, oid, c, data, salt, iv;
-    if (!outer.next(0x30, seq) || !outer.empty()) fail("wrong EncryptedPrivateKeyInfo");
-    der_reader r{ seq };
-    if (!r.next(0x30, alg_seq) || !r.next(0x04, data) || !r.empty()) fail("wrong EncryptedPrivateKeyInfo");
-    der_reader a{ alg_seq };
-    if (!a.next(0x06, c, oid)) fail("wrong EncryptedPrivateKeyInfo");
+    encrypted_parts e = parse_encrypted(cipher_detail::as_byte_span(std::forward<DT>(encrypted_der)), limits);
+    const cspan data = e.data, salt = e.salt, iv = e.iv;
     const cspan pw = cipher_detail::as_byte_span(std::forward<PT>(password));
     bytes plain;
-    if (!same(oid, der_oid(oid_pbes2))) {
-        // PBES1, PKCS#12
-        size_t li = 0;
-        while (li < std::size(legacy_oids) && !same(oid, der_oid(legacy_oids[li]))) ++li;
-        if (li == std::size(legacy_oids)) fail("an unsupported encryption (PBES2, PBES1 or the PBE of PKCS#12 expected)");
-        const auto l = static_cast<pbe_legacy>(li + 1);
-        cspan params, lsalt;
-        uint_least64_t iterations = 0;
-        der_reader pr{ a.s };
-        if (!pr.next(0x30, params) || !pr.empty()) fail("wrong PBE parameters");
-        der_reader p{ params };
-        if (!p.next(0x04, lsalt) || !read_uint(p, iterations) || !p.empty() || !iterations || lsalt.empty()) fail("wrong PBE parameters");
-        if (!is_pkcs12(l) && lsalt.size() != 8) fail("wrong PBE parameters");
-        if (iterations > limits.max_iterations) fail("more iterations than pbes2_limits allows");
+    if (e.options.legacy != pbe_legacy::none) {
+        const auto l = e.options.legacy;
         bytes lkey, liv;
         progress_detail::wipe_guard wk{ lkey }, wv{ liv };
-        legacy_keys(l, pw, lsalt, iterations, lkey, liv, limits.progress); // outside the try: a cancellation passes
+        legacy_keys(l, pw, salt, e.options.iterations, lkey, liv, limits.progress); // outside the try: a cancellation passes
         try {
             plain = legacy_cipher(l, false, lkey, liv, data);
         } catch (std::invalid_argument const& e) {
@@ -590,8 +633,7 @@ std::vector<unsigned char> decrypt_private_key(DT&& encrypted_der, PT&& password
             fail("wrong password or damaged data");
         }
     } else {
-        pbes2_options o;
-        read_algorithm(a.s, o, salt, iv, limits);
+        pbes2_options& o = e.options;
         o.progress = limits.progress;
         bytes key = derive(o, pw, salt, key_size(o.cipher));
         bool ok = true;

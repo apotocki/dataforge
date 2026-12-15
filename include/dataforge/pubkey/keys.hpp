@@ -33,7 +33,7 @@
 // one); only named curves, not explicit parameters. RSA: rsaEncryption with NULL parameters; read also the
 // bare RSAPrivateKey and RSAPublicKey of PKCS#1 ("RSA PRIVATE KEY", "RSA PUBLIC KEY"), not the multi-prime
 // keys nor the RSASSA-PSS key type. Wrong or other keys throw std::invalid_argument. The keys are not
-// encrypted here: see encrypted_key.hpp.
+// encrypted here: see encrypted_key.hpp. With the type known at run time (by key_info::algorithm): any_key.hpp.
 
 #include <string>
 #include <string_view>
