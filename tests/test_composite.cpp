@@ -20,6 +20,7 @@
 
 #include <cctype>
 #include <tuple>
+#include <type_traits>
 
 namespace dataforge {
 
@@ -1615,7 +1616,7 @@ void kem_vector(TagT tag, composite_kem_vector const& v)
 template <typename TupleT, typename VecT, typename F>
 void for_each_vector(VecT const& vectors, F&& f)
 {
-    static_assert(std::tuple_size_v<TupleT> == std::size(vectors));
+    static_assert(std::tuple_size_v<TupleT> == std::extent_v<VecT>); // not std::size(vectors): a reference is no constant before P2280 (Apple clang)
     [&]<size_t... I>(std::index_sequence<I...>) {
         (f(std::tuple_element_t<I, TupleT>{}, vectors[I]), ...);
     }(std::make_index_sequence<std::tuple_size_v<TupleT>>{});
