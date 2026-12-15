@@ -98,7 +98,7 @@ DataForge combines multiple types of data transformations in one consistent fram
   Camellia, ARIA, SEED, SM4, LEA, HIGHT, Kalyna (DSTU 7624), SIMON, SPECK, Twofish, Serpent, RC5, RC6, CAST5,
   IDEA, Blowfish, DES / Triple DES, RC2; for compatibility: DESX, TEA, XTEA, SKIPJACK, SAFER K/SK, NOEKEON, MARS,
   SHACAL-2, Threefish-256 / 512 / 1024
-- Modes: ECB, CBC (also with ciphertext stealing CS1/CS2/CS3), PCBC, CFB (also CFB-8, CFB-1), OFB, CTR; XTS (disk sectors); authenticated GCM, CCM, OCB, EAX, SIV, AES-GCM-SIV and MGM; key wrap KW and KWP (RFC 3394, RFC 5649); the Belt modes (DWP, CHE,
+- Modes: ECB, CBC (also with ciphertext stealing CS1/CS2/CS3), PCBC, CFB (also CFB-8, CFB-1), OFB, CTR; XTS (disk sectors); CTR-ACPKM (GOST key meshing, Kuznyechik and Magma); authenticated GCM, CCM, OCB, EAX, SIV, AES-GCM-SIV and MGM; key wrap KW and KWP (RFC 3394, RFC 5649); the Belt modes (DWP, CHE,
   WBL, KWP, SDE, BDE, FMT); the DSTU 7624 modes of Kalyna (CTR, GCM, GMAC, CCM, XTS, KW, CMAC)
 - Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, ZUC-128 / ZUC-256 (also 3GPP 128-EEA3), RC4
 - Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, XSalsa20-Poly1305 (the NaCl / libsodium secretbox),

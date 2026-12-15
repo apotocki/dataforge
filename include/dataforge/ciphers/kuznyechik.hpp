@@ -17,7 +17,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct kuznyechik_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, mgm_mode, xts_mode, ccm_mode, kw_mode, kwp_mode, ocb_mode, eax_mode, siv_mode>, "kuznyechik: unsupported mode (supported: block modes, MGM, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, mgm_mode, xts_mode, ctr_acpkm_mode, ccm_mode, kw_mode, kwp_mode, ocb_mode, eax_mode, siv_mode>, "kuznyechik: unsupported mode (supported: block modes, MGM, GCM, XTS, CTR-ACPKM, CCM, KW, KWP, OCB, EAX, SIV)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -65,6 +65,7 @@ auto kuznyechik(
 #include "../detail/utility/xts.hpp"
 #include "../detail/utility/message_aead.hpp"
 #include "../detail/utility/mgm_policy.hpp"
+#include "../detail/utility/ctr_acpkm.hpp"
 
 namespace dataforge {
 
@@ -115,6 +116,19 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT, xts_mode>, DestQrkT>
 {
     using type = xts_decrypter<kuznyechik_cipher_type_factory, ErrorHandlerT>;
+};
+
+// CTR-ACPKM (R 1323565.1.017-2018): kuznyechik(key, ctr_acpkm(iv8, section_size)), the same both ways
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, kuznyechik_qrk<ErrorHandlerT, ctr_acpkm_mode>>
+{
+    using type = ctr_acpkm_converter<kuznyechik_cipher_type_factory, ErrorHandlerT, false>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<kuznyechik_qrk<ErrorHandlerT, ctr_acpkm_mode>, DestQrkT>
+{
+    using type = ctr_acpkm_converter<kuznyechik_cipher_type_factory, ErrorHandlerT, true>;
 };
 
 // CCM (NIST SP 800-38C), KW (RFC 3394) and KWP (RFC 5649): whole-message modes, 128-bit block

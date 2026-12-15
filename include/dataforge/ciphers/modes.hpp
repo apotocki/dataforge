@@ -229,6 +229,18 @@ struct xts_mode
     size_t sector_size = 0;
 };
 
+// CTR-ACPKM, R 1323565.1.017-2018 (RFC 8645 section 6.2.2), for Kuznyechik and Magma: the CTR mode of
+// GOST R 34.13-2015 whose key changes after each section of section_size bytes. The IV is half a block
+// (8 bytes for Kuznyechik, 4 for Magma), the counter starts at IV || 0..0 and runs on across the
+// sections; the key of the next section is E_K(D_1) || ... || E_K(D_J), D = 80 81 ... 9f. The key must
+// be 32 bytes, section_size a multiple of the block; 0 takes the sections of gost-engine: 4096 bytes
+// for Kuznyechik, 1024 for Magma. No padding; encryption and decryption are the same xor.
+struct ctr_acpkm_mode
+{
+    cbyte_span_t iv;
+    size_t section_size = 0;
+};
+
 template <typename T> struct is_cipher_mode : std::false_type {};
 template <> struct is_cipher_mode<block_cipher_mode> : std::true_type {};
 template <> struct is_cipher_mode<gcm_mode> : std::true_type {};
@@ -241,6 +253,7 @@ template <> struct is_cipher_mode<sde_mode> : std::true_type {};
 template <> struct is_cipher_mode<bde_mode> : std::true_type {};
 template <> struct is_cipher_mode<fmt_mode> : std::true_type {};
 template <> struct is_cipher_mode<xts_mode> : std::true_type {};
+template <> struct is_cipher_mode<ctr_acpkm_mode> : std::true_type {};
 template <> struct is_cipher_mode<kw_mode> : std::true_type {};
 template <> struct is_cipher_mode<ccm_mode> : std::true_type {};
 template <> struct is_cipher_mode<ocb_mode> : std::true_type {};
@@ -444,6 +457,13 @@ template <SpanConvertible IVT>
 bde_mode bde(IVT&& iv)
 {
     return { cipher_detail::as_byte_span(std::forward<IVT>(iv)) };
+}
+
+// ctr_acpkm(iv, section_size): kuznyechik(key, ctr_acpkm(iv8)), magma(key, ctr_acpkm(iv4, 1024))
+template <SpanConvertible IVT>
+ctr_acpkm_mode ctr_acpkm(IVT&& iv, size_t section_size = 0)
+{
+    return { cipher_detail::as_byte_span(std::forward<IVT>(iv)), section_size };
 }
 
 // xts(key2, sector, sector_size): the tweak of the first data unit is the sector number

@@ -576,6 +576,9 @@
     <ClInclude Include="..\include\dataforge\detail\utility\xts.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\ctr_acpkm.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\block_cipher_instance.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>

@@ -73,6 +73,9 @@ public:
         size_t osz = object_size_;
         AllocatorT alloc = std::move(static_cast<AllocatorT&>(*this));
         this->~block_cipher_instance();
+        // the key schedule is not left in the freed memory
+        volatile char* p = reinterpret_cast<char*>(this);
+        for (size_t i = 0; i < osz; ++i) p[i] = 0;
         alloc.deallocate(reinterpret_cast<char*>(this), osz);
     }
 

@@ -17,6 +17,8 @@
 #include "dataforge/ciphers/ctr_acpkm.hpp"
 #include "dataforge/hashes/sha2.hpp"
 
+#include <algorithm>
+#include <random>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -163,6 +165,48 @@ const pbe_file gost_files[] = {
 
 std::vector<unsigned char> der_of(const char* pem) { return pem_decode_all(pem).at(0).data; }
 
+// CTR-ACPKM the long way (one CTR run per section, the next key by ECB), independent of the converter
+std::vector<unsigned char> ctr_acpkm_ref(gost_kexp_cipher c, std::span<const unsigned char> key, std::span<const unsigned char> iv,
+    std::span<const unsigned char> in, size_t section)
+{
+    using gost_kexp_detail::run;
+    static constexpr unsigned char d[32] = {
+        0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89, 0x8a, 0x8b, 0x8c, 0x8d, 0x8e, 0x8f,
+        0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, 0x9f };
+    const bool kz = c == gost_kexp_cipher::kuznyechik;
+    const size_t n = kz ? 16 : 8;
+    std::vector<unsigned char> out, cur(key.begin(), key.end()), counter(n, 0);
+    std::copy(iv.begin(), iv.end(), counter.begin());
+    for (size_t pos = 0; pos < in.size(); pos += section) {
+        if (pos) {
+            cur = kz ? run(int8 | kuznyechik(cur, ecb(padding_type::none)) / int8, d) : run(int8 | magma(cur, ecb(padding_type::none)) / int8, d);
+            for (size_t b = 0; b < section / n; ++b) {
+                for (size_t i = n; i > 0 && ++counter[i - 1] == 0; --i);
+            }
+        }
+        const auto part = in.subspan(pos, (std::min)(section, in.size() - pos));
+        const auto o = kz ? run(int8 | kuznyechik(cur, ctr(counter)) / int8, part) : run(int8 | magma(cur, ctr(counter)) / int8, part);
+        out.insert(out.end(), o.begin(), o.end());
+    }
+    return out;
+}
+
+// pushes the input in random chunks of 0 to max_chunk bytes
+template <typename ChainT>
+std::vector<unsigned char> push_random(ChainT chain, std::span<const unsigned char> in, std::mt19937& g, size_t max_chunk)
+{
+    std::vector<unsigned char> out;
+    quark_push_iterator it{ std::move(chain), std::back_inserter(out) };
+    std::uniform_int_distribution<size_t> dist(0, max_chunk);
+    for (size_t pos = 0; pos < in.size();) {
+        const size_t k = (std::min)(dist(g), in.size() - pos);
+        it << in.subspan(pos, k);
+        pos += k;
+    }
+    it.finish();
+    return out;
+}
+
 }
 
 void ctr_acpkm_test()
@@ -192,6 +236,68 @@ void ctr_acpkm_test()
     EXPECT_THROW_PREFIX((void)ctr_acpkm(gost_kexp_cipher::magma, key, from_hex("1234567890abcef0"), data), "ctr_acpkm: wrong IV size, 4 bytes expected");
     EXPECT_THROW_PREFIX((void)ctr_acpkm(gost_kexp_cipher::kuznyechik, key, from_hex("1234567890abcef0"), data, 40), "ctr_acpkm: the section size must be a multiple of 16 bytes");
     EXPECT_THROW_PREFIX((void)ctr_acpkm(gost_kexp_cipher::kuznyechik, std::span{ key }.first(16), from_hex("1234567890abcef0"), data), "ctr_acpkm: the key must be 32 bytes");
+
+    // the mode of the cipher quarks: the vectors of R 1323565.1.017, push and pull, both directions
+    {
+        const auto iv = from_hex("1234567890abcef0");
+        const auto pt = from_hex("1122334455667700ffeeddccbbaa998800112233445566778899aabbcceeff0a112233445566778899aabbcceeff0a002233445566778899aabbcceeff0a001133445566778899aabbcceeff0a001122445566778899aabbcceeff0a001122335566778899aabbcceeff0a0011223344");
+        const auto ct = from_hex("f195d8bec10ed1dbd57b5fa240bda1b885eee733f6a13e5df33ce4b33c45dee44bceeb8f646f4c55001706275e85e800587c4df568d094393e4834afd0805046cf30f57686aeece11cfc6c316b8a896edffd07ec813636460c4f3b743423163e6409a9c282fac8d469d221e7fbd6de5d");
+        DATAFORGE_TEST(int8 | kuznyechik(k, ctr_acpkm(iv, 32)) / int8, pt, ct);
+        DATAFORGE_TEST(int8 / kuznyechik(k, ctr_acpkm(iv, 32)) | int8, ct, pt);
+        const auto ct2 = from_hex("0cabf1f2efbc4ac16048df1a24c605b2c0d1673d7586a8ec0dd42c45a4f95bae0f2e2617e47148680fc3e6178df2c137c9dda89cffa491feadd9b3eab703bb31bc7e927f0494729f51b49d3df9c9460800fbbcf5edee610ea02f01093c7bc742d7d6271501b177775263c2a3495a8318a81c79a04f29660ea3fda874c630799e142c577914fea90d3bc2502e833685d9");
+        DATAFORGE_TEST(int8 | kuznyechik(k, ctr_acpkm(from_hex("ffffffffffffffff"), 96)) / int8, std::vector<unsigned char>(144), ct2);
+    }
+
+    // the 9000 bytes of gost-engine (the key changes twice for Kuznyechik, eight times for Magma), the default sections
+    DATAFORGE_TEST(int8 | kuznyechik(key, ctr_acpkm(from_hex("1234567890abcef0"))) / int8, data, ck);
+    DATAFORGE_TEST(int8 | magma(key, ctr_acpkm(from_hex("12345678"))) / int8, data, cm);
+    DATAFORGE_TEST(int8 / magma(key, ctr_acpkm(from_hex("12345678"), 1024)) | int8, cm, data);
+    EXPECT_EQ(ck, ctr_acpkm_ref(gost_kexp_cipher::kuznyechik, key, from_hex("1234567890abcef0"), data, 4096));
+    EXPECT_EQ(cm, ctr_acpkm_ref(gost_kexp_cipher::magma, key, from_hex("12345678"), data, 1024));
+
+    // random chunks (empty ones, ones smaller than a block, ones across one or more section boundaries)
+    // against the long way, for several section sizes
+    {
+        std::mt19937 g{ 11 };
+        const auto iv8 = from_hex("1234567890abcef0"), iv4 = from_hex("12345678");
+        for (size_t section : { size_t{ 16 }, size_t{ 32 }, size_t{ 96 }, size_t{ 4096 } }) {
+            const auto ref = ctr_acpkm_ref(gost_kexp_cipher::kuznyechik, key, iv8, data, section);
+            for (size_t max_chunk : { size_t{ 3 }, size_t{ 17 }, section + 5, size_t{ 3000 } }) {
+                EXPECT_EQ(push_random(int8 | kuznyechik(key, ctr_acpkm(iv8, section)) / int8, data, g, max_chunk), ref) << section << ' ' << max_chunk;
+                EXPECT_EQ(push_random(int8 / kuznyechik(key, ctr_acpkm(iv8, section)) | int8, ref, g, max_chunk), data) << section << ' ' << max_chunk;
+            }
+        }
+        for (size_t section : { size_t{ 8 }, size_t{ 40 }, size_t{ 1024 } }) {
+            const auto ref = ctr_acpkm_ref(gost_kexp_cipher::magma, key, iv4, data, section);
+            for (size_t max_chunk : { size_t{ 3 }, size_t{ 13 }, section + 3, size_t{ 3000 } }) {
+                EXPECT_EQ(push_random(int8 | magma(key, ctr_acpkm(iv4, section)) / int8, data, g, max_chunk), ref) << section << ' ' << max_chunk;
+            }
+        }
+        // the hash of gost-engine with random chunks
+        EXPECT_EQ(push_chunked(int8 | sha256, push_random(int8 | kuznyechik(key, ctr_acpkm(iv8)) / int8, data, g, 700), 9000),
+            "84cbd0c165b45712bc88bdfb305ab9e70fe49027afee80425243375ed2f7d42d");
+    }
+
+    // the key and the IV are copied when the converter is made; finish() starts the next message with the first key
+    {
+        auto kc = key;
+        auto ivc = from_hex("1234567890abcef0");
+        std::vector<unsigned char> out;
+        quark_push_iterator it{ int8 | kuznyechik(kc, ctr_acpkm(ivc)) / int8, std::back_inserter(out) };
+        std::fill(kc.begin(), kc.end(), static_cast<unsigned char>(0));
+        std::fill(ivc.begin(), ivc.end(), static_cast<unsigned char>(0));
+        (it << data).finish();
+        EXPECT_EQ(out, ck);
+        out.clear();
+        (it << data).finish();
+        EXPECT_EQ(out, ck);
+    }
+
+    // the errors of the buffer function
+    CONV_EXCEPTION_TEST(int8 | magma(key, ctr_acpkm(from_hex("1234567890abcef0"))) / int8, data, "ctr_acpkm: wrong IV size, 4 bytes expected");
+    CONV_EXCEPTION_TEST(int8 | kuznyechik(key, ctr_acpkm(from_hex("1234567890abcef0"), 40)) / int8, data, "ctr_acpkm: the section size must be a multiple of 16 bytes");
+    CONV_EXCEPTION_TEST(int8 | magma(key, ctr_acpkm(from_hex("12345678"), 12)) / int8, data, "ctr_acpkm: the section size must be a multiple of 8 bytes");
+    CONV_EXCEPTION_TEST(int8 | kuznyechik(std::span{ key }.first(16), ctr_acpkm(from_hex("1234567890abcef0"))) / int8, data, "ctr_acpkm: the key must be 32 bytes");
 }
 
 void pbe_test()
