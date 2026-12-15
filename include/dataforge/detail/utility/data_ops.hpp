@@ -120,7 +120,8 @@ inline void le_copy(SrcT const* vsrc, size_t n, T* buffer, size_t soffset = 0)
         constexpr int k = DestBitC / SrcBitC;
         for (size_t i = soffset / k, j = soffset % k; i < (SrcBitC * (n + soffset) + DestBitC - 1) / DestBitC; ++i, j = 0)
         {
-            T dest = buffer[i];
+            // a word written whole is not read (it may be uninitialized)
+            T dest = (j == 0 && n + soffset >= (i + 1) * k) ? T(0) : buffer[i];
             for (auto shift = SrcBitC * j; j < (std::min)(k, (int)(n + soffset - i * k)); ++j, shift += SrcBitC) {
                 dest = ((~(mask << shift)) & dest) | ((T(*src++) & mask) << shift);
             }
@@ -203,7 +204,8 @@ inline void be_copy(SrcT const* vsrc, size_t n, T* buffer, size_t soffset = 0)
         constexpr size_t k = DestBitC / SrcBitC;
         for (size_t i = soffset / k, j = soffset % k; i < (SrcBitC * (n + soffset) + DestBitC - 1) / DestBitC; ++i, j = 0)
         {
-            T dest = buffer[i];
+            // a word written whole is not read (it may be uninitialized)
+            T dest = (j == 0 && n + soffset >= (i + 1) * k) ? T(0) : buffer[i];
             for (auto shift = SrcBitC * (k - j - 1); j < (std::min)(k, (size_t)(n + soffset - i * k)); ++j, shift -= SrcBitC) {
                 dest = ((~(mask << shift)) & dest) | ((T(*src++) & mask) << shift);
             }

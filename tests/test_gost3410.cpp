@@ -5,11 +5,12 @@
     License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
-// GOST R 34.10-2012 signature and VKO
+// GOST R 34.10-2012 and 2001: signature and VKO
 #include "test_common.hpp"
 #include "test_cipher_utils.hpp"
 
 #include "dataforge/pubkey/gost3410.hpp"
+#include "dataforge/pubkey/keys.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -138,6 +139,103 @@ const char* const vko_pb = "192fe183b9713a077253c72c8735de2ea42a3dbc66ea317838b6
 const char* const vko_kek256 = "c9a9a77320e2cc559ed72dce6f47e2192ccea95fa648670582c054c0ef36c221";
 const char* const vko_kek512 = "79f002a96940ce7bde3259a52e015297adaad84597a0d205b50e3e1719f97bfa7ee1d2661fa9979a5aa235b558a7e6d9f88f982dd63fc35a8ec0dd5e242d3bdf";
 
+// gost-engine 3.0.2 (OpenSSL 3.5): GOST R 34.10-2001 keys of the sets A, B, C, XchA, XchB (genpkey -algorithm gost2001),
+// their signatures of "hello" with GOST R 34.11-94 (dgst -md_gost94), and VKO_GOSTR3410_2001 of its key A with ours
+// (pkeyutl -derive, ukm 01..08)
+struct gost2001_vector { const char* set; const char* priv_pem; const char* pub_pem; std::string_view sig; };
+const gost2001_vector gost2001_vectors[] = {
+    { "A",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEMCAQAwHAYGKoUDAgITMBIGByqFAwICIwEGByqFAwICHgEEIPN5s1m5OkLy8dQh\n"
+    "z7Fbfaj/lZlwRE5wM1Afk8efUu4J\n"
+    "-----END PRIVATE KEY-----\n",
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MGMwHAYGKoUDAgITMBIGByqFAwICIwEGByqFAwICHgEDQwAEQKkLlFrvd3xR3cIY\n"
+    "QP85lC6i5Geo7Aun0Q9jbfTJ0taDA7Goglv5k0Is3z4JnfwYqmbbvndtgS1ukiee\n"
+    "SWGmrSs=\n"
+    "-----END PUBLIC KEY-----\n",
+        "f4c8bf6f1a123ee056ed91fe54ee1cc08edff6726cf50f76be48f7349ce95ea9741480b7d50da5edeefc75fbcee4d1b34b4253e64347a07210acaee1e6f230d6" },
+    { "B",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEMCAQAwHAYGKoUDAgITMBIGByqFAwICIwIGByqFAwICHgEEILFItz3PbFECb3y+\n"
+    "O5dWWnHIUjsTcdGs1ihHPMk1jyoX\n"
+    "-----END PRIVATE KEY-----\n",
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MGMwHAYGKoUDAgITMBIGByqFAwICIwIGByqFAwICHgEDQwAEQFxk4mp23uEmqtAH\n"
+    "1jBqlAYpsp5OONrdcCeT1faRyslvGRzbc8cFRSlFoH6/aTb/RJqH36DgYN4rGKEF\n"
+    "Ukb65nE=\n"
+    "-----END PUBLIC KEY-----\n",
+        "079bcbf6f81c48504380a0c543c6d08fee9d9194ed83141cbf6a0c052c84d7c15c70910c96efc0f8d74c35e28aa50a3c8038faa981aa83b5214f282e081124aa" },
+    { "C",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEMCAQAwHAYGKoUDAgITMBIGByqFAwICIwMGByqFAwICHgEEIJYbm3vurVe+1wSI\n"
+    "YswnKgiZey03hyF3mbKfjVdV6Box\n"
+    "-----END PRIVATE KEY-----\n",
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MGMwHAYGKoUDAgITMBIGByqFAwICIwMGByqFAwICHgEDQwAEQBZevmmrJ/vidCXc\n"
+    "UfxpNTEqgf/IaLF4agQnmpk5VaZQ+iTOBS3/cPJE5emMBmdbncqFVBaDai0pMW/3\n"
+    "LZAEMzM=\n"
+    "-----END PUBLIC KEY-----\n",
+        "8f4dd1c90e8db580e57669d581f1a283b2377fcd4feb22f7f4291d0e184dab8f50602a2619247ee613e6145ef7b2c366d81e3d8157b0149065e54b3edbf53381" },
+    { "XA",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEMCAQAwHAYGKoUDAgITMBIGByqFAwICJAAGByqFAwICHgEEIOmT02vrunCDCgK3\n"
+    "rTZFVdsnyXkyx6rOM/zxO7CkkLvn\n"
+    "-----END PRIVATE KEY-----\n",
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MGMwHAYGKoUDAgITMBIGByqFAwICJAAGByqFAwICHgEDQwAEQDlwm+iikhGhPiSF\n"
+    "wl/yeOUYvBIlP2CQeX1IYfjy830t0VoSXwAuEm/8iF9/xW/76K+kb2fIeBkaC2Nb\n"
+    "TcrvQVE=\n"
+    "-----END PUBLIC KEY-----\n",
+        "e0ca9a09b6b15df7224227202e68aaccce485df583e3dedc764908480e3fe192bf9265bb7899e870541a257b207e66bf10821e4a88feac6f2e1118e15130e6eb" },
+    { "XB",
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEMCAQAwHAYGKoUDAgITMBIGByqFAwICJAEGByqFAwICHgEEIJIgtaJ6+fE5UGdQ\n"
+    "2jKJuaULC6iV/9aqzeXOas7/jTVX\n"
+    "-----END PRIVATE KEY-----\n",
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MGMwHAYGKoUDAgITMBIGByqFAwICJAEGByqFAwICHgEDQwAEQEXVOSXpGITSZVqB\n"
+    "fRny84U5MjTNMnhzHOQke2mC8GVnZKoH1PENRxXB+VPHYwDMeOWiKiltnFsTV2zN\n"
+    "1rPMo44=\n"
+    "-----END PUBLIC KEY-----\n",
+        "8e7903fa1cb0c6003a9a188c9f5056c45abec1a3a2f6fdfd012334d6ad0aaa8597835f4a5927ba61f0a5606e6a0599fb02ef12b7ec8348a1d18afbc8e4ae9dce" },
+};
+const char gost2001_our_a_pem[] =
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MEMCAQAwHAYGKoUDAgITMBIGByqFAwICIwEGByqFAwICHgEEIHznAeKcGkhw60ej\n"
+    "c+5N6YGf4HR/a1lt+gF3RMomtl4v\n"
+    "-----END PRIVATE KEY-----\n";
+constexpr std::string_view gost2001_vko_a = "70c95a8d970ac87062cfde727981158bcf18190e2fc154c26f0df6e10528987e";
+
+// KEG of gost-engine (pkeyutl -derive with a 32-byte UKM: its key, our public key) against ours (our key, its public key)
+struct keg_vector { const char* our_priv; const char* their_pub; std::string_view keg1, keg0; };
+const keg_vector keg_vectors[] = {
+    {
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MD4CAQAwFwYIKoUDBwEBAQEwCwYJKoUDBwECAQEBBCBgZ/dF0hm9cJdoIuZDp845\n"
+    "dKBWUrBSesfClYigtiUDEA==\n"
+    "-----END PRIVATE KEY-----\n",
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MF4wFwYIKoUDBwEBAQEwCwYJKoUDBwECAQEBA0MABEAv0cuUkKwNjq8WsBacHHoP\n"
+    "RNq4lzjGwv8R2Ipl3krlOa789Q3GFKZmc9yFArsgmT8oykkDzJk1ygljt7/ae1u+\n"
+    "-----END PUBLIC KEY-----\n",
+        "cff81844f1590a1c2e7b586ad442de556cc17a324e70758663211b162ff819e465fb606fa795d6617b70692024b4586b13c5ab20ca18035f92da5062eb456e59",
+        "114d62aeb19976dd34503a762682b4ff6c0d4a2cafbacf6d27286460ffb9da53b052f110e599d8093764070023ee7930c7308d72dc729cbb89cc90d1cd2f8fa6" },
+    {
+    "-----BEGIN PRIVATE KEY-----\n"
+    "MF4CAQAwFwYIKoUDBwEBAQIwCwYJKoUDBwECAQIBBEA9qCbAwBJi61iVk31H561W\n"
+    "B6YF2rtUgaoQ9gEXtHkYl/EhtsOk6Z6OSH+prkmeF1rFCk8LnZv9fzUy1y22lD5s\n"
+    "-----END PRIVATE KEY-----\n",
+    "-----BEGIN PUBLIC KEY-----\n"
+    "MIGqMCEGCCqFAwcBAQECMBUGCSqFAwcBAgECAQYIKoUDBwEBAgMDgYQABIGAeIpp\n"
+    "9NQCz0tWSjPpV+N5021RFIlQl/3/A0BrRPr9DeSR1tjQt9LGRLdqmZEu833LFCau\n"
+    "LiKzucIt5gDI0dY/XPpEmRVeG9Yy82pK4RjUqiXZZNPcZ4HVwIRFWT2Fdp0i4jGn\n"
+    "2at1EcqZuFrxFEeGpsssiWZ64jRCpv38OHAE7B4=\n"
+    "-----END PUBLIC KEY-----\n",
+        "8e80197d337f743826afe12f2962caf21d30fa47bbdd2823d4e529c5c369235d25de0bc3949476fd896b8e78e6872ed0991c3b8b1d1a648e37c0340850942a88",
+        "5adee5507af286fb223084953b161c6c3d8d30ce5309f32eaf08e7dbbadc54c5d8ff2494d0673805d9a6bcb8017f4fdab4dea7c443945f7f26409f1358dd8fef" },
+};
+
 }
 
 void gost3410_test()
@@ -235,6 +333,51 @@ void gost3410_test()
         EXPECT_FALSE(gost_verify_message(gost_256_a, q, d, std::vector<unsigned char>(64)));
         // a point of order 2 (x = the root of x^3 + ax + b, y = 0) is not in the subgroup of a cofactor-4 curve:
         // found by trying, absent if the cubic has no root; the multiple 4 Q check is covered by the RFC 9215 key
+    }
+
+    // GOST R 34.10-2001 (GOST R 34.11-94) against gost-engine: its keys (XchA, XchB read as A, C), signatures, VKO
+    const std::vector<unsigned char> hello{ 'h', 'e', 'l', 'l', 'o' };
+    for (auto const& v : gost2001_vectors) {
+        SCOPED_TRACE(v.set);
+        auto check = [&](auto tag) {
+            const auto priv = private_key_from_pem(tag, v.priv_pem);
+            const auto pub = public_key_from_pem(tag, v.pub_pem);
+            EXPECT_EQ(gost_public_key(tag, priv), pub);
+            EXPECT_TRUE(gost_verify_message(tag, pub, hello, from_hex(v.sig)));
+            EXPECT_EQ(push_chunked(int8 | gost_verify(tag, pub, from_hex(v.sig)), hello, 2), "");
+            if (std::string_view{ v.set }.size() == 1) EXPECT_EQ(private_key_to_pem(tag, priv), v.priv_pem); // the same text
+            const auto s = gost_sign_message(tag, priv, hello);
+            EXPECT_TRUE(gost_verify_message(tag, pub, hello, s));
+            EXPECT_EQ(read_private_key(pem_decode(v.priv_pem, "PRIVATE KEY")).algorithm, decltype(tag)::name);
+        };
+        const std::string_view set{ v.set };
+        if (set == "A" || set == "XA") check(gost2001_a);
+        else if (set == "B") check(gost2001_b);
+        else check(gost2001_c);
+    }
+    {
+        const auto ours = private_key_from_pem(gost2001_a, gost2001_our_a_pem);
+        const auto theirs = public_key_from_pem(gost2001_a, gost2001_vectors[0].pub_pem);
+        EXPECT_EQ(to_hex(gost_vko(gost2001_a, ours, theirs, from_hex("0102030405060708"))), gost2001_vko_a);
+        // the 2012 key of the same curve signs with Streebog: another signature, and the 2001 OID is another key type
+        EXPECT_FALSE(gost_verify_message(gost_256_b, gost_public_key(gost_256_b, ours), hello, gost_sign_message(gost2001_a, ours, hello)));
+        EXPECT_THROW_PREFIX((void)gost_vko(gost2001_a, ours, theirs, from_hex("01"), 512), "gost2001a: the VKO output of GOST R 34.10-2001 is 256 bits");
+        EXPECT_THROW_PREFIX((void)private_key_from_pem(gost_256_b, gost2001_our_a_pem), "gost256b: the key is of another type (gost2001a)");
+    }
+
+    // KEG (R 1323565.1.020-2018) against gost-engine: a UKM and one whose first 16 bytes are zero
+    {
+        const auto u1 = from_hex("0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20");
+        const auto u0 = from_hex("00000000000000000000000000000000a1a2a3a4a5a6a7a8b1b2b3b4b5b6b7b8");
+        const auto p256 = private_key_from_pem(gost_256_a, keg_vectors[0].our_priv);
+        const auto q256 = public_key_from_pem(gost_256_a, keg_vectors[0].their_pub);
+        EXPECT_EQ(to_hex(gost_keg(gost_256_a, p256, q256, u1)), keg_vectors[0].keg1);
+        EXPECT_EQ(to_hex(gost_keg(gost_256_a, p256, q256, u0)), keg_vectors[0].keg0);
+        const auto p512 = private_key_from_pem(gost_512_a, keg_vectors[1].our_priv);
+        const auto q512 = public_key_from_pem(gost_512_a, keg_vectors[1].their_pub);
+        EXPECT_EQ(to_hex(gost_keg(gost_512_a, p512, q512, u1)), keg_vectors[1].keg1);
+        EXPECT_EQ(to_hex(gost_keg(gost_512_a, p512, q512, u0)), keg_vectors[1].keg0);
+        EXPECT_THROW_PREFIX((void)gost_keg(gost_256_a, p256, q256, std::span{ u1 }.first(31)), "gost256a: the UKM of KEG must be 32 bytes");
     }
 }
 

@@ -12,6 +12,7 @@
 #include "dataforge/hashes/sha1.hpp"
 #include "dataforge/hashes/sha2.hpp"
 #include "dataforge/pubkey/ecdsa.hpp"
+#include "dataforge/pubkey/keys.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
@@ -54,6 +55,29 @@ struct ecdsa_ref_vector { ec_curve_id curve; const char* hash; const char* x; co
 struct ec_ossl_vector { ec_curve_id curve; const char* da; const char* pa; const char* pb; const char* shared; const char* msg; const char* sig; };
 
 // RFC 6979 A.2.5 - A.2.7: the key, U, and the signatures r || s of "sample" and "test"
+// RFC 6979 A.2.4 (P-224)
+const ecdsa_rfc_key p224_rfc_key{ "f220266e1105bfe3083e03ec7a3a654651f45e37167e88600bf257c1",
+    "0400cf08da5ad719e42707fa431292dea11244d64fc51610d94b130d6ceeab6f3debe455e3dbf85416f7030cbd94f34f2d6f232c69f3c1385a" };
+const ecdsa_rfc_sig p224_rfc_sigs[] = {
+    { "SHA-1", "sample", "22226f9d40a96e19c4a301ce5b74b115303c0f3a4fd30fc257fb57ac66d1cdd83e3af75605dd6e2feff196d30aa7ed7a2edf7af475403d69" },
+    { "SHA-224", "sample", "1cdfe6662dde1e4a1ec4cdedf6a1f5a2fb7fbd9145c12113e6abfd3ea6694fd7718a21053f225d3f46197ca699d45006c06f871808f43ebc" },
+    { "SHA-256", "sample", "61aa3da010e8e8406c656bc477a7a7189895e7e840cdfe8ff42307babc814050dab5d23770879494f9e0a680dc1af7161991bde692b10101" },
+    { "SHA-384", "sample", "0b115e5e36f0f9ec81f1325a5952878d745e19d7bb3eabfaba77e953830f34ccdfe826ccfdc81eb4129772e20e122348a2bbd889a1b1af1d" },
+    { "SHA-512", "sample", "074bd1d979d5f32bf958ddc61e4fb4872adcafeb2256497cdac30397a4ceca196c3d5a1ff31027b33185dc8ee43f288b21ab342e5d8eb084" },
+    { "SHA-1", "test", "deaa646ec2af2ea8ad53ed66b2e2ddaa49a12efd8356561451f3e21c95987796f6cf2062ab8135271de56ae55366c045f6d9593f53787bd2" },
+    { "SHA-224", "test", "c441ce8e261ded634e4cf84910e4c5d1d22c5cf3b732bb204dbef019902f42847a63bdc5f6046ada114953120f99442d76510150f372a3f4" },
+    { "SHA-256", "test", "ad04dde87b84747a243a631ea47a1ba6d1faa059149ad2440de6fba6178d49b1ae90e3d8b629be3db5683915f4e8c99fdf6e666cf37adcfd" },
+    { "SHA-384", "test", "389b92682e399b26518a95506b52c03bc9379a9dadf3391a21fb0ea4414a718ed3249ff6dbc5b50c27f71f01f070944da22ab1f78f559aab" },
+    { "SHA-512", "test", "049f050477c5add858cac56208394b5a55baebbe887fdf765047c17c077eb13e7005929cefa3cd0403c7cdcc077adf4e44f3c41b2f60ecff" },
+};
+// OpenSSL 3.5: P-224 keys (compressed and uncompressed public keys: p = 1 mod 4) and DER signatures of "sample" (SHA-256)
+struct p224_ossl { std::string_view compressed, uncompressed, sig; };
+const p224_ossl p224_ossl_keys[] = {
+    { "03f2efe7ed4c7423ca235fe5d4f13c05a5b332602311c98603002092ba", "04f2efe7ed4c7423ca235fe5d4f13c05a5b332602311c98603002092baae515f8e3ecb0e232f21e4d374d6399159fe251f05b8e482f2aa50d5", "303d021c7762fabb3686fdf21f74e99f1400fb78caea5bf63ac66a776b51d591021d00a0ed8c4f759a614e482ffd04045c24215335041be23e156af7b9e59c" },
+    { "03050351d77693f42e0865e6595b0bda5b5b151b19e6647d3e380418e9", "04050351d77693f42e0865e6595b0bda5b5b151b19e6647d3e380418e9e4d77222936aa545c385e677973959b42ecf0d8f8e5b08ac3fab5a15", "303c021c776e1689cbd0c73cbb3545c71323571f292089783dba7bf8f5f2876e021c76e7750caf0806306d347cd544625a8d29c70ed635d731da169fffab" },
+    { "02a974ceb444eb08d98d013e1a7ab41a6bad52bfdb82cc00cbd0d15d61", "04a974ceb444eb08d98d013e1a7ab41a6bad52bfdb82cc00cbd0d15d61e03676cbc7ddd6999c8da0440bc5574e65fc9271b85d7070ee71a24c", "303c021c6297544674118ce443c95e5ca8f16f6412c82f58689f3233b1d1abfd021c10364259f531889e64bb296cff2f92332ce4a39e4649848883b292a2" },
+    { "021f93a5b809d3339e1c0728058bbf97683dbf025d20d7de687231e52b", "041f93a5b809d3339e1c0728058bbf97683dbf025d20d7de687231e52b2a53de9932ae2a8e4f231cd06d5c2c254349a3af206d35159768ea92", "303d021d00ce0f3d6891a9ee12a51cecf39ede4019690564b0a2a6b066193c0fb0021c78cd844c9c613cc492d9f22421e90fca1d9b9f30f469723c71ef7654" },
+};
 const ecdsa_rfc_key p256_rfc_key{ "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721",
     "0460fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299" };
 const ecdsa_rfc_sig p256_rfc_sigs[] = {
@@ -237,6 +261,15 @@ void check_rfc(TagT const& tag, ecdsa_rfc_key const& key, std::span<const ecdsa_
 void ecdsa_test()
 {
     // RFC 6979
+    check_rfc(ec_p224, p224_rfc_key, p224_rfc_sigs);
+    for (auto const& k : p224_ossl_keys) {
+        // the compressed point: the square root modulo p = 1 (mod 4) by Tonelli-Shanks
+        const auto c = from_hex(k.compressed), u = from_hex(k.uncompressed);
+        const std::vector<unsigned char> sample{ 's', 'a', 'm', 'p', 'l', 'e' };
+        EXPECT_TRUE(ecdsa_verify_message(ec_p224, c, sample, from_hex(k.sig), sha256));
+        EXPECT_TRUE(ecdsa_verify_message(ec_p224, u, sample, from_hex(k.sig), sha256));
+        EXPECT_EQ(to_hex(public_key_from_der(ec_p224, public_key_to_der(ec_p224, c))), k.compressed); // the form is kept
+    }
     check_rfc(ec_p256, p256_rfc_key, p256_rfc_sigs);
     check_rfc(ec_p384, p384_rfc_key, p384_rfc_sigs);
     check_rfc(ec_p521, p521_rfc_key, p521_rfc_sigs);

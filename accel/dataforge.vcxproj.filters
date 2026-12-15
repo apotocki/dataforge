@@ -957,6 +957,21 @@
     <ClInclude Include="..\include\dataforge\pubkey\slh_dsa.hpp">
       <Filter>dataforge\pubkey</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\hybrid_kem.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\xwing.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\pubkey\crypto_box.hpp">
+      <Filter>dataforge\pubkey</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\gost_kdf.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\gost_kexp.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp">
       <Filter>dataforge\hashes</Filter>
     </ClInclude>

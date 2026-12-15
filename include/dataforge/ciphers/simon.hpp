@@ -27,8 +27,9 @@ template <size_t N, typename ErrorHandlerT = throw_error_handler, CipherMode Mod
 struct simon_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode> || (N == 64 && is_one_of_modes_v<ModeT, gcm_mode, xts_mode, ccm_mode, kw_mode, kwp_mode, ocb_mode, eax_mode, siv_mode>),
-        "simon: unsupported mode (supported: block modes; GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV with the 128-bit block, simon128)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode> || (N == 64 && is_one_of_modes_v<ModeT, gcm_mode, xts_mode, ccm_mode, kw_mode, kwp_mode, ocb_mode, eax_mode, siv_mode>) ||
+        (N == 32 && is_one_of_modes_v<ModeT, eax_mode>),
+        "simon: unsupported mode (supported: block modes; GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV with the 128-bit block, simon128; EAX also with the 64-bit block, simon64)");
 
     cbyte_span_t key;
     ModeT mode;

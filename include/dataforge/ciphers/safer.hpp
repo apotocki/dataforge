@@ -24,7 +24,7 @@ template <bool StrengthenedV, typename ErrorHandlerT = throw_error_handler, Ciph
 struct safer_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode>, "safer: unsupported mode (supported: block modes)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, eax_mode>, "safer: unsupported mode (supported: block modes, EAX)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -55,6 +55,7 @@ auto safer_sk(KT&& key, ModeT mode = ecb(), unsigned int rounds = 0)
 
 #include "../detail/ciphers/safer.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/message_aead.hpp"
 
 namespace dataforge {
 
@@ -68,6 +69,18 @@ template <IntegralBasedQuark<8> DestQrkT, bool StrengthenedV, typename ErrorHand
 struct cvt_resolver<safer_qrk<StrengthenedV, ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<safer_cipher_type_factory<StrengthenedV>>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, bool StrengthenedV, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, safer_qrk<StrengthenedV, ErrorHandlerT, eax_mode>>
+{
+    using type = eax_encrypter<safer_cipher_type_factory<StrengthenedV>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, bool StrengthenedV, typename ErrorHandlerT>
+struct cvt_resolver<safer_qrk<StrengthenedV, ErrorHandlerT, eax_mode>, DestQrkT>
+{
+    using type = eax_decrypter<safer_cipher_type_factory<StrengthenedV>, ErrorHandlerT>;
 };
 
 }

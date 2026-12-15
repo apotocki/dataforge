@@ -10,6 +10,8 @@
 #include "test_cipher_utils.hpp"
 
 #include "dataforge/hashes/kdf.hpp"
+#include "dataforge/hashes/gost_kdf.hpp"
+#include "dataforge/ciphers/gost_kexp.hpp"
 #include "dataforge/hashes/sha1.hpp"
 #include "dataforge/hashes/sha2.hpp"
 #include "dataforge/hashes/sha3.hpp"
@@ -357,6 +359,20 @@ void pbkdf2_test()
     }
 }
 
+// Botan src/tests/data/kdf/kdf2.vec: KDF2 = Hash(secret || counter || salt), the counter from 1
+struct kdf2_vector { bool sha256; std::string_view secret, info, out; };
+const kdf2_vector kdf2_vectors[] = {
+    { false, "fd7a43ea8a443c580c0de618ecc013704505eff8b5a4a9", "bf0b2ecd1724a348211d8c0ca7", "79" },
+    { false, "26e7cf534daf8f9243c5ce3297d807d1c6b4f0cab16ab5ced3c737", "8ad8f6", "4a" },
+    { false, "1ec869f1476b8c7c537e8b1ac4411a10332a7dd06645c835ebbb3cefd570a9", "f338", "f04dcd7617d96283e463511a1a9313006eb6bd4e" },
+    { false, "ca7c0f8c3ffa87a96e1b74ac8e6af594347bb40a", "", "744ab703f5bc082e59185f6d049d2d367db245c2" },
+    { false, "0499b502fc8b5bafb0f4047e731d1f9fd8cd0d8881", "", "03c62280c894e103c680b13cd4b4ae740a5ef0c72547292f82dc6b1777f47d63ba9d1ea732dbf386" },
+    { false, "032e45326fa859a72ec235acff929b15d1372e30b207255f0611b8f785d764374152e0ac009e509e7ba30cd2f1778e113b64e135cf4e2292c75efe5288edfda4", "", "0e6a26eb7b956ccb8b3bdc1ca975bc57c3989e8fbad31a224655d800c46954840ff32052cdf0d640562bdfadfa263cfccf3c52b29f2af4a1869959bc77f854cf15bd7a25192985a842dbff8e13efee5b7e7e55bbe4d389647c686a9a9ab3fb889b2d7767d3837eea4e0a2f04b53ca8f50fb31225c1be2d0126c8c7a4753b0807" },
+    { true, "032e45326fa859a72ec235acff929b15d1372e30b207255f0611b8f785d764374152e0ac009e509e7ba30cd2f1778e113b64e135cf4e2292c75efe5288edfda4", "", "10a2403db42a8743cb989de86e668d168cbe6046e23ff26f741e87949a3bba1311ac179f819a3d18412e9eb45668f2923c087c1299005f8d5fd42ca257bc93e8fee0c5a0d2a8aa70185401fbbd99379ec76c663e9a29d0b70f3fe261a59cdc24875a60b4aacb1319fa11c3365a8b79a44669f26fba933d012db213d7e3b16349" },
+    { true, "032e45326fa859a72ec235acff929b15d1372e30b207255f0611b8f785d764374152e0ac009e509e7ba30cd2f1778e113b64e135cf4e2292c75efe5288edfda4", "", "10a2403db42a8743cb989de86e668d168cbe6046e23ff26f741e87949a3bba1311ac179f819a3d18412e9eb45668f2923c087c1299005f8d5fd42ca257bc93e8fee0c5a0d2a8aa70185401fbbd99379ec76c663e9a29d0b70f3fe261a59cdc24875a60b4aacb1319fa11c3365a8b79a44669f26fba933d012db213d7e3b16349" },
+    { true, "032e45326fa859a72ec235acff929b15d1372e30b207255f0611b8f785d764374152e0ac009e509e7ba30cd2f1778e113b64e135cf4e2292c75efe5288edfda4", "", "10a2403db42a8743cb989de86e668d168cbe6046e23ff26f741e87949a3bba1311ac179f819a3d18412e9eb45668f2923c087c1299005f8d5fd42ca257bc93e8fee0c5a0d2a8aa70185401fbbd99379ec76c663e9a29d0b70f3fe261a59cdc24875a60b4aacb1319fa11c3365a8b79a44669f26fba933d012db213d7e3b16349" },
+};
+
 void hkdf_test()
 {
     check_hkdf(sha1, hkdf_sha1_vectors, hkdf_kind::full, "HKDF-SHA-1");
@@ -380,6 +396,26 @@ void hkdf_test()
             "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
     }
 
+    // KDF2 and KDF3 of ANSI X9.44
+    for (auto const& v : kdf2_vectors) {
+        const size_t n = v.out.size() / 2;
+        if (v.sha256) EXPECT_EQ(to_hex(kdf2(sha256, from_hex(v.secret), n, from_hex(v.info))), v.out);
+        else EXPECT_EQ(to_hex(kdf2(sha1, from_hex(v.secret), n, from_hex(v.info))), v.out);
+    }
+    // KDF3: RFC 9690 Appendix D (Z of 384 bytes) is in the RSA test; the definition written out here
+    {
+        const auto z = from_hex("00112233445566778899"), info = from_hex("abcdef");
+        auto h = [&](std::string_view first) {
+            std::vector<unsigned char> m = from_hex(first);
+            m.insert(m.end(), z.begin(), z.end());
+            m.insert(m.end(), info.begin(), info.end());
+            return push_chunked(int8 | sha256, m, 64);
+        };
+        EXPECT_EQ(to_hex(kdf3(sha256, z, 40, info)), (h("00000001") + h("00000002")).substr(0, 80));
+        EXPECT_EQ(to_hex(kdf2(sha256, z, 32)), push_chunked(int8 | sha256, from_hex("0011223344556677889900000001"), 64));
+    }
+    EXPECT_THROW_PREFIX((void)kdf2(sha256, "z"sv, 0), "kdf: the key size must be positive");
+
     // the longest key (255 digests), and one byte more
     EXPECT_EQ(hkdf(sha256, "ikm"sv, "salt"sv, "info"sv, 255 * 32).size(), 255u * 32);
     EXPECT_THROW_PREFIX((void)hkdf(sha256, "ikm"sv, "salt"sv, "info"sv, 255 * 32 + 1), "hkdf: the key is too long, 255 digests at most");
@@ -401,6 +437,44 @@ void hkdf_test()
         (it << "b"sv).finish();
         EXPECT_EQ(to_hex(out), to_hex(hkdf(sha256, "a"sv, "salt"sv, "info"sv, 10)) + to_hex(hkdf(sha256, "b"sv, "salt"sv, "info"sv, 10)));
     }
+}
+
+
+// KDF_GOSTR3411_2012_256 and KDF_TREE_GOSTR3411_2012_256 (RFC 7836 A.1.1), KExp15 / KImp15 (R 1323565.1.017-2018
+// example for Magma, as in gost-engine test_tls12additional.c)
+void gost_kdf_test()
+{
+    const auto k = from_hex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
+    const auto label = from_hex("26bdb878"), seed = from_hex("af21434145656378");
+    EXPECT_EQ(to_hex(kdf_gostr3411_2012_256(k, label, seed)), "a1aa5f7de402d7b3d323f2991c8d4534013137010a83754fd0af6d7cd4922ed9");
+    EXPECT_EQ(to_hex(kdf_tree_gostr3411_2012_256(k, label, seed, 64)),
+        "22b6837845c6bef65ea71672b265831086d3c76aebe6dae91cad51d83f79d16b074c9330599d7f8d712fca54392f4ddde93751206b3584c8f43f9e6dc51531f9");
+    EXPECT_EQ(to_hex(kdf_tree_gostr3411_2012_256(k, label, seed, 32)), to_hex(kdf_gostr3411_2012_256(k, label, seed)));
+    EXPECT_NE(to_hex(kdf_tree_gostr3411_2012_256(k, label, seed, 64, 2)), to_hex(kdf_tree_gostr3411_2012_256(k, label, seed, 64, 1)));
+    EXPECT_EQ(kdf_tree_gostr3411_2012_256(k, label, seed, 40).size(), 40u);
+    EXPECT_THROW_PREFIX((void)kdf_tree_gostr3411_2012_256(k, label, seed, 0), "kdf_tree: the key size must be positive");
+    EXPECT_THROW_PREFIX((void)kdf_tree_gostr3411_2012_256(k, label, seed, 32, 5), "kdf_tree: the counter size must be 1 to 4 bytes");
+    EXPECT_THROW_PREFIX((void)kdf_tree_gostr3411_2012_256(k, label, seed, 256 * 32, 1), "kdf_tree: the key is too long for the counter");
+
+    const auto key = from_hex("8899aabbccddeeff0011223344556677fedcba98765432100123456789abcdef");
+    const auto k_enc = from_hex("202122232425262728292a2b2c2d2e2f38393a3b3c3d3e3f3031323334353637");
+    const auto k_mac = from_hex("08090a0b0c0d0e0f0001020304050607101112131415161718191a1b1c1d1e1f");
+    const auto iv4 = from_hex("67bed654");
+    const auto exported = kexp15(gost_kexp_cipher::magma, key, k_enc, k_mac, iv4);
+    EXPECT_EQ(to_hex(exported), "cfd5a12d5b81b6e1e99c916d07900c6ac12703fb3abded55567bf3742c899c755dafe7b42e3a8bd9");
+    EXPECT_EQ(kimp15(gost_kexp_cipher::magma, exported, k_enc, k_mac, iv4), key);
+    // Kuznyechik: the key and a 16-byte MAC
+    const auto iv8 = from_hex("0123456789abcdef");
+    const auto ek = kexp15(gost_kexp_cipher::kuznyechik, key, k_enc, k_mac, iv8);
+    EXPECT_EQ(ek.size(), 48u);
+    EXPECT_EQ(kimp15(gost_kexp_cipher::kuznyechik, ek, k_enc, k_mac, iv8), key);
+    auto bad = ek;
+    bad[40] ^= 1;
+    EXPECT_THROW_PREFIX((void)kimp15(gost_kexp_cipher::kuznyechik, bad, k_enc, k_mac, iv8), "kimp15: integrity check failed");
+    EXPECT_THROW_PREFIX((void)kimp15(gost_kexp_cipher::magma, exported, k_mac, k_enc, iv4), "kimp15: integrity check failed");
+    EXPECT_THROW_PREFIX((void)kexp15(gost_kexp_cipher::kuznyechik, key, k_enc, k_mac, iv4), "kexp15: wrong IV size, 8 bytes expected");
+    EXPECT_THROW_PREFIX((void)kexp15(gost_kexp_cipher::magma, key, std::span{ k_enc }.first(16), k_mac, iv4), "kexp15: the keys must be 32 bytes");
+    EXPECT_THROW_PREFIX((void)kimp15(gost_kexp_cipher::magma, std::span{ exported }.first(8), k_enc, k_mac, iv4), "kimp15: the exported key is too short");
 }
 
 }

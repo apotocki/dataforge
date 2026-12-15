@@ -13,19 +13,20 @@
 
 namespace dataforge {
 
-template <size_t MaxEffectiveKeyLengthV = 1024, typename ErrorHandlerT = throw_error_handler>
+template <size_t MaxEffectiveKeyLengthV = 1024, typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block_cipher_mode>
 struct rc2_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, eax_mode>, "rc2: unsupported mode (supported: block modes, EAX)");
 
     static_assert(MaxEffectiveKeyLengthV > 0);
     static constexpr size_t max_effective_keylength = MaxEffectiveKeyLengthV;
     size_t effective_keylength;
     cbyte_span_t key;
-    block_cipher_mode mode;
+    ModeT mode;
 
     template <SpanOfIntegrals<8> KT, typename ... EHArgTs>
-    rc2_qrk(KT key_val, size_t t1_val, block_cipher_mode mode_val, EHArgTs&& ... ehargs)
+    rc2_qrk(KT key_val, size_t t1_val, ModeT mode_val, EHArgTs&& ... ehargs)
         : cvt_qrk_t{ std::forward<EHArgTs>(ehargs) ... }
         , effective_keylength{ t1_val }
         , key{ reinterpret_cast<const unsigned char*>(key_val.data()), key_val.size() }
@@ -41,11 +42,11 @@ struct rc2_qrk : cvt_qrk<ErrorHandlerT>
     {}
 };
 
-// rc2(key, cbc(iv, padding_type::pkcs))
-template <SpanConvertible KeyT>
-auto rc2(KeyT&& key, block_cipher_mode mode)
+// rc2(key, cbc(iv, padding_type::pkcs)); rc2(key, eax(nonce, aad)): EAX (a tag of 1 to 8 bytes)
+template <SpanConvertible KeyT, CipherMode ModeT>
+auto rc2(KeyT&& key, ModeT mode)
 {
-    return rc2_qrk<>{ std::span{ key }, std::size(key) * 8, mode };
+    return rc2_qrk<1024, throw_error_handler, ModeT>{ std::span{ key }, std::size(key) * 8, mode };
 }
 
 template <SpanConvertible KeyT, SpanConvertible IVT = cbyte_span_t>
@@ -62,6 +63,7 @@ auto rc2(
 
 #include "../detail/ciphers/rc2.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/message_aead.hpp"
 
 namespace dataforge {
 
@@ -75,6 +77,18 @@ template <IntegralBasedQuark<8> DestTagT, size_t MaxEffectiveKeyLengthV, typenam
 struct cvt_resolver<rc2_qrk<MaxEffectiveKeyLengthV, ErrorHandlerT>, DestTagT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<rc2_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQuarkT, size_t MaxEffectiveKeyLengthV, typename ErrorHandlerT>
+struct cvt_resolver<FromQuarkT, rc2_qrk<MaxEffectiveKeyLengthV, ErrorHandlerT, eax_mode>>
+{
+    using type = eax_encrypter<rc2_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestTagT, size_t MaxEffectiveKeyLengthV, typename ErrorHandlerT>
+struct cvt_resolver<rc2_qrk<MaxEffectiveKeyLengthV, ErrorHandlerT, eax_mode>, DestTagT>
+{
+    using type = eax_decrypter<rc2_cipher_type_factory, ErrorHandlerT>;
 };
 
 }

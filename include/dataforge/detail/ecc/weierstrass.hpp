@@ -250,7 +250,7 @@ public:
     // kG
     jacobian mul_base(elem const& k) const noexcept { return mul(k, g_); }
 
-    // the point from bytes: 04 || x || y, 02 / 03 || x (compressed, m = 3 mod 4 only), or x || y
+    // the point from bytes: 04 || x || y, 02 / 03 || x (compressed; Tonelli-Shanks for m = 1 mod 4), or x || y
     // (coord_size bytes each); false if the encoding is wrong or the point is not on the curve
     bool decode(affine& r, std::span<const unsigned char> s) const noexcept
     {
@@ -264,7 +264,7 @@ public:
         } else if (s.size() == 2 * n) {
             px = s.data();
             py = px + n;
-        } else if (s.size() == n + 1 && (s[0] == 2 || s[0] == 3) && (fp_.modulus().v[0] & 3) == 3) {
+        } else if (s.size() == n + 1 && (s[0] == 2 || s[0] == 3)) {
             px = s.data() + 1;
             odd = s[0] & 1;
         } else {

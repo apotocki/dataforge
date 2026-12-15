@@ -19,6 +19,7 @@
 #include "dataforge/hashes/sha3.hpp"
 #include "dataforge/hashes/sm3.hpp"
 #include "dataforge/pubkey/keys.hpp"
+#include "dataforge/hashes/kdf.hpp"
 #include "dataforge/pubkey/rsa.hpp"
 
 #include <cstring>
@@ -515,6 +516,86 @@ void check_openssl_rsa_key(K)
     EXPECT_THROW_PREFIX((void)rsa_encrypt(pub, too_long, rsa_pkcs1_v15_encryption), "rsa: the message is too long for the key");
 }
 
+// RFC 9690 Appendix D: Bob's key, z, the ciphertext and the shared secret (KDF3 with SHA-256, 16 bytes)
+const char rfc9690_private_pem[] =
+    "-----BEGIN PRIVATE KEY-----\n"
+    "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\n"
+    "-----END PRIVATE KEY-----\n";
+const char rfc9690_z[] =
+    "9c126102a5c1c0354672a3c2f19fc9ddea988f815e1da812c7bd4f8eb082bdd14f85a7f7c2f1af11d5333e0d6bcb375bf855f208da72ba27e6fb0655f2825aa6"
+    "2b93b1f9bbd3491fed58f0380fa0de36430e3a144d569600bd362609be5b94810875990b614e406fa6dff500043cbca95968faba61f795096a7fb3687a51078c"
+    "4ca2cb663366b0bea0cd9cccac72a25f3f4ed03deb68b4453bba44b943f4367b67d6cd10c8ace53f545aac50968fc3c6ecc80f3224b64e37038504e2d2c0e2b2"
+    "9d45e46c62826d96331360e4c17ea3ef89a9efc5fac99eda830e81450b6534dc0bdf042b8f3b706649c631fe51fc2445cc8d447203ec2f41f79cdfea16de1ce6"
+    "abdfdc1e2ef2e5d5d8a65e645f397240ef5a26f5e4ff715de782e30ecf477293e89e13171405909a8e04dd31d21d0c57935fc1ceea8e1033e31e1bc8c56da0f3"
+    "d79510f3f380ff58e5a61d361f2f18e99fbae5663172e8cd1f21deaddc5bbbea060d55f1842b93d1a9c888d0bf85d0af9947fe51acf940c7e7577eb79cabecb3";
+const char rfc9690_ct[] =
+    "c071fc273af8e7bdb152e06bf73310361074154a43abcf3c93c13499d20653443eed9ef5d3c0685e4aa76a6854815bb97691ff9f8dac15eea7d74f452bf350a6"
+    "46163d68288e978cbf7a73089ee52712f9a4f49e06ace7bbc85ab14d4e336c97c5728a2654138c7b26e8835c6b0a9fbed26495c4eadf745a2933be283f6a88b1"
+    "6695fc06666873cfb6d36718ef3376cefc100c3941f3c494944078325807a559186b95ccabf3714cfaf79f83bd30537fdd9aed5a4cdcbd8bd0486faed73e9d48"
+    "6b3087d6c806546b6e2671575c98461e441f65542bd95de26d0f53a64e7848d731d9608d053e8d345546602d86236ffe3704c98ad59144f3089e5e6d527b5497"
+    "ba103c79d62e80d0235410b06f71a7d9bd1c38000f910d6312ea2f20a3557535ad01b3093fb5f7ee507080d0f77d48c9c3b3796f6b7dd3786085fb895123f04c"
+    "a1f1c1be22c747a8dface32370fb0d570783e27dbb7e74fca94ee39676fde3d8a9553d878224736e37e191dab953c7e228c07ad5ca3122421c14debd072a9ab6";
+
+void rsa_kem_test()
+{
+    // RFC 9690 Appendix D: Bob decapsulates Alice's ciphertext; z gives the same ciphertext and secret
+    const auto priv = pem_decode(rfc9690_private_pem, "PRIVATE KEY"); // an RSAPrivateKey under the label of PKCS#8
+    const auto pub = rsa_public_key(priv);
+    const auto ct = from_hex(rfc9690_ct), z = from_hex(rfc9690_z);
+    EXPECT_EQ(to_hex(rsa_kem_decapsulate(priv, ct, sha256, 16)), "3cf82ec41b54ed4d37402bbd8f805a52");
+    EXPECT_EQ(to_hex(kdf3(sha256, z, 16)), "3cf82ec41b54ed4d37402bbd8f805a52");
+    EXPECT_EQ(to_hex(bigint_detail::to_bytes(rsa_detail::encrypt_primitive(rsa_detail::load_public(pub), bigint_detail::to_int(z)), 384)), std::string_view{ rfc9690_ct });
+
+    // round trips, KDF2 and KDF3, another hash and size
+    for (auto kdf : { rsa_kem_kdf::kdf3, rsa_kem_kdf::kdf2 }) {
+        const auto r = rsa_kem_encapsulate(pub, sha384, 32, kdf);
+        EXPECT_EQ(r.ciphertext.size(), 384u);
+        EXPECT_EQ(r.shared_secret.size(), 32u);
+        EXPECT_EQ(rsa_kem_decapsulate(priv, r.ciphertext, sha384, 32, kdf), r.shared_secret);
+        EXPECT_NE(rsa_kem_encapsulate(pub, sha384, 32, kdf).shared_secret, r.shared_secret);
+    }
+    EXPECT_NE(to_hex(rsa_kem_decapsulate(priv, ct, sha256, 16, rsa_kem_kdf::kdf2)), "3cf82ec41b54ed4d37402bbd8f805a52");
+    // errors: the size of n, a ciphertext not below n
+    EXPECT_THROW_PREFIX((void)rsa_kem_decapsulate(priv, std::span{ ct }.first(383), sha256, 16), "rsa: decryption error");
+    EXPECT_THROW_PREFIX((void)rsa_kem_decapsulate(priv, std::vector<unsigned char>(384, 0xff), sha256, 16), "rsa: decryption error");
+}
+
 void rsa_generation_test()
 {
     for (size_t bits : { size_t{ 512 }, size_t{ 1023 }, size_t{ 2048 } }) {
@@ -616,6 +697,7 @@ void rsa_test()
     check_openssl_rsa_key(rsa1536e3_t{});
     check_openssl_rsa_key(rsa2048_t{});
     rsa_errors_test();
+    rsa_kem_test();
     rsa_generation_test();
 }
 

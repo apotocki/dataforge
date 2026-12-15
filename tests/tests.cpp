@@ -94,6 +94,9 @@ TEST(DataforgeTest, dh) { dh_test(); }
 TEST(DataforgeTest, ml_kem) { ml_kem_test(); }
 TEST(DataforgeTest, ml_dsa) { ml_dsa_test(); }
 TEST(DataforgeTest, slh_dsa) { slh_dsa_test(); }
+TEST(DataforgeTest, hybrid_kem) { hybrid_kem_test(); }
+TEST(DataforgeTest, crypto_box) { crypto_box_test(); }
+TEST(DataforgeTest, gost_kdf) { gost_kdf_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }

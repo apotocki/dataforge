@@ -100,24 +100,24 @@ nonce misuse resistant (see below).
 | `lea(key, mode)` | `lea.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | KS X 3246, ISO/IEC 29192-2 |
 | `kalyna(block_bits, key, mode)` | `kalyna.hpp` | 16, 32 or 64 bytes | the block or twice it (512-bit block: 64 bytes) | classic; GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV with `kalyna(128, ...)` | DSTU 7624:2014 |
 | `speck128(key, mode)`, `simon128(key, mode)` | `speck.hpp`, `simon.hpp` | 16 bytes | 16, 24, 32 bytes | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | SIMON and SPECK (2013), ISO/IEC 29167-21/22 |
-| `speck64(key, mode)`, `simon64(key, mode)` | `speck.hpp`, `simon.hpp` | 8 bytes | 12, 16 bytes | classic | SIMON and SPECK (2013) |
-| `hight(key, mode)` | `hight.hpp` | 8 bytes | 16 bytes | classic | TTAS.KO-12.0040/R1, ISO/IEC 18033-3 |
-| `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM | GOST R 34.12-2015, RFC 8891 |
-| `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, GCM for `rc6<32>` | RC6 |
-| `rc5<W>(rounds, key, mode)` | `rc5.hpp` | 2W bits | any | classic, GCM for `rc5<64>` | RC5 |
-| `cast5(key, mode)` | `cast5.hpp` | 8 bytes | 5 to 16 bytes (12 rounds up to 10 bytes) | classic | CAST-128, RFC 2144 |
-| `idea(key, mode)` | `idea.hpp` | 8 bytes | 16 bytes | classic | IDEA, ISO/IEC 18033-3 |
-| `blowfish(cm, key, mode)` | `blowfish.hpp` | 8 bytes | up to 56 bytes | classic | Blowfish |
-| `des(levels, key, mode, ed)` | `des.hpp` | 8 bytes | 8 bytes per level | classic | FIPS 46-3 |
-| `rc2(key, mode)` | `rc2.hpp` | 8 bytes | up to 128 bytes | classic | RFC 2268 |
+| `speck64(key, mode)`, `simon64(key, mode)` | `speck.hpp`, `simon.hpp` | 8 bytes | 12, 16 bytes | classic, EAX | SIMON and SPECK (2013) |
+| `hight(key, mode)` | `hight.hpp` | 8 bytes | 16 bytes | classic, EAX | TTAS.KO-12.0040/R1, ISO/IEC 18033-3 |
+| `magma(key, mode, sbox)` | `magma.hpp` | 8 bytes | 32 bytes | classic, MGM, EAX | GOST R 34.12-2015, RFC 8891 |
+| `rc6<W>(rounds, key, mode)` | `rc6.hpp` | 4W bits | any | classic, EAX, GCM for `rc6<32>` | RC6 |
+| `rc5<W>(rounds, key, mode)` | `rc5.hpp` | 2W bits | any | classic, EAX (64 and 128-bit blocks), GCM for `rc5<64>` | RC5 |
+| `cast5(key, mode)` | `cast5.hpp` | 8 bytes | 5 to 16 bytes (12 rounds up to 10 bytes) | classic, EAX | CAST-128, RFC 2144 |
+| `idea(key, mode)` | `idea.hpp` | 8 bytes | 16 bytes | classic, EAX | IDEA, ISO/IEC 18033-3 |
+| `blowfish(cm, key, mode)` | `blowfish.hpp` | 8 bytes | up to 56 bytes | classic, EAX | Blowfish |
+| `des(levels, key, mode, ed)` | `des.hpp` | 8 bytes | 8 bytes per level | classic, EAX | FIPS 46-3 |
+| `rc2(key, mode)` | `rc2.hpp` | 8 bytes | up to 128 bytes | classic, EAX | RFC 2268 |
 | `noekeon(key, mode)` | `noekeon.hpp` | 16 bytes | 16 bytes | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | NOEKEON (NESSIE), indirect key |
 | `mars(key, mode)` | `mars.hpp` | 16 bytes | 16 to 56 bytes in steps of 4 | classic, GCM, XTS, CCM, KW, KWP, OCB, EAX, SIV | MARS (AES finalist, 1999 key schedule) |
 | `shacal2(key, mode)` | `shacal2.hpp` | 32 bytes | 16 to 64 bytes in steps of 4 | classic | SHACAL-2 (NESSIE) |
 | `threefish256/512/1024(key[, tweak], mode)` | `threefish.hpp` | 32, 64, 128 bytes | the block | classic | Threefish (Skein 1.3) |
-| `desx(key, mode)` | `desx.hpp` | 8 bytes | 24 bytes (K, K1, K2) | classic | DESX (RSA, OpenSSL desx-cbc) |
-| `tea(key, mode, cycles = 32)`, `xtea(...)` | `tea.hpp` | 8 bytes | 16 bytes | classic | TEA, XTEA |
-| `skipjack(key, mode)` | `skipjack.hpp` | 8 bytes | 10 bytes | classic | SKIPJACK (FIPS 185) |
-| `safer_k(key, mode, rounds = 0)`, `safer_sk(...)` | `safer.hpp` | 8 bytes | 8 or 16 bytes | classic | SAFER K-64/128, SK-64/128 |
+| `desx(key, mode)` | `desx.hpp` | 8 bytes | 24 bytes (K, K1, K2) | classic, EAX | DESX (RSA, OpenSSL desx-cbc) |
+| `tea(key, mode, cycles = 32)`, `xtea(...)` | `tea.hpp` | 8 bytes | 16 bytes | classic, EAX | TEA, XTEA |
+| `skipjack(key, mode)` | `skipjack.hpp` | 8 bytes | 10 bytes | classic, EAX | SKIPJACK (FIPS 185) |
+| `safer_k(key, mode, rounds = 0)`, `safer_sk(...)` | `safer.hpp` | 8 bytes | 8 or 16 bytes | classic, EAX | SAFER K-64/128, SK-64/128 |
 
 Notes:
 
@@ -259,12 +259,15 @@ sets). Encryption gives `ciphertext || tag`.
 ### EAX
 
 ```cpp
-eax(nonce, aad = {}, tag_size = 16)
+eax(nonce, aad = {}, tag_size = the block size)
 ```
 
 EAX (Bellare, Rogaway, Wagner): CTR encryption and an OMAC (CMAC) of the nonce, the AAD and the
-ciphertext, for the same ciphers as OCB. The nonce can have any length (also empty), the tag is
-1 to 16 bytes. Encryption gives `ciphertext || tag`.
+ciphertext, for the ciphers of OCB and for the 64-bit block ciphers (Blowfish, DES and Triple DES,
+RC2, CAST5, IDEA, DESX, HIGHT, SAFER, SKIPJACK, TEA / XTEA, Magma, RC5 and SIMON / SPECK with 64-bit
+blocks): the counter, OMAC and the tag are of the block size (GF(2^64) doubling for the 64-bit
+blocks, as CMAC). The nonce can have any length (also empty), the tag is 1 to 16 bytes (1 to 8 for a
+64-bit block), by default the whole block. Encryption gives `ciphertext || tag`.
 
 ### SIV
 
@@ -354,6 +357,20 @@ std::vector<unsigned char> wrapped, key;
 ```
 
 For `belt`, `kwp(header)` is belt-kwp (below); for the other ciphers `kwp()` takes no header.
+
+### KExp15, KImp15 (GOST key export)
+
+```cpp
+#include "dataforge/ciphers/gost_kexp.hpp"
+
+auto exported = kexp15(gost_kexp_cipher::kuznyechik, key, k_enc, k_mac, iv8);  // the key and a 16-byte MAC
+auto key2 = kimp15(gost_kexp_cipher::kuznyechik, exported, k_enc, k_mac, iv8); // throws if the MAC differs
+kexp15(gost_kexp_cipher::magma, key, k_enc, k_mac, iv4)                         // the key and an 8-byte MAC
+```
+
+The key export of R 1323565.1.017-2018 (used by RFC 9189 and RFC 9337): CTR (GOST R 34.13-2015, the counter
+IV || 0..0) under K_enc of the key and OMAC(K_mac, IV || key); the IV is half a block (8 bytes for Kuznyechik, 4 for
+Magma), K_enc and K_mac 32 bytes. `kimp15: integrity check failed` (`std::runtime_error`) if the MAC differs.
 
 ### MGM
 
@@ -506,8 +523,10 @@ lookup tables (as the AES implementation of the library) and no AES instructions
 | `int8 \| pbkdf2(hash, salt, iterations, size)` | `hashes/kdf.hpp` | PBKDF2 (RFC 8018) with HMAC: a key of `size` bytes from the password (the input) |
 | `int8 \| hkdf(hash, salt, info, size)` | `hashes/kdf.hpp` | HKDF (RFC 5869): a key of `size` bytes (at most 255 digests) from the secret IKM (the input) |
 | `int8 \| hkdf_expand(hash, info, size)`, `int8 \| hkdf_extract(hash, salt)` | `hashes/kdf.hpp` | the two steps of HKDF: OKM from PRK, PRK from IKM (`hkdf_extract` is `hmac(hash, salt)`) |
+| `kdf2(hash, z, size, info = {})`, `kdf3(hash, z, size, info = {})` | `hashes/kdf.hpp` | KDF2 and KDF3 of ANSI X9.44 (KDF2 is also the KDF of ANSI X9.63, ISO 18033-2 and SEC 1): Hash(Z \|\| counter \|\| info) and Hash(counter \|\| Z \|\| info), the counter 32-bit big-endian from 1; functions only |
+| `kdf_gostr3411_2012_256(key, label, seed)`, `kdf_tree_gostr3411_2012_256(key, label, seed, size, r = 1)` | `hashes/gost_kdf.hpp` | the KDFs of R 50.1.113-2016 (RFC 7836 4.4, 4.5) on HMAC-Streebog-256: 32 bytes; `size` bytes of HMAC(K, [i]_r \|\| label \|\| 00 \|\| seed \|\| [L]) |
 | `int8 \| scrypt(salt, N, r, p, size)` | `hashes/scrypt.hpp` | scrypt (RFC 7914): a key of `size` bytes from the password; N a power of 2 (the cost), r the block size, p the parallelization; the memory is 128 r N bytes |
-| `int8 \| argon2id(salt, passes, memory_kib, lanes, size)`, also with `secret, ad`; `argon2i`, `argon2d` | `hashes/argon2.hpp` | Argon2 version 1.3 (RFC 9106): the raw tag of `size` bytes (at least 4) from the password; the salt is at least 8 bytes |
+| `int8 \| argon2id(salt, passes, memory_kib, lanes, size)`, also with `secret, ad`; `argon2i`, `argon2d` | `hashes/argon2.hpp` | Argon2 version 1.3 (RFC 9106): the raw tag of `size` bytes (at least 4) from the password; the salt is at least 8 bytes. `argon2id(argon2_version::v10, salt, ...)`: the older version 1.0 (0x10) of the reference implementation |
 | `int8 \| kmac128(key, size, custom = {})`, `kmac256`, `kmacxof128`, `kmacxof256` | `hashes/kmac.hpp` | KMAC and KMACXOF (NIST SP 800-185): a tag of `size` bytes, a key of any length, an optional customization string |
 | `int8 \| blake3_keyed(key, size = 32)`, `int8 \| blake3_derive_key(context, size = 32)` | `hashes/blake3.hpp` | BLAKE3 keyed_hash (a 32-byte key) and derive_key (the input is the key material); `blake3(size = 32)` is the hash; any output size |
 | `int8 \| skein512(bits, key)`, `skein256`, `skein1024` | `hashes/skein.hpp` | Skein-MAC (Skein 1.3) with a key of any length; without a key the Skein hash; the output size in bits |
@@ -738,11 +757,35 @@ the same Montgomery field arithmetic as SM2 (both limb types); X25519 and X448 b
 ladder of RFC 7748. Not constant-time: the arithmetic is written for correctness, not hardened
 against timing or other side channels.
 
+### crypto_box (NaCl / libsodium)
+
+`pubkey/crypto_box.hpp`: the public-key authenticated encryption of NaCl and libsodium
+(`crypto_box_curve25519xsalsa20poly1305`) and its sealed boxes, on X25519, HSalsa20 and the secretbox
+(`xsalsa20_poly1305`, see the stream ciphers).
+
+```cpp
+#include "dataforge/pubkey/crypto_box.hpp"
+
+auto c = crypto_box_easy(message, nonce24, bob_pk, alice_sk);   // tag || ciphertext, 16 + n bytes
+auto m = crypto_box_open_easy(c, nonce24, alice_pk, bob_sk);    // throws if it does not verify
+auto k = crypto_box_beforenm(bob_pk, alice_sk);                 // the shared key, the same on both sides:
+int8 | xsalsa20_poly1305(k, nonce24) / int8                     // the same box as a stream
+auto s = crypto_box_seal(message, bob_pk);                      // anonymous: epk || box, 48 + n bytes
+auto m2 = crypto_box_seal_open(s, bob_pk, bob_sk);
+auto sk = crypto_box_seed_keypair(seed32);                      // SHA-512(seed)[0..32), as libsodium
+```
+
+The shared key is HSalsa20(X25519(sk, pk), 0^16). A sealed box uses an ephemeral key pair and the nonce
+BLAKE2b-192(epk || pk). The nonce of `crypto_box_easy` must not repeat for a pair of keys. Errors:
+`crypto_box: authentication failed` (`std::runtime_error`), `crypto_box: wrong nonce size, 24 bytes expected`,
+`crypto_box: the box is shorter than its tag (16 bytes)`, `crypto_box: the sealed box is shorter than 48 bytes`,
+`crypto_box: wrong seed size, 32 bytes expected` (`std::invalid_argument`), and the errors of X25519.
+
 ---
 
 ## Public key: ECDSA, ECDH
 
-`pubkey/ecdsa.hpp`: ECDSA (FIPS 186-5, SEC 1) and ECDH (SEC 1) over the curves `ec_p256`, `ec_p384`,
+`pubkey/ecdsa.hpp`: ECDSA (FIPS 186-5, SEC 1) and ECDH (SEC 1) over the curves `ec_p224`, `ec_p256`, `ec_p384`,
 `ec_p521` (NIST), `ec_secp256k1`, `ec_brainpool_p256r1`, `ec_brainpool_p384r1`, `ec_brainpool_p512r1`
 (RFC 5639). The curve is the first argument; the hash is any hash quark of the library (include its
 header; SHAKE is refused). A private key is big-endian, the size of n (66 bytes for P-521).
@@ -780,7 +823,7 @@ correctness, not hardened against timing or other side channels.
 
 ---
 
-## Public key: GOST R 34.10-2012
+## Public key: GOST R 34.10-2012, GOST R 34.10-2001
 
 `pubkey/gost3410.hpp`: the signature of GOST R 34.10-2012 (RFC 7091) with GOST R 34.11-2012
 (Streebog-256 for the 256-bit curves, Streebog-512 for the 512-bit ones) and the key agreement
@@ -792,6 +835,7 @@ VKO_GOSTR3410_2012_256 / _512 (RFC 7836). The curves, by their TC26 names:
 | `gost_256_b`, `gost_256_c`, `gost_256_d` | paramSetB, C, D = CryptoPro A, B, C of GOST R 34.10-2001 (RFC 4357) |
 | `gost_512_a`, `gost_512_b`, `gost_512_c` | id-tc26-gost-3410-12-512-paramSetA, B, C (C: twisted Edwards, cofactor 4) |
 | `gost_256_test`, `gost_512_test` | the examples of the standard (RFC 7091, RFC 9215); for tests only |
+| `gost2001_a`, `gost2001_b`, `gost2001_c` | GOST R 34.10-2001 (RFC 5832) on CryptoPro A, B, C (XchA = A, XchB = C): the hash GOST R 34.11-94 with the CryptoPro parameters (`gost_cpro`), VKO_GOSTR3410_2001 (RFC 4357 5.2, 256 bits), the key OID id-GostR3410-2001 |
 
 ```cpp
 #include "dataforge/pubkey/gost3410.hpp"
@@ -810,11 +854,13 @@ auto kek = gost_vko(gost_512_a, priv512, peer_pub512, ukm);  // 32 bytes; gost_v
 | `int8 \| gost_sign(curve, priv, format = s_r, rng = {})`, `int8 \| gost_verify(curve, pub, signature, format = s_r)` | BE(s) \|\| BE(r) (RFC 9215: X.509, CMS) or `gost_signature_format::r_s` (BE(r) \|\| BE(s), the vector R \|\| S of the standard); the message is hashed as a stream |
 | `gost_sign_message`, `gost_verify_message` (-> `bool`), `gost_sign_digest`, `gost_verify_digest` | the same as functions; the digest is read as a little-endian number (e) |
 | `gost_vko(curve, priv, peer_public, ukm, out_bits = 256)` | KEK = Streebog(K), K = (m / q UKM d) Q as LE(x) \|\| LE(y); the UKM is a little-endian number (empty: 1) |
+| `gost_keg(curve, priv, peer_public, ukm32)` | KEG (R 1323565.1.020-2018; RFC 9189, RFC 9337), 64 bytes: the 512-bit curves VKO-512 with the UKM of the first 16 bytes (read big-endian), the 256-bit ones KDF_TREE_GOSTR3411_2012_256(VKO-256, "kdf tree", bytes 16..23, 64 bytes); a zero UKM as gost-engine |
 
 The byte orders are those of RFC 9215 and the GOST libraries (OpenSSL gost-engine, CryptoPro): keys
 little-endian, the digest read as a little-endian number, the signature BE(s) || BE(r). A public key
 `04 || BE(x) || BE(y)` is read too; on the cofactor-4 curves it must be in the subgroup of order q.
-k is random, as the standard has it. Over the same arithmetic as ECDSA; not constant-time.
+k is random, as the standard has it. Over the same arithmetic as ECDSA; not constant-time. The 2001 tags use
+the same functions: `gost_sign(gost2001_a, priv)`, `gost_vko(gost2001_a, priv, peer, ukm)` (GOST R 34.11-94 of K).
 
 ---
 
@@ -825,7 +871,7 @@ k is random, as the standard has it. Over the same arithmetic as ECDSA; not cons
 keys, the ECPrivateKey of SEC 1 (RFC 5915), the RSAPrivateKey and RSAPublicKey of PKCS#1 (RFC 8017). The
 key type is the first argument: `x25519_key`, `x448_key`, `ed25519_key`, `ed448_key`, `sm2_key`, `rsa_key`,
 `ml_kem_512`, `ml_kem_768`, `ml_kem_1024`, `ml_dsa_44`, `ml_dsa_65`, `ml_dsa_87`, the 12 sets of SLH-DSA
-(`slh_dsa_sha2_128s` ... `slh_dsa_shake_256f`), a curve of ECDSA (`ec_p256`, ...)
+(`slh_dsa_sha2_128s` ... `slh_dsa_shake_256f`), `xwing_key`, a curve of ECDSA (`ec_p256`, ...)
 or of GOST (`gost_256_a`, ...). The keys go in and come out in the form
 the functions of the type take and give (the raw bytes of RFC 7748 / 8032, big-endian EC scalars and
 `04 || x || y`, little-endian GOST keys, the DER of PKCS#1 for RSA). The header is C++20 and needs no
@@ -866,7 +912,9 @@ an OCTET STRING, an INTEGER or a masked key. RSA: rsaEncryption with NULL parame
 them), the RSAPrivateKey in the OCTET STRING of PKCS#8 and the RSAPublicKey in the BIT STRING; the values of
 an RSAPrivateKey are checked against each other by `rsa.hpp` when it uses the key. Not supported: explicit
 EC parameters (only named curves), BER (DER only), the multi-prime RSA keys (RSAPrivateKey version 1), the
-RSASSA-PSS key type (1.2.840.113549.1.1.10), the GOST R 34.10-2001 key OID. ML-KEM and ML-DSA
+RSASSA-PSS key type (1.2.840.113549.1.1.10). GOST R 34.10-2001 (`gost2001_a`, `_b`, `_c`): id-GostR3410-2001
+(1.2.643.2.2.19) with the CryptoPro set and the GOST R 34.11-94 digest set, the keys as gost-engine writes them
+(XchA and XchB are read as A and C). ML-KEM and ML-DSA
 (draft-ietf-lamps-kyber-certificates, draft-ietf-lamps-dilithium-certificates): the OIDs of NIST without
 parameters, the public key the bytes of the BIT STRING; the private key is written as `both` (SEQUENCE { seed,
 expandedKey }, as OpenSSL 3.5 writes it) from a seed and as `expandedKey` from an expanded key, and read in the
@@ -939,6 +987,7 @@ auto m = rsa_decrypt(priv, c, rsa_oaep(sha256));
 | `int8 \| rsa_sign(priv, hash, options = {}, rng = {})`, `int8 \| rsa_verify(pub, signature, hash, options = {})` | the signature (the size of n); nothing, `rsa: signature verification failed` in `finish()`; the message is hashed as a stream |
 | `rsa_sign_message`, `rsa_verify_message` (-> `bool`), `rsa_sign_digest(priv, digest, hash, ...)`, `rsa_verify_digest(pub, digest, signature, hash, ...)` | the same as functions; a digest computed elsewhere |
 | `rsa_encrypt(pub, msg, padding, rng = {})`, `rsa_decrypt(priv, ciphertext, padding)` | `rsa_oaep(hash, label = {})`, `rsa_oaep(hash, mgf1_hash, label)` or `rsa_pkcs1_v15_encryption`; at most k - 2 hLen - 2 (OAEP) or k - 11 bytes |
+| `rsa_kem_encapsulate(pub, hash, size, kdf = rsa_kem_kdf::kdf3, rng = {})`, `rsa_kem_decapsulate(priv, ciphertext, hash, size, kdf = kdf3)` | RSA-KEM (ISO/IEC 18033-2, RFC 9690; `rsa_kem_kdf::kdf2` for RFC 5990): z random below n, the ciphertext z^e mod n of the size of n, the shared secret KDF(Z, size); `rsa_kem_encapsulation { shared_secret, ciphertext }` |
 
 `rsa_signature_options`: `scheme` (`rsa_signature_scheme::pkcs1_v15`, `pss`) and `salt_length` for PSS:
 `rsa_pss_salt_default` (as long as the digest when signing; any length when verifying, read from the
@@ -1110,6 +1159,46 @@ d * 2^h' WOTS+ keys: in a release build 5 to 25 milliseconds for the SHA2 "f" se
 sets, several times that for SHAKE (Keccak in software, SHA-256 with the CPU instructions where there are); the
 verification takes about a millisecond. Not constant-time: written for correctness, not hardened against timing or other side channels.
 
+## Public key: hybrid key exchange (ECDHE + ML-KEM, TLS 1.3)
+
+`pubkey/hybrid_kem.hpp`: the hybrid groups of TLS 1.3 (RFC 10024) as one KEM: `x25519_mlkem768`
+(X25519MLKEM768, 0x11EC), `secp256r1_mlkem768` (SecP256r1MLKEM768, 0x11EB), `secp384r1_mlkem1024`
+(SecP384r1MLKEM1024, 0x11ED), and `x448_mlkem1024` (X448MLKEM1024 of OpenSSL 3.5, not in the RFC). C++20, on
+`ml_kem.hpp`, `curve25519.hpp`, `curve448.hpp` and `ecdsa.hpp`.
+
+```cpp
+#include "dataforge/pubkey/hybrid_kem.hpp"
+
+auto priv = hybrid_kem_generate_private_key(x25519_mlkem768);     // 96 bytes
+auto share = hybrid_kem_public_key(x25519_mlkem768, priv);        // the client's key_exchange, 1216 bytes
+auto [secret, reply] = hybrid_kem_encapsulate(x25519_mlkem768, share); // 64 bytes; the server's key_exchange, 1120 bytes
+auto secret2 = hybrid_kem_decapsulate(x25519_mlkem768, priv, reply);   // the same 64 bytes
+```
+
+| Group | Client share | Server share | Secret |
+|---|---|---|---|
+| `x25519_mlkem768` | ek (1184) \|\| X25519 (32) | ciphertext (1088) \|\| X25519 (32) | ML-KEM (32) \|\| X25519 (32) |
+| `secp256r1_mlkem768` | point (65) \|\| ek (1184) | point (65) \|\| ciphertext (1088) | x-coordinate (32) \|\| ML-KEM (32) |
+| `secp384r1_mlkem1024` | point (97) \|\| ek (1568) | point (97) \|\| ciphertext (1568) | x-coordinate (48) \|\| ML-KEM (32) |
+| `x448_mlkem1024` | ek (1568) \|\| X448 (56) | ciphertext (1568) \|\| X448 (56) | ML-KEM (32) \|\| X448 (56) |
+
+The points are uncompressed (`04 || x || y`). The private key holds the parts in the order of the group: the
+ML-KEM key (the seed d || z, 64 bytes, as `hybrid_kem_generate_private_key` gives it, or the expanded dk) and the
+X25519 / X448 key or the EC scalar. The checks of the RFC are made: the size of each share, the ML-KEM
+encapsulation key (FIPS 203 7.2), the point on the curve, the all-zero X25519 / X448 secret (`std::runtime_error`);
+the rest throws `std::invalid_argument`. Each group also has `tls_group`, its codepoint. Not constant-time.
+
+### X-Wing
+
+`pubkey/xwing.hpp`: X-Wing (draft-connolly-cfrg-xwing-kem-11), the hybrid KEM of X25519 and ML-KEM-768 with a
+SHA3-256 combiner: `xwing_generate_private_key(rng = {})` (the 32-byte seed), `xwing_public_key(sk)` (pk_M || pk_X,
+1216 bytes), `xwing_encapsulate(pk, rng = {})` (`xwing_encapsulation { shared_secret, ciphertext }`, 32 and 1120
+bytes; eseed is 64 bytes of `rng`: m of ML-KEM, then the ephemeral X25519 key), `xwing_decapsulate(sk, ct)`. The
+seed is expanded by SHAKE256 to d || z of ML-KEM-768 and the X25519 key; the secret is SHA3-256(ss_M || ss_X ||
+ct_X || pk_X || `\.//^\`). The ML-KEM encapsulation key is checked; an all-zero X25519 secret throws (the draft
+does not ask it). Key formats: `xwing_key` in `keys.hpp` (OID 1.3.6.1.4.1.62253.25722, the raw seed in PKCS#8, the
+raw key in SPKI, as the draft's example).
+
 ---
 
 ## Error messages
@@ -1131,7 +1220,7 @@ verification takes about a millisecond. Not constant-time: written for correctne
 | `CCM: the message is too long for the nonce size` | CCM: the length does not fit into 15 - n bytes |
 | `KW: integrity check failed`, `KWP: integrity check failed` | unwrapping: wrong KEK or damaged data |
 | `KW: the key data must be a multiple of 8 bytes, at least 16`, `KW: the wrapped data must be ...`, `KWP: the key data must not be empty`, `KWP: the wrapped data must be ...` | key wrap input sizes |
-| `OCB: wrong nonce size, 1 to 15 bytes expected`, `OCB: wrong tag size, 1 to 16 bytes expected`, `EAX: wrong tag size, 1 to 16 bytes expected` | OCB, EAX parameters (`std::invalid_argument`) |
+| `OCB: wrong nonce size, 1 to 15 bytes expected`, `OCB: wrong tag size, 1 to 16 bytes expected`, `EAX: wrong tag size, 1 to 16 bytes expected`, `EAX: wrong tag size, 1 to 8 bytes expected for a 64-bit block cipher`, `EAX requires a 64 or 128-bit block cipher` | OCB, EAX parameters (`std::invalid_argument`) |
 | `SIV: the two keys must be of the same size` | SIV: K1 and K2 differ in size (`std::invalid_argument`) |
 | `GCM-SIV: wrong nonce size, 12 bytes expected`, `GCM-SIV: the key must be 16 or 32 bytes` | GCM-SIV parameters (`std::invalid_argument`) |
 | `scrypt: N must be a power of 2 greater than 1`, `scrypt: r and p must be positive`, `scrypt: N must be less than 2^(16 r)`, `scrypt: p * r must be less than 2^30`, `scrypt: the key size must be positive` | scrypt parameters (`std::invalid_argument`) |
@@ -1171,6 +1260,8 @@ verification takes about a millisecond. Not constant-time: written for correctne
 | `ml-dsa: signature verification failed` | a wrong signature, message, key, context or hash (`std::runtime_error`) |
 | `slh-dsa-sha2-128s: wrong public key size, ...`, `slh-dsa-sha2-128s: wrong private key size, ...`, `slh-dsa-sha2-128s: wrong seed size, ...`, `slh-dsa: the context is longer than 255 bytes`, `slh-dsa: the SHAKE of HashSLH-DSA must give 256 (SHAKE128) or 512 (SHAKE256) bits` (the set's name: `slh-dsa-shake-256f`, ...) | SLH-DSA keys and parameters (`std::invalid_argument`) |
 | `slh-dsa: signature verification failed` | a wrong signature, message, key, context or hash (`std::runtime_error`) |
+| `x-wing: wrong public key size, 1216 bytes expected`, `x-wing: wrong ciphertext size, 1120 bytes expected`, `x-wing: wrong private key size, 32 bytes expected` | X-Wing (`std::invalid_argument`) |
+| `x25519mlkem768: wrong public key size, ...`, `... wrong ciphertext size, ...`, `... wrong private key size, ...` (the group's name: `secp256r1mlkem768`, ...), `p256: wrong public key (an uncompressed point expected)` | the hybrid key exchange; the parts give their own errors (`ml-kem-768: wrong public key (the modulus check failed)`, `x25519: the shared secret is zero`, ...) |
 | `ml-kem-768: the expanded key does not match the seed`, `ml-dsa-44: wrong private key (seed)`, `(expandedKey)`, `(both)` | the private keys of ML-KEM, ML-DSA in PKCS#8 (`std::invalid_argument`) |
 | `pem: no "PUBLIC KEY" block`, `pem: no END line for "..."`, `pem: wrong base64 in "..."`, `pem: headers in a PEM block (...) are not supported` | PEM (`std::invalid_argument`) |
 | `encrypted key: wrong password or damaged data`, `encrypted key: an unsupported encryption (PBES2 expected)`, `encrypted key: more PBKDF2 iterations than pbes2_limits allows`, `encrypted key: more scrypt memory than pbes2_limits allows`, `encrypted key: wrong EncryptedPrivateKeyInfo` | encrypted private keys (`std::invalid_argument`) |
@@ -1185,4 +1276,4 @@ implementations against the published vectors: FIPS 197 and the GCM paper (McGre
 GOST R 34.12-2015 / 34.13-2015, RFC 7801, RFC 8891, RFC 9058, STB 34.101.31 (A.1–A.28, as in
 Bee2), GB/T 32907-2016 and draft-ribose-cfrg-sm4 (SM4), RFC 8998 (SM4-GCM), RFC 3713 and
 RFC 5528 (Camellia, Camellia-CTR), RFC 5794 and RFC 8269 (ARIA, ARIA-CTR, ARIA-GCM), RFC 4269 and RFC 4196 (SEED, SEED-CBC), the Twofish paper tables and the Linux kernel Twofish ECB/CBC/CTR vectors, the NESSIE Serpent vectors (via Botan) and the Linux kernel Serpent ECB/CBC/CTR vectors, RFC 2144 (CAST-128, with the 1,000,000-iteration maintenance test) and the Linux kernel CAST5 ECB/CBC/CTR vectors, the IDEA example of Lai and Massey with a sample of the Botan IDEA vectors and IDEA-CBC/OFB computed with OpenSSL, IEEE 1619 (XTS-AES), the Botan XTS vectors (AES, Twofish, Serpent) and the Linux kernel XTS vectors (AES, Serpent, Twofish, Camellia, SM4), RFC 8439, draft-irtf-cfrg-xchacha-03, the eSTREAM Salsa20 vectors, the NaCl XSalsa20
-vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512). `tests/test_hashes7.cpp` checks BLAKE3 (hash, keyed_hash, derive_key; 131-byte outputs) against the official test vectors, Kupyna-48/256/304/384/512 against the reference implementation of the authors (the DSTU 7564:2014 examples) and HMAC-Kupyna against the definition, and Skein-256/512/1024 (hash and MAC, outputs shorter and longer than the state) against the Skein 1.3 reference code (via PySkein), the paper and the Botan Skein-512 vectors. `tests/test_legacy_ciphers.cpp` checks DESX against the Crypto++ DES_XEX3 vector and DES with the whitening (pycryptodome), TEA and XTEA (1 to 64 cycles), SKIPJACK (the specification, SP 800-17, ECB and CBC), MARS, SAFER K/SK and Threefish-256/512/1024 (the Skein KAT internals) against the Crypto++ test vectors, NOEKEON and SHACAL-2 against the NESSIE vectors (via Botan and Crypto++, sampled) and Threefish-512 against Botan. `tests/test_estream.cpp` checks HC-128, HC-256, Rabbit (with and without the IV) and SOSEMANUK against the Crypto++ test vectors of the eSTREAM reference code, and SOSEMANUK against the eSTREAM xor digest of 128 KiB of keystream. `tests/test_national_ciphers.cpp` checks LEA, HIGHT, Kalyna, SIMON and SPECK against the Crypto++ test vectors (from the KISA reference code, DSTU 7624:2014 and the reference implementation of Kalyna, the SIMON and SPECK paper; ECB, CBC, CTR) and the paper vectors of Simon128/256 and Speck128/256. `tests/test_gmac.cpp` checks GMAC against the Botan vectors (Bouncy Castle) and pycryptodome (truncated tags, other IV sizes), and against the GCM tag over an empty plaintext for AES, Camellia, ARIA, SM4 and Kuznyechik. `tests/test_modern_aead.cpp` checks XSalsa20-Poly1305 against the libsodium secretbox test and PyNaCl, Ascon-AEAD128, Ascon-Hash256, Ascon-XOF128 and Ascon-CXOF128 against the KAT files of the Ascon reference implementation (ascon-c, SP 800-232), and AEGIS-128L / AEGIS-256 against draft-irtf-cfrg-aegis-aead-18 Appendix A (16 and 32-byte tags, the vectors that must fail) and libsodium via PyNaCl. `tests/test_scrypt_argon2.cpp` checks scrypt against RFC 7914 and the Botan / OpenSSL vectors, and Argon2d, Argon2i and Argon2id against RFC 9106 and the Botan / Go x/crypto vectors (tags of 4 to 320 bytes, up to 64 lanes, with and without the secret and the associated data). `tests/test_siphash_kmac.cpp` checks SipHash-2-4 (64 and 128-bit) against the vectors of the reference implementation and KMAC against NIST SP 800-185 and the Botan / OpenSSL vectors; other SipHash round counts, KMACXOF and long outputs against independent implementations (Python, pycryptodome). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). `tests/test_sm.cpp` checks SM3 against GB/T 32905-2016 and OpenSSL (via Python hashlib; also HMAC-SM3), ZUC-128, 128-EEA3 and 128-EIA3 against GM/T 0001-2012 (the bit-length EIA3 messages through the implementation), ZUC-256 and its 32, 64 and 128-bit MACs against the ZUC-256 paper (the vectors of GmSSL), and SM2 against the examples of GB/T 32918 on its test curve (draft-shen-sm2-ecdsa-02: signature, encryption, key exchange), against a Python reference on sm2p256v1 (the field, the point multiplication, signatures OpenSSL verified, encryption, key exchange) and against OpenSSL 3.5 (its DER signatures with two IDs and its DER ciphertext); the field and the curve with both 32 and 64-bit limbs; SM9 against the examples of GM/T 0044 / GB/T 38635 (the pairing values of GmSSL; the signature, key exchange, key encapsulation and encryption of Appendix A to D as in the gmsm known-answer tests, with SM4-ECB as in the standard's block cipher example; SM4-CBC, OFB and CFB against OpenSSL's SM4 with the K1 of Appendix D) and the bilinearity of the pairing with both limb types. `tests/test_curves.cpp` checks X25519 and X448 against RFC 7748 (the vectors, 1 and 1000 iterations, the key agreement), Ed25519, Ed25519ctx, Ed25519ph, Ed448 and Ed448ph against RFC 8032 section 7 (all vectors, with both limb types), and X25519, X448, Ed25519 and Ed448 against OpenSSL 3.5 with random keys and messages; also S >= L, non-canonical points, the wrong variant or context. `tests/test_ecdsa.cpp` checks ECDSA on P-256, P-384 and P-521 against RFC 6979 A.2.5 to A.2.7 (SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, the messages "sample" and "test"), on secp256k1, brainpoolP256r1 / P384r1 / P512r1 and P-521 against a Python reference of RFC 6979 (which reproduces the vectors of the RFC), and on all seven curves the public keys, ECDH and the signatures of OpenSSL 3.5; the signatures also with 32-bit limbs, the formats, compressed keys, the random k, the errors. `tests/test_gost3410.cpp` checks GOST R 34.10-2012 against the example of RFC 7091 (e, k, r, s), the certificate requests, certificates and CRLs of RFC 9215 appendix D (the 256-bit test curve, TC26-256-A, the 512-bit test curve: the keys and the signatures over the to-be-signed parts with Streebog), a Python reference on all nine curves (both limb types), VKO against RFC 7836 (256 and 512-bit outputs on paramSetA-512), round trips and errors. `tests/test_keys.cpp` checks the key formats against OpenSSL 3.5 (PKCS#8, SubjectPublicKeyInfo and SEC 1 keys of X25519, X448, Ed25519, Ed448, the seven EC curves and SM2: our texts are the same bytes; also compressed public keys), RFC 8410 section 10 (version 1 with an attribute and the public key; the BER and the incorrect examples are refused), the SubjectPublicKeyInfo of the certificates of RFC 9215 appendix D, the keys of gost-engine 3.0.2 on all its parameter sets (A, B, C, XA, XB, TCA to TCD, 512-bit A, B, C; the same bytes where it writes the same OIDs) and the masked, wrapped and INTEGER GOST private keys; the encrypted keys against OpenSSL 3.5 (PBKDF2 with HMAC-SHA1 / SHA256 / SHA512 and AES-128 / 192 / 256-CBC, scrypt: with its salt and IV our texts are the same bytes), PEM, round trips of all 21 key types and the errors. `tests/test_rsa.cpp` checks RSA against OpenSSL 3.5 with keys of 1024, 1025 (the PSS encoding one byte shorter than n), 1536 (e = 3) and 2048 bits: the keys in PKCS#1, PKCS#8 and SubjectPublicKeyInfo (our texts are the same bytes), the PKCS#1 v1.5 signatures with MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/256 and SHA3-256 (the same bytes), its PSS signatures (SHA-1, SHA-256, SHA-512 with the salt of the digest length, the largest and none) and its OAEP (SHA-1, SHA-256, SHA-256 with MGF1-SHA-1 and a label) and PKCS#1 v1.5 ciphertexts; the key generation, the components (p and q found from n, e, d) and the errors. OpenSSL in turn read our generated keys (`-check`), verified our PSS signatures and decrypted our ciphertexts (a check outside the suite). numetron's own tests check `numetron/modular.hpp` against GMP. `tests/test_ffc.cpp` checks DSA against RFC 6979 A.2.1 and A.2.2 (1024 and 2048-bit keys, SHA-1 to SHA-512, "sample" and "test": r and s), against OpenSSL 3.5 with its parameters of (1024, 160), (2048, 224), (2048, 256), (3072, 256) (the parameters, PKCS#8, `DSA PRIVATE KEY` and SubjectPublicKeyInfo: our texts are the same bytes; its signatures verify), the parameter generation and the errors; DH against OpenSSL 3.5 on ffdhe2048, ffdhe3072, PKCS#3 parameters of its own with a privateValueLength and X9.42 parameters (the shared secrets, the keys: the same bytes), the groups of RFC 7919 (checked by the generator of the test data: the primes of the RFC, q = (p - 1) / 2, both prime), the short exponents and the checks of the peer's key. OpenSSL in turn checked our generated DSA parameters, keys and signatures, our DH keys and derived the same secrets with them (a check outside the suite). `tests/test_ml.cpp` checks ML-KEM and ML-DSA against a selection of the NIST ACVP vectors (usnistgov/ACVP-Server: key generation, encapsulation, decapsulation with the implicit rejection, the key checks; the signature generation of the pure and the pre-hash interfaces, of the internal one and with an external mu, deterministic and hedged; the signature verification; all 240 ML-KEM and 615 ML-DSA vectors of these files passed outside the suite), and against OpenSSL 3.5 (its keys from seeds: our PKCS#8 and SubjectPublicKeyInfo texts are the same bytes; its encapsulations; its deterministic signatures with and without a context), the forms of the private keys, the streams, the errors. OpenSSL in turn read our keys in both forms, decapsulated our ciphertexts and verified our hedged signatures (outside the suite). `tests/test_slh.cpp` checks SLH-DSA against a selection of the NIST ACVP vectors (key generation of all 12 sets; the signature generation of the pure and the pre-hash interfaces and of the internal one, deterministic and hedged; the signature verification; all 1248 vectors of these files, 120 key generations, 624 signatures, 504 verifications, passed outside the suite) and against OpenSSL 3.5 (its keys from seeds: our PKCS#8 and SubjectPublicKeyInfo texts are the same bytes; its deterministic signatures with and without a context), the streams, the errors; a debug build skips the slow keys and signatures. OpenSSL in turn verified our hedged signatures of all 12 sets with and without a context and read and rewrote our keys unchanged (outside the suite). They are also the most complete usage examples.
+vectors and RFC 6229. `tests/test_hmac.cpp` checks HMAC against RFC 2202, RFC 4231, the Botan HMAC vectors (MD5, SHA-1, RIPEMD-160, SHA-2, SHA-3), RFC 7836 (Streebog) and STB 34.101.47 (belt-hmac, as in Bee2), and every hash against the definition of HMAC. `tests/test_ccm_kw_cmac.cpp` checks CCM against RFC 3610, NIST SP 800-38C, RFC 8998 (SM4-CCM) and RFC 5528 (Camellia-CCM), KW and KWP against RFC 3394, RFC 5649 and the NIST CAVS and Wycheproof vectors (via Botan), and CMAC against RFC 4493, NIST SP 800-38B (AES, TDEA), the Botan vectors (ARIA, Blowfish) and GOST R 34.13-2015 (Kuznyechik, Magma). `tests/test_kdf.cpp` checks PBKDF2 against RFC 6070, RFC 7914 and the Botan PBKDF2 vectors (SHA-1, SHA-2), and HKDF, HKDF-Extract and HKDF-Expand against RFC 5869 and the Botan HKDF vectors (SHA-1, SHA-256, SHA-512), KDF2 against the Botan vectors (SHA-1, SHA-256), KDF_GOSTR3411_2012_256 and KDF_TREE_GOSTR3411_2012_256 against RFC 7836, and KExp15 / KImp15 against the Magma example of R 1323565.1.017-2018 (as in gost-engine). `tests/test_hashes7.cpp` checks BLAKE3 (hash, keyed_hash, derive_key; 131-byte outputs) against the official test vectors, Kupyna-48/256/304/384/512 against the reference implementation of the authors (the DSTU 7564:2014 examples) and HMAC-Kupyna against the definition, and Skein-256/512/1024 (hash and MAC, outputs shorter and longer than the state) against the Skein 1.3 reference code (via PySkein), the paper and the Botan Skein-512 vectors. `tests/test_legacy_ciphers.cpp` checks DESX against the Crypto++ DES_XEX3 vector and DES with the whitening (pycryptodome), TEA and XTEA (1 to 64 cycles), SKIPJACK (the specification, SP 800-17, ECB and CBC), MARS, SAFER K/SK and Threefish-256/512/1024 (the Skein KAT internals) against the Crypto++ test vectors, NOEKEON and SHACAL-2 against the NESSIE vectors (via Botan and Crypto++, sampled) and Threefish-512 against Botan. `tests/test_estream.cpp` checks HC-128, HC-256, Rabbit (with and without the IV) and SOSEMANUK against the Crypto++ test vectors of the eSTREAM reference code, and SOSEMANUK against the eSTREAM xor digest of 128 KiB of keystream. `tests/test_national_ciphers.cpp` checks LEA, HIGHT, Kalyna, SIMON and SPECK against the Crypto++ test vectors (from the KISA reference code, DSTU 7624:2014 and the reference implementation of Kalyna, the SIMON and SPECK paper; ECB, CBC, CTR) and the paper vectors of Simon128/256 and Speck128/256. `tests/test_gmac.cpp` checks GMAC against the Botan vectors (Bouncy Castle) and pycryptodome (truncated tags, other IV sizes), and against the GCM tag over an empty plaintext for AES, Camellia, ARIA, SM4 and Kuznyechik. `tests/test_modern_aead.cpp` checks XSalsa20-Poly1305 against the libsodium secretbox test and PyNaCl, Ascon-AEAD128, Ascon-Hash256, Ascon-XOF128 and Ascon-CXOF128 against the KAT files of the Ascon reference implementation (ascon-c, SP 800-232), and AEGIS-128L / AEGIS-256 against draft-irtf-cfrg-aegis-aead-18 Appendix A (16 and 32-byte tags, the vectors that must fail) and libsodium via PyNaCl. `tests/test_scrypt_argon2.cpp` checks scrypt against RFC 7914 and the Botan / OpenSSL vectors, and Argon2d, Argon2i and Argon2id against RFC 9106 and the Botan / Go x/crypto vectors (tags of 4 to 320 bytes, up to 64 lanes, with and without the secret and the associated data), and version 1.0 against the Argon2i vectors of the reference implementation (phc-winner-argon2 test.c). `tests/test_siphash_kmac.cpp` checks SipHash-2-4 (64 and 128-bit) against the vectors of the reference implementation and KMAC against NIST SP 800-185 and the Botan / OpenSSL vectors; other SipHash round counts, KMACXOF and long outputs against independent implementations (Python, pycryptodome). `tests/test_block_modes.cpp` checks CBC-CS3 against RFC 3962, CBC-CS1/CS2/CS3 (AES, Camellia) and CFB-8 / CFB-1 (AES, Camellia, ARIA, Triple DES) against OpenSSL, CFB-8 and CFB-1 against NIST SP 800-38A, the relations of CS1, CS2, CS3 and plain CBC for 64 and 128-bit block ciphers, and the paddings against their definitions. `tests/test_aead_modes.cpp` checks OCB against RFC 7253 (with the iterated test of Appendix A for AES-128/192/256 and 64, 96, 128-bit tags), EAX against the EAX paper and the Botan vectors (AES, Twofish, and the 64-bit blocks: Blowfish, DES, Triple DES; the other 64-bit ciphers by round trips), SIV against RFC 5297 and the Botan / cryptomator vectors, and AES-GCM-SIV against RFC 8452 Appendix C (via Botan). `tests/test_sm.cpp` checks SM3 against GB/T 32905-2016 and OpenSSL (via Python hashlib; also HMAC-SM3), ZUC-128, 128-EEA3 and 128-EIA3 against GM/T 0001-2012 (the bit-length EIA3 messages through the implementation), ZUC-256 and its 32, 64 and 128-bit MACs against the ZUC-256 paper (the vectors of GmSSL), and SM2 against the examples of GB/T 32918 on its test curve (draft-shen-sm2-ecdsa-02: signature, encryption, key exchange), against a Python reference on sm2p256v1 (the field, the point multiplication, signatures OpenSSL verified, encryption, key exchange) and against OpenSSL 3.5 (its DER signatures with two IDs and its DER ciphertext); the field and the curve with both 32 and 64-bit limbs; SM9 against the examples of GM/T 0044 / GB/T 38635 (the pairing values of GmSSL; the signature, key exchange, key encapsulation and encryption of Appendix A to D as in the gmsm known-answer tests, with SM4-ECB as in the standard's block cipher example; SM4-CBC, OFB and CFB against OpenSSL's SM4 with the K1 of Appendix D) and the bilinearity of the pairing with both limb types. `tests/test_curves.cpp` checks X25519 and X448 against RFC 7748 (the vectors, 1 and 1000 iterations, the key agreement), Ed25519, Ed25519ctx, Ed25519ph, Ed448 and Ed448ph against RFC 8032 section 7 (all vectors, with both limb types), and X25519, X448, Ed25519 and Ed448 against OpenSSL 3.5 with random keys and messages; also S >= L, non-canonical points, the wrong variant or context. `tests/test_ecdsa.cpp` checks ECDSA on P-224, P-256, P-384 and P-521 against RFC 6979 A.2.4 to A.2.7 (P-224 also with the compressed keys and signatures of OpenSSL 3.5: the square root by Tonelli-Shanks) (SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, the messages "sample" and "test"), on secp256k1, brainpoolP256r1 / P384r1 / P512r1 and P-521 against a Python reference of RFC 6979 (which reproduces the vectors of the RFC), and on all seven curves the public keys, ECDH and the signatures of OpenSSL 3.5; the signatures also with 32-bit limbs, the formats, compressed keys, the random k, the errors. `tests/test_gost3410.cpp` checks GOST R 34.10-2001 against gost-engine (its keys of the sets A, B, C, XchA, XchB, its signatures with GOST R 34.11-94, its VKO with our key; gost-engine in turn verified our signatures and rewrote our keys unchanged), and GOST R 34.10-2012 against the example of RFC 7091 (e, k, r, s), the certificate requests, certificates and CRLs of RFC 9215 appendix D (the 256-bit test curve, TC26-256-A, the 512-bit test curve: the keys and the signatures over the to-be-signed parts with Streebog), a Python reference on all nine curves (both limb types), VKO against RFC 7836 (256 and 512-bit outputs on paramSetA-512), KEG against gost-engine (256 and 512-bit curves, a UKM whose first half is zero too), round trips and errors. `tests/test_keys.cpp` checks the key formats against OpenSSL 3.5 (PKCS#8, SubjectPublicKeyInfo and SEC 1 keys of X25519, X448, Ed25519, Ed448, the seven EC curves and SM2: our texts are the same bytes; also compressed public keys), RFC 8410 section 10 (version 1 with an attribute and the public key; the BER and the incorrect examples are refused), the SubjectPublicKeyInfo of the certificates of RFC 9215 appendix D, the keys of gost-engine 3.0.2 on all its parameter sets (A, B, C, XA, XB, TCA to TCD, 512-bit A, B, C; the same bytes where it writes the same OIDs) and the masked, wrapped and INTEGER GOST private keys; the encrypted keys against OpenSSL 3.5 (PBKDF2 with HMAC-SHA1 / SHA256 / SHA512 and AES-128 / 192 / 256-CBC, scrypt: with its salt and IV our texts are the same bytes), PEM, round trips of all 21 key types and the errors. `tests/test_rsa.cpp` checks RSA-KEM against the example of RFC 9690 Appendix D (KDF3 with SHA-256), and RSA against OpenSSL 3.5 with keys of 1024, 1025 (the PSS encoding one byte shorter than n), 1536 (e = 3) and 2048 bits: the keys in PKCS#1, PKCS#8 and SubjectPublicKeyInfo (our texts are the same bytes), the PKCS#1 v1.5 signatures with MD5, SHA-1, SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/256 and SHA3-256 (the same bytes), its PSS signatures (SHA-1, SHA-256, SHA-512 with the salt of the digest length, the largest and none) and its OAEP (SHA-1, SHA-256, SHA-256 with MGF1-SHA-1 and a label) and PKCS#1 v1.5 ciphertexts; the key generation, the components (p and q found from n, e, d) and the errors. OpenSSL in turn read our generated keys (`-check`), verified our PSS signatures and decrypted our ciphertexts (a check outside the suite). numetron's own tests check `numetron/modular.hpp` against GMP. `tests/test_ffc.cpp` checks DSA against RFC 6979 A.2.1 and A.2.2 (1024 and 2048-bit keys, SHA-1 to SHA-512, "sample" and "test": r and s), against OpenSSL 3.5 with its parameters of (1024, 160), (2048, 224), (2048, 256), (3072, 256) (the parameters, PKCS#8, `DSA PRIVATE KEY` and SubjectPublicKeyInfo: our texts are the same bytes; its signatures verify), the parameter generation and the errors; DH against OpenSSL 3.5 on ffdhe2048, ffdhe3072, PKCS#3 parameters of its own with a privateValueLength and X9.42 parameters (the shared secrets, the keys: the same bytes), the groups of RFC 7919 (checked by the generator of the test data: the primes of the RFC, q = (p - 1) / 2, both prime), the short exponents and the checks of the peer's key. OpenSSL in turn checked our generated DSA parameters, keys and signatures, our DH keys and derived the same secrets with them (a check outside the suite). `tests/test_ml.cpp` checks ML-KEM and ML-DSA against a selection of the NIST ACVP vectors (usnistgov/ACVP-Server: key generation, encapsulation, decapsulation with the implicit rejection, the key checks; the signature generation of the pure and the pre-hash interfaces, of the internal one and with an external mu, deterministic and hedged; the signature verification; all 240 ML-KEM and 615 ML-DSA vectors of these files passed outside the suite), and against OpenSSL 3.5 (its keys from seeds: our PKCS#8 and SubjectPublicKeyInfo texts are the same bytes; its encapsulations; its deterministic signatures with and without a context), the forms of the private keys, the streams, the errors. OpenSSL in turn read our keys in both forms, decapsulated our ciphertexts and verified our hedged signatures (outside the suite). `tests/test_slh.cpp` checks SLH-DSA against a selection of the NIST ACVP vectors (key generation of all 12 sets; the signature generation of the pure and the pre-hash interfaces and of the internal one, deterministic and hedged; the signature verification; all 1248 vectors of these files, 120 key generations, 624 signatures, 504 verifications, passed outside the suite) and against OpenSSL 3.5 (its keys from seeds: our PKCS#8 and SubjectPublicKeyInfo texts are the same bytes; its deterministic signatures with and without a context), the streams, the errors; a debug build skips the slow keys and signatures. OpenSSL in turn verified our hedged signatures of all 12 sets with and without a context and read and rewrote our keys unchanged (outside the suite). `tests/test_hybrid.cpp` checks the hybrid key exchanges against OpenSSL 3.5.9 (its encapsulations to fixed keys of the four groups) and the parts against `ml_kem.hpp` and the classical functions; OpenSSL in turn decapsulated our encapsulations (outside the suite). `tests/test_crypto_box.cpp` checks crypto_box against libsodium (PyNaCl 1.6.2: the seed key pairs, the shared key, boxes of 0 to 131 bytes, a sealed box); libsodium in turn opened our sealed boxes (outside the suite). X-Wing: the three test vectors of its draft (keys, the encapsulation from eseed, the decapsulation) and the PEM of its X.509 example, byte for byte. They are also the most complete usage examples.

@@ -138,6 +138,35 @@ std::vector<unsigned char> hkdf(HashQrkT const& hash, cbyte_span_t ikm, cbyte_sp
     return r;
 }
 
+// KDF2 and KDF3 of ANSI X9.44 (KDF2 is also the KDF of ANSI X9.63, ISO 18033-2 and SEC 1):
+// T = Hash(Z || counter || info) (KDF2) or Hash(counter || Z || info) (KDF3), the counter a 32-bit big-endian
+// number from 1, the outputs concatenated and cut to the size
+template <typename HashQrkT>
+std::vector<unsigned char> x9_kdf(HashQrkT const& hash, cbyte_span_t z, cbyte_span_t info, size_t size, bool counter_first)
+{
+    using impl_t = typename hmac_detail::hash_traits<HashQrkT>::impl_type;
+    if (!size) throw std::invalid_argument("kdf: the key size must be positive");
+    const size_t hlen = digest_size(hash);
+    if ((size + hlen - 1) / hlen > 0xffffffffull) throw std::invalid_argument("kdf: the key is too long");
+    std::vector<unsigned char> result;
+    result.reserve(size + hlen);
+    unsigned char d[128];
+    for (uint_least32_t counter = 1; result.size() < size; ++counter) {
+        const unsigned char c[4] = { static_cast<unsigned char>(counter >> 24), static_cast<unsigned char>(counter >> 16),
+            static_cast<unsigned char>(counter >> 8), static_cast<unsigned char>(counter) };
+        impl_t h = hmac_detail::make_hash<impl_t>(hash);
+        if (counter_first) h.input(c, 4);
+        if (!z.empty()) h.input(z.data(), z.size());
+        if (!counter_first) h.input(c, 4);
+        if (!info.empty()) h.input(info.data(), info.size());
+        const size_t n = hmac_detail::take_digest(h, d);
+        result.insert(result.end(), d, d + n);
+    }
+    secure_zero(d, sizeof d);
+    result.resize(size);
+    return result;
+}
+
 // The converter of the KDF quarks: the input (the password, IKM or PRK) is collected, the key
 // is derived and output by finish(). The parameters are checked when the converter is made, and the
 // span parameters (salt, info) are copied then: the caller's buffers needn't outlive the construction.

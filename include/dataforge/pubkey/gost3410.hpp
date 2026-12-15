@@ -20,6 +20,7 @@
 //     int8 | gost_sign(gost_256_a, priv)                      // BE(s) || BE(r), 64 bytes (RFC 9215)
 //     int8 | gost_verify(gost_256_a, pub, signature)          // nothing; throws if wrong
 //     auto kek = gost_vko(gost_512_a, priv, peer_pub, ukm);   // 32 bytes (VKO_GOSTR3410_2012_256)
+//     auto keys = gost_keg(gost_256_a, priv, peer_pub, ukm32); // 64 bytes (KEG, R 1323565.1.020-2018)
 //
 // The byte orders are those of RFC 9215 and the GOST libraries (OpenSSL gost-engine, CryptoPro):
 // the private key little-endian, the public key LE(x) || LE(y) (04 || BE(x) || BE(y) is read too), the
@@ -30,6 +31,7 @@
 // against timing or other side channels.
 
 #include "../detail/pubkey/gost3410.hpp"
+#include "../hashes/gost_kdf.hpp" // KDF_TREE (KEG)
 
 namespace dataforge {
 
@@ -111,6 +113,31 @@ std::vector<unsigned char> gost_vko(TagT const&, KT&& priv, PT&& peer_public, UT
 {
     return gost_detail::vko<TagT>(TagT::curve(), cipher_detail::as_byte_span(std::forward<KT>(priv)),
         cipher_detail::as_byte_span(std::forward<PT>(peer_public)), cipher_detail::as_byte_span(std::forward<UT>(ukm)), out_bits);
+}
+
+
+// KEG (R 1323565.1.020-2018 6.4.5.1; RFC 9189, RFC 9337), 64 bytes from a 32-byte UKM source: UKM = its first 16
+// bytes read big-endian (all zero: the bytes 00 .. 00 01 read little-endian, as gost-engine); the 512-bit curves:
+// VKO_GOSTR3410_2012_512; the 256-bit ones: KDF_TREE_GOSTR3411_2012_256(VKO_GOSTR3410_2012_256, "kdf tree", the
+// bytes 16 to 23 of the source, 64 bytes)
+template <typename TagT, SpanConvertible KT, SpanConvertible PT, SpanConvertible UT>
+std::vector<unsigned char> gost_keg(TagT const& tag, KT&& priv, PT&& peer_public, UT&& ukm_source)
+{
+    static_assert(!gost_detail::is_2001<TagT>, "gost_keg: a curve of GOST R 34.10-2012 is expected");
+    const auto u = cipher_detail::as_byte_span(std::forward<UT>(ukm_source));
+    if (u.size() != 32) gost_detail::fail<TagT>("the UKM of KEG must be 32 bytes");
+    std::vector<unsigned char> ukm(16, 0);
+    if (std::all_of(u.begin(), u.begin() + 16, [](unsigned char c) { return c == 0; })) ukm[15] = 1;
+    else std::reverse_copy(u.begin(), u.begin() + 16, ukm.begin());
+    if constexpr (TagT::bits > 256) {
+        return gost_vko(tag, std::forward<KT>(priv), std::forward<PT>(peer_public), ukm, 512);
+    } else {
+        auto k = gost_vko(tag, std::forward<KT>(priv), std::forward<PT>(peer_public), ukm, 256);
+        static constexpr unsigned char label[] = { 'k', 'd', 'f', ' ', 't', 'r', 'e', 'e' };
+        auto out = kdf_tree_gostr3411_2012_256(k, std::span<const unsigned char>{ label, 8 }, u.subspan(16, 8), 64, 1);
+        std::fill(k.begin(), k.end(), static_cast<unsigned char>(0));
+        return out;
+    }
 }
 
 }

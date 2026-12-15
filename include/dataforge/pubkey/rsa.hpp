@@ -19,6 +19,8 @@
 //     int8 | rsa_verify(pub, signature, sha256)                // nothing; throws if wrong
 //     auto c = rsa_encrypt(pub, msg, rsa_oaep(sha256));        // OAEP; rsa_oaep(sha256, sha1, label): MGF1-SHA1
 //     auto m = rsa_decrypt(priv, c, rsa_oaep(sha256));         // also rsa_pkcs1_v15_encryption
+//     auto [ss, ct] = rsa_kem_encapsulate(pub, sha256, 16);    // RSA-KEM (ISO 18033-2, RFC 9690), KDF3 by default
+//     auto ss2 = rsa_kem_decapsulate(priv, ct, sha256, 16);
 //
 // Also rsa_sign_message, rsa_verify_message (-> bool), rsa_sign_digest, rsa_verify_digest (a digest computed
 // elsewhere), rsa_private_key_components and rsa_private_key_from_components (the integers; p and q are found
@@ -43,6 +45,7 @@
 #include <vector>
 
 #include "../detail/pubkey/rsa.hpp"
+#include "../detail/hashes/kdf.hpp" // x9_kdf (RSA-KEM)
 
 namespace dataforge {
 
@@ -230,6 +233,57 @@ std::vector<unsigned char> rsa_decrypt(KT&& priv, CT&& ciphertext, rsa_pkcs1_v15
 {
     const auto k = rsa_detail::load_private(cipher_detail::as_byte_span(std::forward<KT>(priv)));
     return rsa_detail::pkcs1_v15_decrypt(k, cipher_detail::as_byte_span(std::forward<CT>(ciphertext)));
+}
+
+
+// RSA-KEM (ISO/IEC 18033-2, ANSI X9.44, RFC 9690): z random in [0, n), ciphertext = z^e mod n (the size of n),
+// the shared secret KDF(Z, size) with Z = z of the size of n; KDF3 (RFC 9690) or KDF2 (RFC 5990) over the hash
+
+enum class rsa_kem_kdf { kdf2, kdf3 };
+
+struct rsa_kem_encapsulation
+{
+    std::vector<unsigned char> shared_secret;
+    std::vector<unsigned char> ciphertext;
+};
+
+namespace rsa_detail {
+
+template <typename HashT>
+bytes kem_kdf(HashT const& hash, cspan z, size_t size, rsa_kem_kdf kdf)
+{
+    return kdf_detail::x9_kdf(as_start(hash), z, {}, size, kdf == rsa_kem_kdf::kdf3);
+}
+
+}
+
+template <SpanConvertible PT, typename HashT>
+rsa_kem_encapsulation rsa_kem_encapsulate(PT&& pub, HashT const& hash, size_t size, rsa_kem_kdf kdf = rsa_kem_kdf::kdf3, pubkey_random const& rng = {})
+{
+    const auto k = rsa_detail::load_public(cipher_detail::as_byte_span(std::forward<PT>(pub)));
+    bigint_detail::random_generator g{ rng };
+    const bigint_detail::bigint z = numetron::random_below(k.n, g);
+    auto zb = bigint_detail::to_bytes(z, k.k);
+    rsa_kem_encapsulation r;
+    r.ciphertext = bigint_detail::to_bytes(rsa_detail::encrypt_primitive(k, z), k.k);
+    r.shared_secret = rsa_detail::kem_kdf(hash, zb, size, kdf);
+    rsa_detail::wipe(zb.data(), zb.size());
+    return r;
+}
+
+// the ciphertext must be of the size of n and below n ("rsa: decryption error" otherwise)
+template <SpanConvertible KT, SpanConvertible CT, typename HashT>
+std::vector<unsigned char> rsa_kem_decapsulate(KT&& priv, CT&& ciphertext, HashT const& hash, size_t size, rsa_kem_kdf kdf = rsa_kem_kdf::kdf3)
+{
+    const auto k = rsa_detail::load_private(cipher_detail::as_byte_span(std::forward<KT>(priv)));
+    const auto c = cipher_detail::as_byte_span(std::forward<CT>(ciphertext));
+    if (c.size() != k.k) rsa_detail::decryption_error();
+    const bigint_detail::bigint ci = bigint_detail::to_int(c);
+    if (ci >= k.n) rsa_detail::decryption_error();
+    auto zb = bigint_detail::to_bytes(rsa_detail::decrypt_primitive(k, ci), k.k);
+    auto ss = rsa_detail::kem_kdf(hash, zb, size, kdf);
+    rsa_detail::wipe(zb.data(), zb.size());
+    return ss;
 }
 
 }

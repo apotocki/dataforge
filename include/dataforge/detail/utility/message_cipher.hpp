@@ -344,7 +344,10 @@ public:
     {
         auto const& q = cipher_quark(src, dest);
         policy_.init(q.mode);
-        cipher_ = make_block_cipher_instance<AlgoFactoryT>(q, q.key, PolicyT::name);
+        // a policy with allow_64 takes the 64-bit block ciphers too and learns the block size
+        constexpr bool allow_64 = requires { PolicyT::allow_64; };
+        cipher_ = make_block_cipher_instance<AlgoFactoryT>(q, q.key, PolicyT::name, allow_64);
+        if constexpr (allow_64) policy_.set_block_size(cipher_->block_size());
         if constexpr (requires { policy_.template setup<AlgoFactoryT>(q); }) {
             policy_.template setup<AlgoFactoryT>(q);
         }

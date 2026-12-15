@@ -57,6 +57,21 @@ struct curve_tag
 
 }
 
+// P-224 (FIPS 186-4, secp224r1): p = 1 (mod 4), a compressed point needs Tonelli-Shanks
+struct ec_p224_t : ecdsa_detail::curve_tag<ec_p224_t, 224>
+{
+    static constexpr const char* name = "p224";
+    static constexpr ecc_detail::curve_params params{
+        "ffffffffffffffffffffffffffffffff000000000000000000000001",
+        "fffffffffffffffffffffffffffffffefffffffffffffffffffffffe",
+        "b4050a850c04b3abf54132565044b0b7d7bfd8ba270b39432355ffb4",
+        "b70e0cbd6bb4bf7f321390b94a03c1d356c21122343280d6115c1d21",
+        "bd376388b5f723fb4c22dfe6cd4375a05a07476444d5819985007e34",
+        "ffffffffffffffffffffffffffff16a2e0b8f03e13dd29455c5c2a3d"
+    };
+};
+inline constexpr ec_p224_t ec_p224{};
+
 struct ec_p256_t : ecdsa_detail::curve_tag<ec_p256_t, 256>
 {
     static constexpr const char* name = "p256";

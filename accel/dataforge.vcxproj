@@ -310,6 +310,11 @@
     <ClInclude Include="..\include\dataforge\pubkey\ml_kem.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\ml_dsa.hpp" />
     <ClInclude Include="..\include\dataforge\pubkey\slh_dsa.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\hybrid_kem.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\xwing.hpp" />
+    <ClInclude Include="..\include\dataforge\pubkey\crypto_box.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\gost_kdf.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\gost_kexp.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\scrypt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\argon2.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\ascon.hpp" />

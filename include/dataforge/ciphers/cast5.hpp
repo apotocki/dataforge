@@ -22,7 +22,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct cast5_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode>, "cast5: unsupported mode (supported: block modes)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, eax_mode>, "cast5: unsupported mode (supported: block modes, EAX)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -45,6 +45,7 @@ auto cast5(KT&& key, ModeT mode = ecb())
 
 #include "../detail/ciphers/cast5.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/message_aead.hpp"
 
 namespace dataforge {
 
@@ -58,6 +59,18 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<cast5_qrk<ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<cast5_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, cast5_qrk<ErrorHandlerT, eax_mode>>
+{
+    using type = eax_encrypter<cast5_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<cast5_qrk<ErrorHandlerT, eax_mode>, DestQrkT>
+{
+    using type = eax_decrypter<cast5_cipher_type_factory, ErrorHandlerT>;
 };
 
 }

@@ -17,7 +17,7 @@ template <size_t W, typename ErrorHandlerT = throw_error_handler, CipherMode Mod
 struct rc5_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode>, "rc5: unsupported mode (supported: block modes, GCM for rc5<64>)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, gcm_mode, eax_mode>, "rc5: unsupported mode (supported: block modes, EAX, GCM for rc5<64>)");
 
     std::span<const unsigned char> key;
     ModeT mode;
@@ -59,6 +59,7 @@ auto rc5(uint_least8_t r, KT&& key, ModeT mode = ecb())
 
 #include "../detail/ciphers/rc5.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/message_aead.hpp"
 #include "../detail/utility/gcm_policy.hpp"
 
 namespace dataforge {
@@ -73,6 +74,18 @@ template <IntegralBasedQuark<8> DestQrkT, size_t W, typename ErrorHandlerT>
 struct cvt_resolver<rc5_qrk<W, ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<rc5_cipher_type_factory<W>>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, size_t W, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, rc5_qrk<W, ErrorHandlerT, eax_mode>>
+{
+    using type = eax_encrypter<rc5_cipher_type_factory<W>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, size_t W, typename ErrorHandlerT>
+struct cvt_resolver<rc5_qrk<W, ErrorHandlerT, eax_mode>, DestQrkT>
+{
+    using type = eax_decrypter<rc5_cipher_type_factory<W>, ErrorHandlerT>;
 };
 
 // GCM: 128-bit block only, that is rc5<64>

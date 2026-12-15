@@ -30,6 +30,7 @@
 #include "../../pubkey/ml_dsa.hpp"
 #include "../../pubkey/ml_kem.hpp"
 #include "../../pubkey/slh_dsa.hpp"
+#include "../../pubkey/xwing.hpp"
 #include "der.hpp"
 #include "ffc.hpp"
 
@@ -86,6 +87,8 @@ using ecdsa_detail::wipe;
 inline constexpr const char* oid_ec_public_key = "1.2.840.10045.2.1";
 inline constexpr const char* oid_gost_256 = "1.2.643.7.1.1.1.1";
 inline constexpr const char* oid_gost_512 = "1.2.643.7.1.1.1.2";
+inline constexpr const char* oid_gost_2001 = "1.2.643.2.2.19";      // id-GostR3410-2001
+inline constexpr const char* oid_gost_r3411_94 = "1.2.643.2.2.30.1"; // id-GostR3411-94-CryptoProParamSet
 inline constexpr const char* oid_streebog_256 = "1.2.643.7.1.1.2.2";
 inline constexpr const char* oid_streebog_512 = "1.2.643.7.1.1.2.3";
 
@@ -311,6 +314,7 @@ struct ec_traits
     static bytes canonical_public(cspan pub) { return encode_point(point(pub)); }
 };
 
+template <> struct key_traits<ec_p224_t> : ec_traits<ec_p224_t> { static constexpr const char* oid = "1.3.132.0.33"; };
 template <> struct key_traits<ec_p256_t> : ec_traits<ec_p256_t> { static constexpr const char* oid = "1.2.840.10045.3.1.7"; };
 template <> struct key_traits<ec_p384_t> : ec_traits<ec_p384_t> { static constexpr const char* oid = "1.3.132.0.34"; };
 template <> struct key_traits<ec_p521_t> : ec_traits<ec_p521_t> { static constexpr const char* oid = "1.3.132.0.35"; };
@@ -329,10 +333,11 @@ template <typename TagT>
 struct gost_traits
 {
     static constexpr bool big = TagT::bits > 256;
+    static constexpr bool v2001 = gost_detail::is_2001<TagT>;
 
     static auto const& curve() { return TagT::curve(); }
-    static bytes key_oid() { return der_oid(big ? oid_gost_512 : oid_gost_256); }
-    static bytes digest_oid() { return der_oid(big ? oid_streebog_512 : oid_streebog_256); }
+    static bytes key_oid() { return der_oid(v2001 ? oid_gost_2001 : big ? oid_gost_512 : oid_gost_256); }
+    static bytes digest_oid() { return der_oid(v2001 ? oid_gost_r3411_94 : big ? oid_streebog_512 : oid_streebog_256); }
 
     static bytes algorithm()
     {
@@ -503,6 +508,27 @@ template <> struct key_traits<gost_512_c_t> : gost_traits<gost_512_c_t>
     static constexpr const char* paramset = "1.2.643.7.1.2.1.2.3";
     static constexpr bool with_digest = false;
     static constexpr const char* aliases[1] = { nullptr };
+};
+
+// GOST R 34.10-2001 (RFC 4491): id-GostR3410-2001 with SEQUENCE { publicKeyParamSet, digestParamSet (GOST R
+// 34.11-94 CryptoPro), encryptionParamSet OPTIONAL }, the keys as for GOST R 34.10-2012 (as gost-engine)
+template <> struct key_traits<gost2001_a_t> : gost_traits<gost2001_a_t> // CryptoPro-A, CryptoPro-XchA
+{
+    static constexpr const char* paramset = "1.2.643.2.2.35.1";
+    static constexpr bool with_digest = true;
+    static constexpr const char* aliases[1] = { "1.2.643.2.2.36.0" };
+};
+template <> struct key_traits<gost2001_b_t> : gost_traits<gost2001_b_t> // CryptoPro-B
+{
+    static constexpr const char* paramset = "1.2.643.2.2.35.2";
+    static constexpr bool with_digest = true;
+    static constexpr const char* aliases[1] = { nullptr };
+};
+template <> struct key_traits<gost2001_c_t> : gost_traits<gost2001_c_t> // CryptoPro-C, CryptoPro-XchB
+{
+    static constexpr const char* paramset = "1.2.643.2.2.35.3";
+    static constexpr bool with_digest = true;
+    static constexpr const char* aliases[1] = { "1.2.643.2.2.36.1" };
 };
 
 // RSA: rsaEncryption with NULL parameters (read also without them); the RSAPrivateKey in the OCTET STRING of
@@ -739,6 +765,38 @@ template <> struct key_traits<slh_dsa_shake_192f_t> : slh_traits<slh_dsa_shake_1
 template <> struct key_traits<slh_dsa_shake_256s_t> : slh_traits<slh_dsa_shake_256s_t> { static constexpr const char* oid = "2.16.840.1.101.3.4.3.30"; };
 template <> struct key_traits<slh_dsa_shake_256f_t> : slh_traits<slh_dsa_shake_256f_t> { static constexpr const char* oid = "2.16.840.1.101.3.4.3.31"; };
 
+// X-Wing (draft-connolly-cfrg-xwing-kem): the OID 1.3.6.1.4.1.62253.25722 without parameters, the 32-byte seed
+// itself in the OCTET STRING of PKCS#8, the 1216-byte key the bytes of the BIT STRING
+template <> struct key_traits<xwing_t>
+{
+    static constexpr const char* oid = "1.3.6.1.4.1.62253.25722";
+    static bytes algorithm() { return der_sequence(der_oid(oid)); }
+    static bool match(cspan oid_tlv, cspan params) { return params.empty() && same(oid_tlv, der_oid(oid)); }
+
+    static bytes private_payload(cspan k)
+    {
+        if (k.size() != xwing_t::private_key_size) fail<xwing_t>("wrong private key size, 32 bytes expected");
+        return bytes(k.begin(), k.end());
+    }
+
+    static private_parts read_private(cspan payload)
+    {
+        private_parts p;
+        p.key = private_payload(payload);
+        return p;
+    }
+
+    static bytes public_bits(cspan pub)
+    {
+        if (pub.size() != xwing_t::public_key_size) fail<xwing_t>("wrong public key size, 1216 bytes expected");
+        return bytes(pub.begin(), pub.end());
+    }
+
+    static bytes read_public(cspan bits) { return public_bits(bits); }
+    static bytes canonical_public(cspan pub) { return public_bits(pub); }
+    static bytes public_of(cspan k) { return xwing_public_key(k); }
+};
+
 template <typename TagT>
 concept KeyType = requires { key_traits<TagT>::algorithm(); };
 
@@ -747,14 +805,16 @@ concept EcKeyType = KeyType<TagT> && requires { key_traits<TagT>::sec1; };
 
 using all_key_types = std::tuple<
     x25519_key_t, x448_key_t, ed25519_key_t, ed448_key_t,
-    ec_p256_t, ec_p384_t, ec_p521_t, ec_secp256k1_t, ec_brainpool_p256r1_t, ec_brainpool_p384r1_t, ec_brainpool_p512r1_t,
+    ec_p224_t, ec_p256_t, ec_p384_t, ec_p521_t, ec_secp256k1_t, ec_brainpool_p256r1_t, ec_brainpool_p384r1_t, ec_brainpool_p512r1_t,
     sm2_key_t,
     gost_256_test_t, gost_256_a_t, gost_256_b_t, gost_256_c_t, gost_256_d_t,
     gost_512_test_t, gost_512_a_t, gost_512_b_t, gost_512_c_t,
+    gost2001_a_t, gost2001_b_t, gost2001_c_t,
     rsa_key_t,
     ml_kem_512_t, ml_kem_768_t, ml_kem_1024_t, ml_dsa_44_t, ml_dsa_65_t, ml_dsa_87_t,
     slh_dsa_sha2_128s_t, slh_dsa_sha2_128f_t, slh_dsa_sha2_192s_t, slh_dsa_sha2_192f_t, slh_dsa_sha2_256s_t, slh_dsa_sha2_256f_t,
-    slh_dsa_shake_128s_t, slh_dsa_shake_128f_t, slh_dsa_shake_192s_t, slh_dsa_shake_192f_t, slh_dsa_shake_256s_t, slh_dsa_shake_256f_t>;
+    slh_dsa_shake_128s_t, slh_dsa_shake_128f_t, slh_dsa_shake_192s_t, slh_dsa_shake_192f_t, slh_dsa_shake_256s_t, slh_dsa_shake_256f_t,
+    xwing_t>;
 
 // calls f(TagT{}) for the first key type the AlgorithmIdentifier names; false if none
 template <typename F>

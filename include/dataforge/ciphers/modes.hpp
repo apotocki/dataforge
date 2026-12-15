@@ -157,14 +157,17 @@ struct ocb_mode
     uint_least8_t tag_size = 16;
 };
 
-// EAX (Bellare, Rogaway, Wagner), for the 128-bit block ciphers: CTR and OMAC (CMAC). The nonce can
-// have any length, the tag is 1 to 16 bytes. Encryption gives ciphertext || tag; decryption checks
-// the tag. The whole message is buffered and the output produced at the end; one message per encrypter.
+// EAX (Bellare, Rogaway, Wagner), for the 64 and 128-bit block ciphers: CTR and OMAC (CMAC). The nonce can
+// have any length, the tag is 1 to 16 bytes (1 to 8 for a 64-bit block), by default the block size. Encryption gives
+// ciphertext || tag; decryption checks the tag. The whole message is buffered and the output produced at the end; one
+// message per encrypter.
 struct eax_mode
 {
+    static constexpr uint_least8_t block_tag = 0xff; // the tag of the block size
+
     cbyte_span_t nonce;
     cbyte_span_t aad; // additional authenticated data
-    uint_least8_t tag_size = 16;
+    uint_least8_t tag_size = block_tag;
 };
 
 // SIV, RFC 5297 (AES-SIV-CMAC), for the 128-bit block ciphers: a deterministic, nonce misuse
@@ -383,12 +386,12 @@ ocb_mode ocb(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = 16)
 }
 
 template <SpanConvertible NonceT, SpanConvertible AadT = cbyte_span_t>
-eax_mode eax(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = 16)
+eax_mode eax(NonceT&& nonce, AadT&& aad = {}, size_t tag_size = eax_mode::block_tag)
 {
     return {
         cipher_detail::as_byte_span(std::forward<NonceT>(nonce)),
         cipher_detail::as_byte_span(std::forward<AadT>(aad)),
-        static_cast<uint_least8_t>(tag_size <= 16 ? tag_size : 0) // 0 is rejected when the cipher is created
+        static_cast<uint_least8_t>(tag_size <= 16 || tag_size == eax_mode::block_tag ? tag_size : 0) // 0 is rejected when the cipher is created
     };
 }
 

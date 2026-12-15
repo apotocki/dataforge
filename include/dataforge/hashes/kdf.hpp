@@ -144,6 +144,22 @@ std::vector<unsigned char> hkdf_extract(HashT const& hash, IkmT&& ikm, SaltT&& s
         cipher_detail::as_byte_span(std::forward<SaltT>(salt)));
 }
 
+// KDF2 and KDF3 of ANSI X9.44 (KDF2 = the KDF of ANSI X9.63, ISO 18033-2, SEC 1): `size` bytes of Hash(Z ||
+// counter || info) or Hash(counter || Z || info), the counter a 32-bit big-endian number from 1
+template <typename HashT, SpanConvertible ZT, SpanConvertible InfoT = cbyte_span_t>
+std::vector<unsigned char> kdf2(HashT const& hash, ZT&& z, size_t size, InfoT&& info = {})
+{
+    return kdf_detail::x9_kdf(as_start(hash), cipher_detail::as_byte_span(std::forward<ZT>(z)),
+        cipher_detail::as_byte_span(std::forward<InfoT>(info)), size, false);
+}
+
+template <typename HashT, SpanConvertible ZT, SpanConvertible InfoT = cbyte_span_t>
+std::vector<unsigned char> kdf3(HashT const& hash, ZT&& z, size_t size, InfoT&& info = {})
+{
+    return kdf_detail::x9_kdf(as_start(hash), cipher_detail::as_byte_span(std::forward<ZT>(z)),
+        cipher_detail::as_byte_span(std::forward<InfoT>(info)), size, true);
+}
+
 template <IntegralBasedQuark<8> FromQuarkT, typename HashQrkT>
 struct cvt_resolver<FromQuarkT, pbkdf2_qrk<HashQrkT>>
 {

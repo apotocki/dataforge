@@ -23,7 +23,7 @@ template <typename ErrorHandlerT = throw_error_handler, CipherMode ModeT = block
 struct skipjack_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode>, "skipjack: unsupported mode (supported: block modes)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, eax_mode>, "skipjack: unsupported mode (supported: block modes, EAX)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -46,6 +46,7 @@ auto skipjack(KT&& key, ModeT mode = ecb())
 
 #include "../detail/ciphers/skipjack.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/message_aead.hpp"
 
 namespace dataforge {
 
@@ -59,6 +60,18 @@ template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
 struct cvt_resolver<skipjack_qrk<ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<skipjack_cipher_type_factory>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, skipjack_qrk<ErrorHandlerT, eax_mode>>
+{
+    using type = eax_encrypter<skipjack_cipher_type_factory, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, typename ErrorHandlerT>
+struct cvt_resolver<skipjack_qrk<ErrorHandlerT, eax_mode>, DestQrkT>
+{
+    using type = eax_decrypter<skipjack_cipher_type_factory, ErrorHandlerT>;
 };
 
 }

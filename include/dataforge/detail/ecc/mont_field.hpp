@@ -131,10 +131,10 @@ public:
         pow(r, a, e);
     }
 
-    // a square root of a; false if there is none. Only for m = 3 (mod 4): a^((m + 1) / 4)
+    // a square root of a; false if there is none. m = 3 (mod 4): a^((m + 1) / 4); otherwise Tonelli-Shanks
     bool sqrt(elem& r, elem const& a) const noexcept
     {
-        assert((m_.v[0] & 3) == 3);
+        if ((m_.v[0] & 3) != 3) return sqrt_ts(r, a);
         elem e;
         const LimbT c = ecc_detail::add(e, m_, elem::from_limb(1));
         shr1(e, e, c);
@@ -143,6 +143,50 @@ public:
         pow(x, a, e);
         sqr(x2, x);
         if (!(x2 == a)) return false;
+        r = x;
+        return true;
+    }
+
+    // Tonelli-Shanks (any odd prime m): m - 1 = q 2^s with q odd, z a non-residue
+    bool sqrt_ts(elem& r, elem const& a) const noexcept
+    {
+        if (a == elem::zero()) { r = a; return true; }
+        elem q;
+        ecc_detail::sub(q, m_, elem::from_limb(1));
+        elem half; // (m - 1) / 2: Euler's criterion
+        shr1(half, q);
+        unsigned s = 0;
+        while (!(q.v[0] & 1)) { shr1(q, q); ++s; }
+        elem minus_one;
+        sub(minus_one, elem::zero(), one_);
+        elem t;
+        pow(t, a, half);
+        if (!(t == one_)) return false; // not a square
+        elem z = one_, zz;
+        for (;;) {
+            add(z, z, one_);
+            pow(zz, z, half);
+            if (zz == minus_one) break;
+        }
+        elem c, x, b;
+        pow(c, z, q);
+        pow(t, a, q);
+        elem q1;
+        const LimbT carry = ecc_detail::add(q1, q, elem::from_limb(1));
+        shr1(q1, q1, carry);
+        pow(x, a, q1); // a^((q + 1) / 2)
+        unsigned mm = s;
+        while (!(t == one_)) {
+            unsigned i = 0;
+            elem t2 = t;
+            while (!(t2 == one_)) { sqr(t2, t2); ++i; }
+            b = c;
+            for (unsigned j = 0; j + i + 1 < mm; ++j) sqr(b, b);
+            mm = i;
+            sqr(c, b);
+            mul(t, t, c);
+            mul(x, x, b);
+        }
         r = x;
         return true;
     }

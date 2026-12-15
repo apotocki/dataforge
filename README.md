@@ -106,15 +106,17 @@ DataForge combines multiple types of data transformations in one consistent fram
 - MACs: HMAC (over any of the hashes), CMAC and GMAC (over the block ciphers), KMAC, SipHash, Poly1305, belt-mac,
   128-EIA3 and the ZUC-256 MAC
 - Key derivation and password hashing: PBKDF2, HKDF, scrypt, Argon2 (d, i, id), belt-krp, HChaCha20, HSalsa20
-- Public key: X25519, X448 (RFC 7748); Ed25519, Ed25519ctx, Ed25519ph, Ed448, Ed448ph (RFC 8032); ECDSA (RFC 6979
-  deterministic or random k) and ECDH on P-256, P-384, P-521, secp256k1, brainpoolP256r1 / P384r1 / P512r1; GOST R
+- Public key: X25519, X448 (RFC 7748); `crypto_box` and the sealed boxes of NaCl / libsodium; Ed25519, Ed25519ctx,
+  Ed25519ph, Ed448, Ed448ph (RFC 8032); ECDSA (RFC 6979
+  deterministic or random k) and ECDH on P-224, P-256, P-384, P-521, secp256k1, brainpoolP256r1 / P384r1 / P512r1; GOST R
   34.10-2012 signature and VKO on the TC26 / CryptoPro curves; SM2
   (GB/T 32918) signature, encryption and key exchange over sm2p256v1; RSA (RFC 8017: PKCS#1 v1.5 and PSS
   signatures, OAEP and PKCS#1 v1.5 encryption, key generation), DSA (FIPS 186-4, RFC 6979) and finite field DH
   (the groups of RFC 7919, PKCS#3, X9.42): C++23 with [numetron](https://github.com/apotocki/numetron)
 - Post-quantum: ML-KEM-512 / 768 / 1024 (FIPS 203), ML-DSA-44 / 65 / 87 (FIPS 204) and the 12 sets of SLH-DSA
   (FIPS 205, SHA2 and SHAKE); the signatures pure and pre-hashed (HashML-DSA, HashSLH-DSA), with contexts,
-  deterministic or hedged
+  deterministic or hedged; the hybrid key exchanges of TLS 1.3 (RFC 10024: X25519MLKEM768,
+  SecP256r1MLKEM768, SecP384r1MLKEM1024; and X448MLKEM1024 of OpenSSL); X-Wing (X25519 + ML-KEM-768)
 - Key formats: PKCS#8, SubjectPublicKeyInfo, SEC 1 ECPrivateKey, PKCS#1, the DSA and DH forms in DER and PEM for all of these keys (as
   OpenSSL and gost-engine write them); encrypted PKCS#8 (PBES2: PBKDF2 or scrypt, AES-CBC)
 - Identity-based: SM9 (GM/T 0044, GB/T 38635) signature, encryption (KDF stream or SM4), key encapsulation and key exchange

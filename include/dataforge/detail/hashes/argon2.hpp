@@ -21,6 +21,10 @@ namespace dataforge {
 
 enum class argon2_type : uint_least32_t { d = 0, i = 1, id = 2 };
 
+// the version: 1.3 (0x13, RFC 9106, the default) or the older 1.0 (0x10: the passes after the first overwrite the
+// blocks instead of XORing into them)
+enum class argon2_version : uint_least32_t { v10 = 0x10, v13 = 0x13 };
+
 namespace argon2_detail {
 
 inline uint_least64_t rotr64(uint_least64_t v, int n) noexcept { return (v >> n) | (v << (64 - n)); }
@@ -197,7 +201,6 @@ inline void hprime(unsigned char* out, size_t t, const unsigned char* in1, size_
 
 constexpr size_t block_words = 128;     // a block is 1024 bytes
 constexpr uint_least32_t sync_points = 4; // slices in a lane
-constexpr uint_least32_t version = 0x13;
 
 inline uint_least64_t blamka(uint_least64_t x, uint_least64_t y) noexcept
 {
@@ -227,7 +230,7 @@ inline void round_nomsg(uint_least64_t* v, const size_t (&i)[16]) noexcept
 }
 
 // the compression G (RFC 9106 section 3.5): next = P(prev ^ ref) ^ prev ^ ref, XORed into next
-// (the passes after the first, version 1.3) or written over it
+// (the passes after the first, version 1.3) or written over it (the first pass; all passes of version 1.0)
 inline void fill_block(const uint_least64_t* prev, const uint_least64_t* ref, uint_least64_t* next, bool with_xor) noexcept
 {
     uint_least64_t r[block_words], t[block_words];
@@ -260,12 +263,14 @@ struct params
     uint_least32_t memory_kib; // m
     uint_least32_t lanes;      // p
     size_t size;               // T
+    argon2_version version = argon2_version::v13;
 };
 
 inline void check(params const& pr, size_t salt_size, size_t secret_size, size_t ad_size)
 {
     if (pr.type != argon2_type::d && pr.type != argon2_type::i && pr.type != argon2_type::id)
         throw std::invalid_argument("argon2: unknown type");
+    if (pr.version != argon2_version::v10 && pr.version != argon2_version::v13) throw std::invalid_argument("argon2: unknown version");
     if (pr.size < 4) throw std::invalid_argument("argon2: the tag size must be at least 4 bytes");
     if (pr.size > 0xffffffffull) throw std::invalid_argument("argon2: the tag is too long");
     if (!pr.passes) throw std::invalid_argument("argon2: the number of passes must be at least 1");
@@ -302,7 +307,7 @@ public:
             h.update_le32(static_cast<uint_least32_t>(pr_.size));
             h.update_le32(pr_.memory_kib);
             h.update_le32(pr_.passes);
-            h.update_le32(version);
+            h.update_le32(static_cast<uint_least32_t>(pr_.version));
             h.update_le32(static_cast<uint_least32_t>(pr_.type));
             for (cbyte_span_t s : { password, salt, secret, ad }) {
                 h.update_le32(static_cast<uint_least32_t>(s.size()));
@@ -416,7 +421,7 @@ private:
             if (pass == 0 && slice == 0) ref_lane = lane;
             const uint_least32_t ref_index = index_alpha(pass, slice, i, static_cast<uint_least32_t>(pseudo_rand), ref_lane == lane);
 
-            fill_block(block(prev), block(static_cast<size_t>(ref_lane) * lane_length_ + ref_index), block(cur), pass != 0);
+            fill_block(block(prev), block(static_cast<size_t>(ref_lane) * lane_length_ + ref_index), block(cur), pass != 0 && pr_.version != argon2_version::v10);
         }
         if (data_independent) {
             kdf_detail::secure_zero(address, sizeof address);

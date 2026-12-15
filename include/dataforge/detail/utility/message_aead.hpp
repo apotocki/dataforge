@@ -7,8 +7,9 @@
 ==============================================================================*/
 #pragma once
 
-// The AEAD modes of the 128-bit block ciphers built on message_cipher_converter (the whole message
-// is buffered and transformed at the end): OCB (RFC 7253), EAX, SIV (RFC 5297), AES-GCM-SIV (RFC 8452).
+// The AEAD modes built on message_cipher_converter (the whole message is buffered and transformed at
+// the end): OCB (RFC 7253), SIV (RFC 5297), AES-GCM-SIV (RFC 8452) for the 128-bit block ciphers, EAX for
+// the 64 and 128-bit ones.
 
 #include <bit>
 #include <cstdint>
@@ -53,7 +54,30 @@ inline void dbl(const unsigned char* in, unsigned char* out) noexcept
     out[15] = static_cast<unsigned char>((in[15] << 1) ^ (carry ? 0x87 : 0));
 }
 
-// the counter mode of EAX and SIV: the whole block is a big-endian counter
+// doubling in GF(2^64) or GF(2^128) as in CMAC (x^64 + x^4 + x^3 + x + 1, x^128 + x^7 + x^2 + x + 1)
+inline void dbl(const unsigned char* in, unsigned char* out, size_t bsz) noexcept
+{
+    const unsigned char carry = in[0] >> 7;
+    for (size_t i = 0; i + 1 < bsz; ++i) out[i] = static_cast<unsigned char>((in[i] << 1) | (in[i + 1] >> 7));
+    out[bsz - 1] = static_cast<unsigned char>((in[bsz - 1] << 1) ^ (carry ? (bsz == 16 ? 0x87 : 0x1b) : 0));
+}
+
+// the counter mode of EAX: the whole block (8 or 16 bytes) is a big-endian counter
+template <typename CipherT>
+void ctr_block(CipherT& c, const unsigned char* iv, unsigned char* p, size_t len)
+{
+    const size_t bsz = c.block_size();
+    unsigned char ctr[16], s[16];
+    std::memcpy(ctr, iv, bsz);
+    for (size_t pos = 0; pos < len; pos += bsz) {
+        c.encrypt_bytes(ctr, s);
+        const size_t k = (std::min)(bsz, len - pos);
+        xor_block(p + pos, s, k);
+        for (size_t i = bsz; i-- > 0 && ++ctr[i] == 0;);
+    }
+}
+
+// the counter mode of SIV: the whole block is a big-endian counter
 template <typename CipherT>
 void ctr128(CipherT& c, const unsigned char* iv, unsigned char* p, size_t len)
 {
@@ -67,17 +91,18 @@ void ctr128(CipherT& c, const unsigned char* iv, unsigned char* p, size_t len)
     }
 }
 
-// CMAC (OMAC1) over a cipher, the message given in pieces
+// CMAC (OMAC1) over a cipher of 64 or 128-bit blocks, the message given in pieces
 class omac
 {
 public:
     template <typename CipherT>
     void init(CipherT& c)
     {
+        bsz_ = c.block_size();
         unsigned char l[16] = {};
         c.encrypt_bytes(l, l);
-        dbl(l, k1_);
-        dbl(k1_, k2_);
+        dbl(l, k1_, bsz_);
+        dbl(k1_, k2_, bsz_);
         start();
     }
 
@@ -91,12 +116,12 @@ public:
     void update(CipherT& c, const unsigned char* p, size_t len)
     {
         while (len) {
-            if (n_ == 16) { // the last block is kept until more data comes
-                xor_block(x_, buf_);
+            if (n_ == bsz_) { // the last block is kept until more data comes
+                xor_block(x_, buf_, bsz_);
                 c.encrypt_bytes(x_, x_);
                 n_ = 0;
             }
-            const size_t k = (std::min)(16 - n_, len);
+            const size_t k = (std::min)(bsz_ - n_, len);
             std::memcpy(buf_ + n_, p, k);
             n_ += k; p += k; len -= k;
         }
@@ -105,14 +130,14 @@ public:
     template <typename CipherT>
     void final(CipherT& c, unsigned char* out)
     {
-        if (n_ == 16) {
-            xor_block(x_, buf_);
-            xor_block(x_, k1_);
+        if (n_ == bsz_) {
+            xor_block(x_, buf_, bsz_);
+            xor_block(x_, k1_, bsz_);
         } else {
             buf_[n_] = 0x80;
-            std::memset(buf_ + n_ + 1, 0, 15 - n_);
-            xor_block(x_, buf_);
-            xor_block(x_, k2_);
+            std::memset(buf_ + n_ + 1, 0, bsz_ - 1 - n_);
+            xor_block(x_, buf_, bsz_);
+            xor_block(x_, k2_, bsz_);
         }
         c.encrypt_bytes(x_, out);
         start();
@@ -128,7 +153,7 @@ public:
 
 private:
     unsigned char k1_[16], k2_[16], x_[16], buf_[16];
-    size_t n_ = 0;
+    size_t n_ = 0, bsz_ = 16;
 };
 
 }
@@ -282,19 +307,27 @@ private:
     std::vector<unsigned char> l_; // L_0, L_1, ...
 };
 
-// ---- EAX
+// ---- EAX, for the 64 and 128-bit block ciphers (n = the block size: the counter, OMAC and the tag)
 
 class eax_policy
 {
 public:
     static constexpr const char* name = "EAX";
     static constexpr const char* iv_reuse_error = "EAX: nonce reuse, create a new quark with a fresh nonce to encrypt another message";
+    static constexpr bool allow_64 = true;
 
     void init(eax_mode const& m)
     {
-        if (m.tag_size < 1 || m.tag_size > 16) throw std::invalid_argument("EAX: wrong tag size, 1 to 16 bytes expected");
+        if (m.tag_size != eax_mode::block_tag && (m.tag_size < 1 || m.tag_size > 16)) throw std::invalid_argument("EAX: wrong tag size, 1 to 16 bytes expected");
         p_.assign(m.nonce, m.aad);
         tag_size_ = m.tag_size;
+    }
+
+    void set_block_size(size_t bsz)
+    {
+        if (tag_size_ == eax_mode::block_tag) tag_size_ = bsz;
+        if (tag_size_ > bsz) throw std::invalid_argument("EAX: wrong tag size, 1 to 8 bytes expected for a 64-bit block cipher");
+        bsz_ = bsz;
     }
 
     template <typename CipherT>
@@ -302,10 +335,10 @@ public:
     {
         unsigned char n[16], tag[16];
         header(c, n, tag);
-        aead_detail::ctr128(c, n, data.data(), data.size());
+        aead_detail::ctr_block(c, n, data.data(), data.size());
         unsigned char cm[16];
         omac_t(c, 2, data.data(), data.size(), cm);
-        aead_detail::xor_block(tag, cm);
+        aead_detail::xor_block(tag, cm, bsz_);
         data.insert(data.end(), tag, tag + tag_size_);
         return nullptr;
     }
@@ -319,14 +352,14 @@ public:
         unsigned char n[16], tag[16], cm[16];
         header(c, n, tag);
         omac_t(c, 2, data.data(), clen, cm);
-        aead_detail::xor_block(tag, cm);
+        aead_detail::xor_block(tag, cm, bsz_);
         if (!aead_detail::equal_ct(tag, data.data() + clen, t)) {
             aead_detail::wipe(data);
             data.clear();
             return "authentication failed";
         }
         data.resize(clen);
-        aead_detail::ctr128(c, n, data.data(), clen);
+        aead_detail::ctr_block(c, n, data.data(), clen);
         return nullptr;
     }
 
@@ -336,9 +369,9 @@ private:
     void omac_t(CipherT& c, unsigned char t, const unsigned char* p, size_t len, unsigned char* out)
     {
         unsigned char b[16] = {};
-        b[15] = t;
+        b[bsz_ - 1] = t;
         omac_.start();
-        omac_.update(c, b, 16);
+        omac_.update(c, b, bsz_);
         omac_.update(c, p, len);
         omac_.final(c, out);
     }
@@ -350,11 +383,11 @@ private:
         omac_.init(c);
         omac_t(c, 0, p_.nonce.data(), p_.nonce.size(), n);
         omac_t(c, 1, p_.aad.data(), p_.aad.size(), tag);
-        aead_detail::xor_block(tag, n);
+        aead_detail::xor_block(tag, n, bsz_);
     }
 
     aead_detail::nonce_aad p_;
-    size_t tag_size_ = 16;
+    size_t tag_size_ = 16, bsz_ = 16;
     aead_detail::omac omac_;
 };
 

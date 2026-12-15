@@ -14,6 +14,7 @@
 
 #include "ecdsa.hpp" // the curve tags, random_scalar, mod_n, hasher
 #include "../../hashes/streebog.hpp"
+#include "../../hashes/gost.hpp" // GOST R 34.11-94 (GOST R 34.10-2001)
 
 namespace dataforge {
 
@@ -159,6 +160,32 @@ struct gost_512_c_t : gost_detail::curve_tag<gost_512_c_t, 512, 4>
 };
 inline constexpr gost_512_c_t gost_512_c{};
 
+// GOST R 34.10-2001 (RFC 5832, RFC 4357): the curves CryptoPro-A, B, C (also CryptoPro-XchA = A, XchB = C) with
+// the hash GOST R 34.11-94 of the CryptoPro parameters and VKO_GOSTR3410_2001
+struct gost2001_a_t : gost_detail::curve_tag<gost2001_a_t, 256, 1>
+{
+    static constexpr const char* name = "gost2001a";
+    static constexpr bool r3411_94 = true;
+    static constexpr ecc_detail::curve_params params = gost_256_b_t::params;
+};
+inline constexpr gost2001_a_t gost2001_a{};
+
+struct gost2001_b_t : gost_detail::curve_tag<gost2001_b_t, 256, 1>
+{
+    static constexpr const char* name = "gost2001b";
+    static constexpr bool r3411_94 = true;
+    static constexpr ecc_detail::curve_params params = gost_256_c_t::params;
+};
+inline constexpr gost2001_b_t gost2001_b{};
+
+struct gost2001_c_t : gost_detail::curve_tag<gost2001_c_t, 256, 1>
+{
+    static constexpr const char* name = "gost2001c";
+    static constexpr bool r3411_94 = true;
+    static constexpr ecc_detail::curve_params params = gost_256_d_t::params;
+};
+inline constexpr gost2001_c_t gost2001_c{};
+
 namespace gost_detail {
 
 using ecdsa_detail::wipe;
@@ -169,14 +196,19 @@ template <typename TagT>
     throw std::invalid_argument(std::string(TagT::name) + ": " + what);
 }
 
-// the Streebog of the curve: 256 or 512 bits
+// the hash of the curve: Streebog-256 or 512; GOST R 34.11-94 (CryptoPro parameters) for GOST R 34.10-2001
 template <typename TagT>
-using hash_qrk_t = cvt_start_quark_t<std::conditional_t<(TagT::bits > 256), decltype(streebog512), decltype(streebog256)>>;
+inline constexpr bool is_2001 = requires { TagT::r3411_94; };
+
+template <typename TagT>
+using hash_qrk_t = cvt_start_quark_t<std::conditional_t<is_2001<TagT>, decltype(gost_cpro),
+    std::conditional_t<(TagT::bits > 256), decltype(streebog512), decltype(streebog256)>>>;
 
 template <typename TagT>
 hash_qrk_t<TagT> const& hash_of() noexcept
 {
-    if constexpr (TagT::bits > 256) return as_start(streebog512);
+    if constexpr (is_2001<TagT>) return as_start(gost_cpro);
+    else if constexpr (TagT::bits > 256) return as_start(streebog512);
     else return as_start(streebog256);
 }
 
@@ -318,12 +350,14 @@ bool decode_signature(CurveT const& c, std::span<const unsigned char> b, gost_si
     return true;
 }
 
-// VKO (RFC 7836 4.3): H(K), K = (m / q UKM x mod q)(y P) as LE(x) || LE(y); H is Streebog-256 or -512
+// VKO (RFC 7836 4.3; RFC 4357 5.2): H(K), K = (m / q UKM x mod q)(y P) as LE(x) || LE(y); H is Streebog-256 or -512
+// (GOST R 34.10-2012), GOST R 34.11-94 (GOST R 34.10-2001)
 template <typename TagT, typename CurveT>
 std::vector<unsigned char> vko(CurveT const& c, std::span<const unsigned char> priv, std::span<const unsigned char> peer,
     std::span<const unsigned char> ukm, size_t out_bits)
 {
     if (out_bits != 256 && out_bits != 512) fail<TagT>("the VKO output must be 256 or 512 bits");
+    if (is_2001<TagT> && out_bits != 256) fail<TagT>("the VKO output of GOST R 34.10-2001 is 256 bits");
     auto const& fn = c.fn();
     using elem = typename CurveT::elem;
     const elem d = private_scalar<TagT>(c, priv);
@@ -337,7 +371,12 @@ std::vector<unsigned char> vko(CurveT const& c, std::span<const unsigned char> p
     if (k.is_infinity()) throw std::runtime_error(std::string(TagT::name) + ": the shared point is the infinity");
     auto kb = encode_public(c, c.to_affine(k));
     std::vector<unsigned char> o;
-    if (out_bits == 256) {
+    if constexpr (is_2001<TagT>) {
+        // VKO_GOSTR3410_2001 (RFC 4357 5.2): GOST R 34.11-94 of the point
+        ecdsa_detail::hasher<cvt_start_quark_t<decltype(gost_cpro)>> h{ as_start(gost_cpro) };
+        h.input(kb.data(), kb.size());
+        o = h.digest();
+    } else if (out_bits == 256) {
         ecdsa_detail::hasher<cvt_start_quark_t<decltype(streebog256)>> h{ as_start(streebog256) };
         h.input(kb.data(), kb.size());
         o = h.digest();

@@ -120,7 +120,7 @@ template <std::endian Endianness, typename ErrorHandlerT = throw_error_handler, 
 struct magma_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, mgm_mode>, "magma: unsupported mode (supported: block modes, MGM; GCM needs a 128-bit block)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, mgm_mode, eax_mode>, "magma: unsupported mode (supported: block modes, MGM, EAX; GCM needs a 128-bit block)");
 
     cbyte_span_t key;
     ModeT mode;
@@ -173,6 +173,7 @@ auto magma(
 
 #include "../detail/ciphers/magma.hpp"
 #include "../detail/utility/basic_block_cipher.hpp"
+#include "../detail/utility/message_aead.hpp"
 #include "../detail/utility/mgm_policy.hpp"
 
 namespace dataforge {
@@ -187,6 +188,18 @@ template <IntegralBasedQuark<8> DestQrkT, std::endian Endianness, typename Error
 struct cvt_resolver<magma_qrk<Endianness, ErrorHandlerT>, DestQrkT>
 {
     using type = generic_block_decrypter<shared_algorithm<basic_block_cipher<magma_cipher_type_factory<Endianness>>>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> FromQrkT, std::endian Endianness, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, magma_qrk<Endianness, ErrorHandlerT, eax_mode>>
+{
+    using type = eax_encrypter<magma_cipher_type_factory<Endianness>, ErrorHandlerT>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, std::endian Endianness, typename ErrorHandlerT>
+struct cvt_resolver<magma_qrk<Endianness, ErrorHandlerT, eax_mode>, DestQrkT>
+{
+    using type = eax_decrypter<magma_cipher_type_factory<Endianness>, ErrorHandlerT>;
 };
 
 template <IntegralBasedQuark<8> FromQrkT, std::endian Endianness, typename ErrorHandlerT>

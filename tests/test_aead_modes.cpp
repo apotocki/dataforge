@@ -11,6 +11,21 @@
 
 #include "dataforge/ciphers/aes.hpp"
 #include "dataforge/ciphers/aria.hpp"
+#include "dataforge/ciphers/blowfish.hpp"
+#include "dataforge/ciphers/cast5.hpp"
+#include "dataforge/ciphers/des.hpp"
+#include "dataforge/ciphers/desx.hpp"
+#include "dataforge/ciphers/hight.hpp"
+#include "dataforge/ciphers/idea.hpp"
+#include "dataforge/ciphers/magma.hpp"
+#include "dataforge/ciphers/rc2.hpp"
+#include "dataforge/ciphers/rc5.hpp"
+#include "dataforge/ciphers/rc6.hpp"
+#include "dataforge/ciphers/safer.hpp"
+#include "dataforge/ciphers/simon.hpp"
+#include "dataforge/ciphers/skipjack.hpp"
+#include "dataforge/ciphers/speck.hpp"
+#include "dataforge/ciphers/tea.hpp"
 #include "dataforge/ciphers/camellia.hpp"
 #include "dataforge/ciphers/kuznyechik.hpp"
 #include "dataforge/ciphers/seed.hpp"
@@ -28,7 +43,8 @@ namespace {
 
 // Botan src/tests/data/aead/{ocb,eax,siv,gcm_siv}.vec: RFC 7253 (OCB), the EAX paper and Botan's own
 // vectors, RFC 5297 and the cryptomator siv-mode vectors (SIV), RFC 8452 Appendix C (GCM-SIV).
-// out = ciphertext || tag (SIV: V || ciphertext); cipher: 0 AES, 1 Twofish
+// out = ciphertext || tag (SIV: V || ciphertext); cipher: 0 AES, 1 Twofish, 2 Blowfish, 3 DES, 4 TripleDES (EAX
+// with the 64-bit blocks: Botan's [Blowfish/EAX], [DES/EAX], [TripleDES/EAX])
 struct aead_vector { int cipher; size_t tag; const char* key; const char* nonce; const char* aad; const char* in; const char* out; };
 
 const aead_vector ocb_vectors[] = {
@@ -1166,6 +1182,261 @@ const aead_vector eax_vectors[] = {
       "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "2b1890eb9fc0b8293e45d42d2126f4072754aa54e220c853c5f20fba86be07951a1b15bbc287372fb9af035fb124b6a1" },
+    { 2, 8, "0001020304050607",
+      "",
+      "",
+      "",
+      "d8c4c23a6ac0b7b7" },
+    { 2, 8, "d8c4c23a6ac0b7b7",
+      "00",
+      "00",
+      "00",
+      "2a5e0e4bddb60772fb" },
+    { 2, 8, "5e0e4bddb60772fb",
+      "0001",
+      "0001",
+      "0001",
+      "76957581b16ccc9c45f1" },
+    { 2, 8, "7581b16ccc9c45f1",
+      "000102",
+      "000102",
+      "000102",
+      "eb14c86223a121cfa216c7" },
+    { 2, 8, "6223a121cfa216c7",
+      "00010203",
+      "00010203",
+      "00010203",
+      "5a5c809c4a47658796337d6a" },
+    { 2, 8, "4a47658796337d6a",
+      "0001020304",
+      "0001020304",
+      "0001020304",
+      "8bc2041181e1fba8dba00571fc" },
+    { 2, 8, "e1fba8dba00571fc",
+      "000102030405",
+      "000102030405",
+      "000102030405",
+      "89c666f015fa2b4a76a0e699fcfe" },
+    { 2, 8, "2b4a76a0e699fcfe",
+      "00010203040506",
+      "00010203040506",
+      "00010203040506",
+      "86c1fa92484af631b3b738a261d6f5" },
+    { 2, 8, "31b3b738a261d6f5",
+      "0001020304050607",
+      "0001020304050607",
+      "0001020304050607",
+      "d1f401c145c9328b4c4a045eb489f59c" },
+    { 2, 8, "4c4a045eb489f59c",
+      "000102030405060708",
+      "000102030405060708",
+      "000102030405060708",
+      "70c9c7753698324a73ab298b5b20567eb4" },
+    { 2, 8, "ab298b5b20567eb4",
+      "00010203040506070809",
+      "00010203040506070809",
+      "00010203040506070809",
+      "a50d9d88dc101b6dc8d2529dfcbfd13b8e6c" },
+    { 2, 8, "529dfcbfd13b8e6c",
+      "000102030405060708090a",
+      "000102030405060708090a",
+      "000102030405060708090a",
+      "7cc2885c2be79c44f28ff2566255022b40c81c" },
+    { 2, 8, "566255022b40c81c",
+      "000102030405060708090a0b",
+      "000102030405060708090a0b",
+      "000102030405060708090a0b",
+      "6902d58347c29250ee07981c34619af18e14c690" },
+    { 2, 8, "34619af18e14c690",
+      "000102030405060708090a0b0c",
+      "000102030405060708090a0b0c",
+      "000102030405060708090a0b0c",
+      "ab6c3c4ad3ec45143392b642dae6d2dd323da175bb" },
+    { 2, 8, "e6d2dd323da175bb",
+      "000102030405060708090a0b0c0d",
+      "000102030405060708090a0b0c0d",
+      "000102030405060708090a0b0c0d",
+      "7065b28ba8ab67b2fb7b6d5e3fafaedcaa54f4b0772f" },
+    { 2, 8, "aedcaa54f4b0772f",
+      "000102030405060708090a0b0c0d0e",
+      "000102030405060708090a0b0c0d0e",
+      "000102030405060708090a0b0c0d0e",
+      "cbba14a74ad4adc0ef036edae42d51f2bffa4d81bac034" },
+    { 2, 8, "f2bffa4d81bac034",
+      "000102030405060708090a0b0c0d0e0f",
+      "000102030405060708090a0b0c0d0e0f",
+      "000102030405060708090a0b0c0d0e0f",
+      "60a315193f58144f5701d547c79feeed912fdbdb05467df5" },
+    { 3, 8, "0001020304050607",
+      "",
+      "",
+      "",
+      "44048b7f240b6f5f" },
+    { 3, 8, "44048b7f240b6f5f",
+      "00",
+      "00",
+      "00",
+      "0a37009b7d4e09953a" },
+    { 3, 8, "37009b7d4e09953a",
+      "0001",
+      "0001",
+      "0001",
+      "03babfd2fd7758961728" },
+    { 3, 8, "bfd2fd7758961728",
+      "000102",
+      "000102",
+      "000102",
+      "37ee1016a6af96de888a19" },
+    { 3, 8, "16a6af96de888a19",
+      "00010203",
+      "00010203",
+      "00010203",
+      "07f44290100ca84aa0edaa1d" },
+    { 3, 8, "100ca84aa0edaa1d",
+      "0001020304",
+      "0001020304",
+      "0001020304",
+      "389ef0023b9614fb800a533268" },
+    { 3, 8, "9614fb800a533268",
+      "000102030405",
+      "000102030405",
+      "000102030405",
+      "3f4dba8aa01cefa6b55b7ed5e40f" },
+    { 3, 8, "efa6b55b7ed5e40f",
+      "00010203040506",
+      "00010203040506",
+      "00010203040506",
+      "8c7b837896eae7c113ce8f664ce3d4" },
+    { 3, 8, "c113ce8f664ce3d4",
+      "0001020304050607",
+      "0001020304050607",
+      "0001020304050607",
+      "7011d993d8edb0c7b4c370a919f60497" },
+    { 3, 8, "b4c370a919f60497",
+      "000102030405060708",
+      "000102030405060708",
+      "000102030405060708",
+      "0deb30a31351b13d7b00abc82dc5f3a1af" },
+    { 3, 8, "00abc82dc5f3a1af",
+      "00010203040506070809",
+      "00010203040506070809",
+      "00010203040506070809",
+      "8d3897b2cbe323d6ee1c7a2d15627ca1441b" },
+    { 3, 8, "7a2d15627ca1441b",
+      "000102030405060708090a",
+      "000102030405060708090a",
+      "000102030405060708090a",
+      "dbc002c817debfb419f94bd8eb87f86d6acdef" },
+    { 3, 8, "d8eb87f86d6acdef",
+      "000102030405060708090a0b",
+      "000102030405060708090a0b",
+      "000102030405060708090a0b",
+      "17048e2976fa85aa849e9a80229fcd1c9d1e3b9c" },
+    { 3, 8, "229fcd1c9d1e3b9c",
+      "000102030405060708090a0b0c",
+      "000102030405060708090a0b0c",
+      "000102030405060708090a0b0c",
+      "30b989ef646544885a478ac198c1b7eb4f799105c8" },
+    { 3, 8, "c1b7eb4f799105c8",
+      "000102030405060708090a0b0c0d",
+      "000102030405060708090a0b0c0d",
+      "000102030405060708090a0b0c0d",
+      "5c2e12a7f118a08d6fd585f9c839c358679fee6fe7d7" },
+    { 3, 8, "c358679fee6fe7d7",
+      "000102030405060708090a0b0c0d0e",
+      "000102030405060708090a0b0c0d0e",
+      "000102030405060708090a0b0c0d0e",
+      "8d1a1e888bbb8648e638c4e74e11b8685e006c441448b8" },
+    { 3, 8, "685e006c441448b8",
+      "000102030405060708090a0b0c0d0e0f",
+      "000102030405060708090a0b0c0d0e0f",
+      "000102030405060708090a0b0c0d0e0f",
+      "93ae906b8be4eac8ed6d8f48f04a7aff71dd7af752fe28fb" },
+    { 4, 8, "000102030405060708090a0b0c0d0e0f1011121314151617",
+      "",
+      "",
+      "",
+      "8914311bb990b725" },
+    { 4, 8, "8914311bb990b7258914311bb990b7258914311bb990b725",
+      "00",
+      "00",
+      "00",
+      "d82094edc5d03e54b1" },
+    { 4, 8, "2094edc5d03e54b12094edc5d03e54b12094edc5d03e54b1",
+      "0001",
+      "0001",
+      "0001",
+      "fee5781cfb0ebe3895ca" },
+    { 4, 8, "781cfb0ebe3895ca781cfb0ebe3895ca781cfb0ebe3895ca",
+      "000102",
+      "000102",
+      "000102",
+      "decf5e59918e8a5c4b459b" },
+    { 4, 8, "59918e8a5c4b459b59918e8a5c4b459b59918e8a5c4b459b",
+      "00010203",
+      "00010203",
+      "00010203",
+      "bd583aad2013beebeea795a1" },
+    { 4, 8, "2013beebeea795a12013beebeea795a12013beebeea795a1",
+      "0001020304",
+      "0001020304",
+      "0001020304",
+      "2bc01c6c780b1134dbbeab5d3f" },
+    { 4, 8, "0b1134dbbeab5d3f0b1134dbbeab5d3f0b1134dbbeab5d3f",
+      "000102030405",
+      "000102030405",
+      "000102030405",
+      "4d5eaf01a895ab4d17516ecba50a" },
+    { 4, 8, "ab4d17516ecba50aab4d17516ecba50aab4d17516ecba50a",
+      "00010203040506",
+      "00010203040506",
+      "00010203040506",
+      "af229f90614480d3113c0a9d133cd4" },
+    { 4, 8, "d3113c0a9d133cd4d3113c0a9d133cd4d3113c0a9d133cd4",
+      "0001020304050607",
+      "0001020304050607",
+      "0001020304050607",
+      "bca6f375df4568e08e9eaec8e77786bc" },
+    { 4, 8, "8e9eaec8e77786bc8e9eaec8e77786bc8e9eaec8e77786bc",
+      "000102030405060708",
+      "000102030405060708",
+      "000102030405060708",
+      "575f34219e6dd8db4cb40c75139e5d1860" },
+    { 4, 8, "b40c75139e5d1860b40c75139e5d1860b40c75139e5d1860",
+      "00010203040506070809",
+      "00010203040506070809",
+      "00010203040506070809",
+      "a199b8ac433b615ec96f774af803698ade3d" },
+    { 4, 8, "774af803698ade3d774af803698ade3d774af803698ade3d",
+      "000102030405060708090a",
+      "000102030405060708090a",
+      "000102030405060708090a",
+      "718a2975dd9a872a68ae103b9460f849cba7fb" },
+    { 4, 8, "3b9460f849cba7fb3b9460f849cba7fb3b9460f849cba7fb",
+      "000102030405060708090a0b",
+      "000102030405060708090a0b",
+      "000102030405060708090a0b",
+      "ab38e148180f6e2ffbb96f91e3ee3b8fc50dadbc" },
+    { 4, 8, "e3ee3b8fc50dadbce3ee3b8fc50dadbce3ee3b8fc50dadbc",
+      "000102030405060708090a0b0c",
+      "000102030405060708090a0b0c",
+      "000102030405060708090a0b0c",
+      "eb10e0233507459d4a6c29ee808d90b46bb1eab27e" },
+    { 4, 8, "8d90b46bb1eab27e8d90b46bb1eab27e8d90b46bb1eab27e",
+      "000102030405060708090a0b0c0d",
+      "000102030405060708090a0b0c0d",
+      "000102030405060708090a0b0c0d",
+      "eb48559c320dfb056c37458e19b59315f0c4af8500eb" },
+    { 4, 8, "9315f0c4af8500eb9315f0c4af8500eb9315f0c4af8500eb",
+      "000102030405060708090a0b0c0d0e",
+      "000102030405060708090a0b0c0d0e",
+      "000102030405060708090a0b0c0d0e",
+      "9e8c73eada105749b5d8d97392edc32e749ee66c1e6a16" },
+    { 4, 8, "2e749ee66c1e6a162e749ee66c1e6a162e749ee66c1e6a16",
+      "000102030405060708090a0b0c0d0e0f",
+      "000102030405060708090a0b0c0d0e0f",
+      "000102030405060708090a0b0c0d0e0f",
+      "600fa4149af252c87b828c780aeff8bc33d7d11dcdc19936" },
 };
 
 const aead_vector siv_vectors[] = {
@@ -2339,10 +2610,12 @@ void eax_test()
     for (size_t i = 0; i < std::size(eax_vectors); ++i) {
         auto const& v = eax_vectors[i];
         const auto key = from_hex(v.key), nonce = from_hex(v.nonce), aad = from_hex(v.aad);
-        if (v.cipher == 0) {
-            check_vector([&] { return aes(128, key, eax(nonce, aad, v.tag)); }, v, i % 5 == 2, "eax");
-        } else {
-            check_vector([&] { return twofish(key, eax(nonce, aad, v.tag)); }, v, i % 5 == 2, "twofish-eax");
+        switch (v.cipher) {
+        case 0: check_vector([&] { return aes(128, key, eax(nonce, aad, v.tag)); }, v, i % 5 == 2, "eax"); break;
+        case 1: check_vector([&] { return twofish(key, eax(nonce, aad, v.tag)); }, v, i % 5 == 2, "twofish-eax"); break;
+        case 2: check_vector([&] { return blowfish(false, key, eax(nonce, aad, v.tag)); }, v, i % 5 == 2, "blowfish-eax"); break;
+        case 3: check_vector([&] { return des(1, key, eax(nonce, aad, v.tag)); }, v, i % 5 == 2, "des-eax"); break;
+        default: check_vector([&] { return des(3, key, eax(nonce, aad, v.tag)); }, v, i % 5 == 2, "3des-eax"); break;
         }
     }
 
@@ -2351,6 +2624,23 @@ void eax_test()
     check_round_trip([&] { return seed(key, eax(""_bs, aad, 4)); }, "seed-eax");
     const auto nonce40 = make_data(40);
     check_round_trip([&] { return kuznyechik(key32, eax(nonce40, cbyte_span_t{})); }, "kuznyechik-eax");
+    // the other 64-bit block ciphers (and RC6, SIMON / SPECK with 64-bit blocks): round trips
+    const auto key8 = make_data(8), key10 = make_data(10), key12 = make_data(12), key24 = make_data(24);
+    check_round_trip([&] { return rc2(key, eax(nonce, aad)); }, "rc2-eax");
+    check_round_trip([&] { return cast5(key, eax(nonce, aad)); }, "cast5-eax");
+    check_round_trip([&] { return idea(key, eax(nonce, aad, 5)); }, "idea-eax");
+    check_round_trip([&] { return desx(key24, eax(nonce, aad)); }, "desx-eax");
+    check_round_trip([&] { return hight(key, eax(nonce, aad)); }, "hight-eax");
+    check_round_trip([&] { return safer_sk(key, eax(nonce, aad)); }, "safer-eax");
+    check_round_trip([&] { return skipjack(key10, eax(nonce, aad)); }, "skipjack-eax");
+    check_round_trip([&] { return xtea(key, eax(nonce, aad)); }, "xtea-eax");
+    check_round_trip([&] { return magma(key32, eax(nonce, aad)); }, "magma-eax");
+    check_round_trip([&] { return rc5<32>(12, key, eax(nonce, aad)); }, "rc5-eax");
+    check_round_trip([&] { return rc6<32>(20, key, eax(nonce, aad)); }, "rc6-eax");
+    check_round_trip([&] { return simon64(key12, eax(nonce, aad)); }, "simon64-eax");
+    check_round_trip([&] { return speck64(key12, eax(nonce, aad)); }, "speck64-eax");
+    EXPECT_THROW_PREFIX((void)convert(int8 | blowfish(false, key8, eax(nonce, aad, 9)) / int8, key), "EAX: wrong tag size, 1 to 8 bytes expected for a 64-bit block cipher");
+    EXPECT_THROW_PREFIX((void)convert(int8 | rc5<16>(12, key, eax(nonce, aad)) / int8, key), "EAX requires a 64 or 128-bit block cipher");
 
     EXPECT_THROW_PREFIX((void)convert(int8 | aes(128, key, eax(nonce, aad, 0)) / int8, key), "EAX: wrong tag size, 1 to 16 bytes expected");
     EXPECT_THROW_PREFIX((void)convert(int8 | aes(128, key, eax(nonce, aad, 20)) / int8, key), "EAX: wrong tag size, 1 to 16 bytes expected");

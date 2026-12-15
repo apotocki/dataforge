@@ -1770,6 +1770,8 @@ void scrypt_test()
     }
 }
 
+std::vector<unsigned char> bytes_of(std::string_view s) { return std::vector<unsigned char>(s.begin(), s.end()); }
+
 void argon2_test()
 {
     for (auto const& v : argon2_vectors) {
@@ -1799,6 +1801,32 @@ void argon2_test()
         const std::vector<unsigned char> password(32, 0x01), salt(16, 0x02), secret(8, 0x03), ad(12, 0x04);
         EXPECT_EQ(to_hex(argon2id(password, salt, 3, 32, 4, 32, secret, ad)),
             "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659");
+    }
+
+    // version 1.0 (0x10): the Argon2i vectors of the reference implementation (phc-winner-argon2 src/test.c);
+    // the 64 MiB ones in a release build only
+    {
+        struct v10 { uint_least32_t t, m_log, p; std::string_view password, salt, out; };
+        const v10 vectors[] = {
+            { 2, 8, 1, "password", "somesalt", "fd4dd83d762c49bdeaf57c47bdcd0c2f1babf863fdeb490df63ede9975fccf06" },
+            { 2, 8, 2, "password", "somesalt", "b6c11560a6a9d61eac706b79a2f97d68b4463aa3ad87e00c07e2b01e90c564fb" },
+#ifdef NDEBUG
+            { 2, 16, 1, "password", "somesalt", "f6c4db4a54e2a370627aff3db6176b94a2a209a62c8e36152711802f7b30c694" },
+            { 1, 16, 1, "password", "somesalt", "81630552b8f3b1f48cdb1992c4c678643d490b2b5eb4ff6c4b3438b5621724b2" },
+            { 4, 16, 1, "password", "somesalt", "f212f01615e6eb5d74734dc3ef40ade2d51d052468d8c69440a3a1f2c1c2847b" },
+            { 2, 16, 1, "differentpassword", "somesalt", "e9c902074b6754531a3a0be519e5baf404b30ce69b3f01ac3bf21229960109a3" },
+            { 2, 16, 1, "password", "diffsalt", "79a103b90fe8aef8570cb31fc8b22259778916f8336b7bdac3892569d4f1c497" },
+#endif
+        };
+        for (auto const& v : vectors) {
+            const uint_least32_t m = 1u << v.m_log;
+            EXPECT_EQ(to_hex(argon2i(argon2_version::v10, v.password, v.salt, v.t, m, v.p, 32)), v.out) << v.t << ' ' << m << ' ' << v.p;
+            if (v.m_log == 8) EXPECT_EQ(push_chunked(int8 | argon2i(argon2_version::v10, v.salt, v.t, m, v.p, 32), bytes_of(v.password), 3), v.out);
+        }
+        // one pass: the versions differ only in H_0; more passes: in the overwriting too
+        EXPECT_NE(to_hex(argon2id(argon2_version::v10, "password"sv, "somesalt"sv, 1, 64, 1, 32)), to_hex(argon2id("password"sv, "somesalt"sv, 1, 64, 1, 32)));
+        EXPECT_EQ(to_hex(argon2d(argon2_version::v13, "password"sv, "somesalt"sv, 2, 64, 1, 32)), to_hex(argon2d("password"sv, "somesalt"sv, 2, 64, 1, 32)));
+        EXPECT_THROW_PREFIX((void)argon2id(static_cast<argon2_version>(0x12), "pw"sv, "saltsalt"sv, 1, 8, 1, 32), "argon2: unknown version");
     }
 
     // without the secret and the associated data: the same as empty ones
