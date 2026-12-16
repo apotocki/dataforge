@@ -1,0 +1,48 @@
+site_name: DataForge
+site_description: "Modern C++20 library for data transformations, encodings, hashing, and cryptography."
+site_author: Alexander Pototskiy
+repo_url: https://github.com/apotocki/dataforge
+repo_name: apotocki/dataforge
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - content.code.annotate
+    - toc.integrate
+  palette:
+    primary: indigo
+    accent: blue
+  font:
+    text: Roboto
+    code: JetBrains Mono
+
+markdown_extensions:
+  - admonition
+  - codehilite
+  - footnotes
+  - meta
+  - toc:
+      permalink: true
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.arithmatex
+
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Core Concepts:
+      - Design: design.md
+      - Quarks: quarks.md
+      - Iterators: iterators.md
+  - Features:
+      - Encryption: features/encryption.md
+  - Advanced Usage:
+      - Pipelines: advanced/pipelines.md
+  - Development:
+      - SHA-512 on x86 (dev notes): sha512_x86_dev_notes.md

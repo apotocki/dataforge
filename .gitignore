@@ -19,3 +19,6 @@
 !/docs/design.md
 !/docs/quarks.md
 !/docs/features/encryption.md
+# the documentation site (mkdocs; .github/workflows/docs.yml publishes it to GitHub Pages)
+!/mkdocs.yml
+!/docs/**/*.md
