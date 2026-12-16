@@ -136,6 +136,9 @@ See [docs/features/encryption.md](docs/features/encryption.md) for the API and t
 - LZ4
 - LZMA, LZMA2  
 *(requires corresponding external libraries)*
+- ARJ archives: reading (methods 0-4, self-extracting archives) as a stream of entry events,
+  writing (methods 0-4; headers patched in a seekable output or through `linearized`), and the raw
+  ARJ codec (`arj_codec`, both directions); no external library
 
 ### 7. Unicode Encoding Conversions
 - UTF-7, UTF-8, UTF-16, UTF-32

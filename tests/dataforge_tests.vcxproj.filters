@@ -63,6 +63,9 @@
     <ClCompile Include="..\tests\test_output_patch.cpp">
       <Filter>test</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\test_arj.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_gost3410.cpp">
       <Filter>test</Filter>
     </ClCompile>

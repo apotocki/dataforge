@@ -270,6 +270,9 @@
     <ClInclude Include="..\include\dataforge\compression\deflate.hpp">
       <Filter>dataforge\compression</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\compression\arj.hpp">
+      <Filter>dataforge\compression</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\compression\lz4.hpp">
       <Filter>dataforge\compression</Filter>
     </ClInclude>
@@ -643,6 +646,18 @@
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\compression\inflater.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\arj_archiver.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\arj_decoder.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\arj_encoder.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\arj_extractor.hpp">
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\compression\lz4.hpp">
