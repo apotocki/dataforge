@@ -66,6 +66,9 @@
     <ClCompile Include="..\tests\test_arj.cpp">
       <Filter>test</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\test_bitwise.cpp">
+      <Filter>test</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_gost3410.cpp">
       <Filter>test</Filter>
     </ClCompile>

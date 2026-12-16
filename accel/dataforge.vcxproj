@@ -26,6 +26,7 @@
     <ClInclude Include="..\include\dataforge\base_xx\base58.hpp" />
     <ClInclude Include="..\include\dataforge\base_xx\base64.hpp" />
     <ClInclude Include="..\include\dataforge\base_xx\z85.hpp" />
+    <ClInclude Include="..\include\dataforge\basic\bitwise.hpp" />
     <ClInclude Include="..\include\dataforge\basic\buffer.hpp" />
     <ClInclude Include="..\include\dataforge\basic\linearize.hpp" />
     <ClInclude Include="..\include\dataforge\basic\ostream_sink.hpp" />
@@ -101,6 +102,7 @@
     <ClInclude Include="..\include\dataforge\detail\base_xx\generic_base_to_bytes_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\base_xx\z85_to_bytes_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\be_to_i.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\basic\bitwise_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\buffer_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\linearizer.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\enumerator_pusher.hpp" />

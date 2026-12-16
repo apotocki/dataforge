@@ -150,6 +150,11 @@ See [docs/features/encryption.md](docs/features/encryption.md) for the API and t
 ### 9. Grapheme Breaker
 - Splits a Unicode string into graphemes according to the [Unicode Standard](https://unicode.org/reports/tr29/).
 
+### 10. Bitwise Operations
+- XOR, AND, OR, ADD, SUB (mod 256) with a repeating key, NOT; the XOR schemes of CyberChef (input / output
+  differential, cascade, null preserving)
+- Shifts and rotations of each byte or of the whole data as one bit string (`basic/bitwise.hpp`)
+
 
 ## Installation for Running Tests
 

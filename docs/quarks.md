@@ -69,6 +69,19 @@ base16l | int8 / aes(128, key, cbc(iv, padding_type::pkcs)) | int8   // un-hex, 
 
 More in [Pipelines](advanced/pipelines.md).
 
+The bitwise operations of a hex editor (`basic/bitwise.hpp`) are such byte-to-byte quarks; the
+output has the length of the input, and the reverse direction undoes the operation where it can:
+
+```cpp
+int8 | xor_key(key) / int8                                   // the key repeated
+int8 | xor_key(key, xor_scheme::output_differential) / int8  // CyberChef's XOR schemes
+int8 | add_key(key) / int8      // also and_key, or_key, sub_key, not_bits()
+int8 | rol_bits(3) / int8       // each byte; also shl_bits, shr_bits, ror_bits
+int8 | shl_bits(3, bit_scope::data) / int8                    // the whole data as one bit string
+int8 / add_key(key) | int8      // the reverse: subtracts the key
+int8 | bitwise_qrk{ op, key, amount, scope } / int8         // the operation chosen at run time
+```
+
 ---
 
 ## Why "Quark"?

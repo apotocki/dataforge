@@ -111,6 +111,9 @@
     <ClInclude Include="..\include\dataforge\base_xx\z85.hpp">
       <Filter>dataforge\base_xx</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\basic\bitwise.hpp">
+      <Filter>dataforge\basic</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\basic\buffer.hpp">
       <Filter>dataforge\basic</Filter>
     </ClInclude>
@@ -334,6 +337,9 @@
       <Filter>dataforge\detail\unicode</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\basic\be_to_i.hpp">
+      <Filter>dataforge\detail\basic</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\basic\bitwise_pusher.hpp">
       <Filter>dataforge\detail\basic</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\basic\buffer_pusher.hpp">
