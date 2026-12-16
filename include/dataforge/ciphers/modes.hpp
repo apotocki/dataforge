@@ -241,6 +241,37 @@ struct ctr_acpkm_mode
     size_t section_size = 0;
 };
 
+// The key meshing of GOST 28147-89: none, or CryptoPro's (RFC 4357 section 2.3.2): after every 1024 bytes
+// K' = D_K(C) (C: the 32-byte CryptoProKeyMeshingKey, ECB), and the mode's register is encrypted with K'.
+// The caller chooses it: gost-engine meshes in gost89, gost89-cnt and gost-mac with every parameter set (the test set
+// too); off is the plain GOST 28147-89.
+enum class key_meshing : uint_least8_t
+{
+    none,
+    cryptopro
+};
+
+// The modes of GOST 28147-89 (the little-endian Magma, magma_qrk<std::endian::little>) as gost-engine has them,
+// with the key meshing:
+//   cnt: the gamma mode (GOST 28147-89 section 3, gost-engine's gost89-cnt): S = E_K(IV), then for each block
+//        S.w0 += 0x01010101 (mod 2^32), S.w1 += 0x01010104 (mod 2^32 - 1) (little-endian words), gamma = E_K(S);
+//        the meshing encrypts S;
+//   cfb: the gamma mode with feedback (64-bit CFB, gost-engine's gost89); the meshing encrypts the last
+//        ciphertext block.
+// The IV is 8 bytes, no padding (the last block can be partial).
+enum class gost89_mode_type : uint_least8_t
+{
+    cnt,
+    cfb
+};
+
+struct gost89_mode
+{
+    gost89_mode_type type = gost89_mode_type::cnt;
+    cbyte_span_t iv;
+    key_meshing meshing = key_meshing::none;
+};
+
 template <typename T> struct is_cipher_mode : std::false_type {};
 template <> struct is_cipher_mode<block_cipher_mode> : std::true_type {};
 template <> struct is_cipher_mode<gcm_mode> : std::true_type {};
@@ -254,6 +285,7 @@ template <> struct is_cipher_mode<bde_mode> : std::true_type {};
 template <> struct is_cipher_mode<fmt_mode> : std::true_type {};
 template <> struct is_cipher_mode<xts_mode> : std::true_type {};
 template <> struct is_cipher_mode<ctr_acpkm_mode> : std::true_type {};
+template <> struct is_cipher_mode<gost89_mode> : std::true_type {};
 template <> struct is_cipher_mode<kw_mode> : std::true_type {};
 template <> struct is_cipher_mode<ccm_mode> : std::true_type {};
 template <> struct is_cipher_mode<ocb_mode> : std::true_type {};
@@ -303,6 +335,21 @@ template <SpanConvertible IVT>
 block_cipher_mode cfb(IVT&& iv, padding_type pt = padding_type::none)
 {
     return { cipher_mode_type::CFB, cipher_detail::as_byte_span(std::forward<IVT>(iv)), pt };
+}
+
+// CFB of GOST 28147-89 with its key meshing (gost-engine's gost89), for magma_qrk<std::endian::little> only:
+//     magma_qrk<std::endian::little>{ key, cfb(iv, key_meshing::cryptopro), magma_sbox_CryptoPro_A }
+template <SpanConvertible IVT>
+gost89_mode cfb(IVT&& iv, key_meshing km)
+{
+    return { gost89_mode_type::cfb, cipher_detail::as_byte_span(std::forward<IVT>(iv)), km };
+}
+
+// the gamma mode of GOST 28147-89 (gost-engine's gost89-cnt), for magma_qrk<std::endian::little> only
+template <SpanConvertible IVT>
+gost89_mode gost89_cnt(IVT&& iv, key_meshing km = key_meshing::none)
+{
+    return { gost89_mode_type::cnt, cipher_detail::as_byte_span(std::forward<IVT>(iv)), km };
 }
 
 // CFB-8 and CFB-1 (NIST SP 800-38A): the output has the length of the input, no padding

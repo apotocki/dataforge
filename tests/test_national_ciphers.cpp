@@ -5,7 +5,8 @@
     License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
-// National standard block ciphers: LEA, HIGHT (Korea), Kalyna (Ukraine), SIMON and SPECK (NSA), GOST 28147-89
+// National standard block ciphers: LEA, HIGHT (Korea), Kalyna (Ukraine), SIMON and SPECK (NSA), GOST 28147-89 (with its gamma modes,
+// the CryptoPro key meshing and the MAC)
 #include "test_common.hpp"
 #include "test_cipher_utils.hpp"
 
@@ -15,6 +16,8 @@
 #include "dataforge/ciphers/simon.hpp"
 #include "dataforge/ciphers/speck.hpp"
 #include "dataforge/ciphers/magma.hpp"
+#include "dataforge/ciphers/gost89_mac.hpp"
+#include "dataforge/hashes/sha2.hpp"
 #if DATAFORGE_TEST_FULL_SUITE
 
 namespace dataforge {
@@ -3201,6 +3204,211 @@ TEST(gost28147, param_sets_and_modes)
     rt(cfb(iv)); rt(ofb(iv)); rt(ctr(iv)); rt(cbc(iv, padding_type::pkcs));
 }
 
+
+// ---- GOST 28147-89: the gamma modes (CNT, CFB) with CryptoPro's key meshing, the MAC
+
+namespace {
+
+std::vector<unsigned char> gost89_data(size_t n)
+{
+    std::vector<unsigned char> d(n);
+    for (size_t i = 0; i < n; ++i) d[i] = static_cast<unsigned char>(i * 7 + 3);
+    return d;
+}
+
+std::vector<unsigned char> gost89_push(bool encrypt, const unsigned char (&sbox)[8][16], std::span<const unsigned char> key,
+    gost89_mode mode, std::span<const unsigned char> data)
+{
+    std::vector<unsigned char> out;
+    magma_qrk<std::endian::little, throw_error_handler, gost89_mode> q{ key, mode, sbox };
+    if (encrypt) (quark_push_iterator{ int8 | q / int8, std::back_inserter(out) } << data).finish();
+    else (quark_push_iterator{ int8 / q | int8, std::back_inserter(out) } << data).finish();
+    return out;
+}
+
+std::string gost89_mac_hex(const unsigned char (&sbox)[8][16], std::span<const unsigned char> key, size_t tag_size, key_meshing km,
+    std::span<const unsigned char> data, size_t chunk = 4096)
+{
+    return push_chunked(int8 | gost89_mac(magma_qrk<std::endian::little>{ key, ecb(), sbox }, tag_size, km), data, chunk);
+}
+
+}
+
+TEST(gost28147, gamma_modes_gost_engine)
+{
+    // gost-engine 3.0.2 with OpenSSL 3.5.5:
+    //     CRYPT_PARAMS=<set> openssl enc -engine gost -gost89 (CFB) / -gost89-cnt (CNT) / -gost89-cnt-12 -K <key> -iv 0001020304050607
+    // the plaintext byte i = (7 i + 3) mod 256. 23 bytes in full; 2100 bytes (the key changes before the bytes 1024
+    // and 2048, the last block partial) by the SHA-256 of the output and its bytes 1016..1039. gost89 takes the set of
+    // CRYPT_PARAMS and meshes with every set, id-Gost28147-89-TestParamSet too (without the meshing its output differs
+    // from the byte 1024 on); gost89-cnt always takes CryptoPro-A (the same output for all three CRYPT_PARAMS),
+    // gost89-cnt-12 id-tc26-gost-28147-param-Z, both with the meshing.
+    struct vec
+    {
+        const unsigned char (&sbox)[8][16];
+        gost89_mode_type type;
+        key_meshing km;
+        const char* ct23;
+        const char* sha2100;
+        const char* w1016;
+    };
+    const vec vectors[] = {
+        { magma_sbox_CryptoPro_A, gost89_mode_type::cfb, key_meshing::cryptopro, "6e1d797ec227ff9dfc0f0dbcff5fe9688c4c2af632c919",
+            "822e9bbe86c5df48e91b894a4b4275081bb2325c9b6f94ee7d11478b319fce9c", "91f4e0f1138d060d0e3e178a074bd13f93dac567a8b18407" },
+        { magma_sbox_CryptoPro_B, gost89_mode_type::cfb, key_meshing::cryptopro, "bbf99dc0f95d487a1ac5c643f0d6feebf5dd14152fd1f0",
+            "c0e91b00066d61b7644dcdee843edba09b0b5e4f4e7c2b41f32a3b62b92a3ba7", "c7835559127ed7bd9693643a89d3008a06b80570b711ee11" },
+        { magma_sbox_gost28147_test, gost89_mode_type::cfb, key_meshing::cryptopro, "436e8e7232a1377a71d38314682643e844d040e2f0575d",
+            "9f17a940836b597c23a50d480f1b911c3a697cfbf9b89565404a1b763aa1492f", "31c1a231fbfe6e9a51a6d4e37ba23b29192ab6f223abac77" },
+        { magma_sbox_CryptoPro_A, gost89_mode_type::cnt, key_meshing::cryptopro, "3bb8701d88f71ad18f677c5ce5e0f6468be6d169cc6371",
+            "cee59414f5f867f9bdc610c97ed07b08ab58b659fa5b3d7eb06be4699ecc94d9", "105acf619ff18556f21ba96515fee5b706a56a168098219c" },
+        { magma_default_sbox, gost89_mode_type::cnt, key_meshing::cryptopro, "cdce9974d04741f91cc7a5e3f68843f3ddb437802db4ee",
+            "767b62862afe621d3a14e09348a024236097650080dd42ebbdfca3c0922c48a0", "cf3a187597cc5b5bf79e054a7e7e318f695335d65c6ecbb9" },
+    };
+    const auto key = from_hex("202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f");
+    const auto iv = from_hex("0001020304050607");
+    const auto d23 = gost89_data(23), d2100 = gost89_data(2100);
+    std::mt19937 g{ 89 };
+    for (auto const& v : vectors) {
+        SCOPED_TRACE(v.ct23);
+        const gost89_mode mode{ v.type, iv, v.km };
+        magma_qrk<std::endian::little, throw_error_handler, gost89_mode> q{ std::span{ key }, mode, v.sbox };
+        const auto ct23 = from_hex(v.ct23);
+        DATAFORGE_TEST(int8 | q / int8, d23, ct23);
+        DATAFORGE_TEST(int8 / q | int8, ct23, d23);
+
+        const auto ct = gost89_push(true, v.sbox, key, mode, d2100);
+        EXPECT_EQ(push_chunked(int8 | sha256, ct, 4096), v.sha2100);
+        EXPECT_EQ(to_hex(std::span{ ct }.subspan(1016, 24)), v.w1016);
+        EXPECT_EQ(gost89_push(false, v.sbox, key, mode, ct), d2100);
+        DATAFORGE_TEST(int8 | q / int8, d2100, ct);
+        DATAFORGE_TEST(int8 / q | int8, ct, d2100);
+        // any chunking, both directions; finish() starts again with the first key
+        for (size_t chunk : { size_t{ 1 }, size_t{ 3 }, size_t{ 8 }, size_t{ 13 }, size_t{ 1025 } }) {
+            EXPECT_EQ(push_chunked(int8 | q / int8, d2100, chunk), to_hex(ct)) << chunk;
+            EXPECT_EQ(push_chunked(int8 / q | int8, ct, chunk), to_hex(d2100)) << chunk;
+        }
+        {
+            std::vector<unsigned char> out;
+            quark_push_iterator it{ int8 | q / int8, std::back_inserter(out) };
+            std::uniform_int_distribution<size_t> dist(0, 40);
+            for (int round = 0; round < 2; ++round) {
+                out.clear();
+                for (size_t pos = 0; pos < d2100.size();) {
+                    const size_t k = (std::min)(dist(g), d2100.size() - pos);
+                    it << std::span{ d2100 }.subspan(pos, k);
+                    pos += k;
+                }
+                it.finish();
+                EXPECT_EQ(out, ct) << round;
+            }
+        }
+
+        // the meshing changes the output from the byte 1024 on
+        const auto other = gost89_push(true, v.sbox, key, { v.type, iv, v.km == key_meshing::none ? key_meshing::cryptopro : key_meshing::none }, d2100);
+        EXPECT_TRUE(std::equal(ct.begin(), ct.begin() + 1024, other.begin()));
+        EXPECT_FALSE(std::equal(ct.begin() + 1024, ct.begin() + 1032, other.begin() + 1024));
+        EXPECT_EQ(gost89_push(false, v.sbox, key, { v.type, iv, v.km }, other) == d2100, false);
+    }
+
+    // CFB without the meshing is the CFB of the block modes over the little-endian Magma (and CNT without it is
+    // checked above: the first 1024 bytes are those of gost-engine)
+    {
+        std::vector<unsigned char> out;
+        magma_qrk<std::endian::little> q{ std::span{ key }, cfb(iv), magma_sbox_CryptoPro_A };
+        (quark_push_iterator{ int8 | q / int8, std::back_inserter(out) } << d2100).finish();
+        EXPECT_EQ(gost89_push(true, magma_sbox_CryptoPro_A, key, cfb(iv, key_meshing::none), d2100), out);
+    }
+    // the mode objects
+    {
+        const auto m1 = cfb(iv, key_meshing::cryptopro);
+        EXPECT_TRUE(m1.type == gost89_mode_type::cfb && m1.meshing == key_meshing::cryptopro && m1.iv.size() == 8);
+        const auto m2 = gost89_cnt(iv);
+        EXPECT_TRUE(m2.type == gost89_mode_type::cnt && m2.meshing == key_meshing::none);
+        EXPECT_EQ(gost89_push(true, magma_sbox_CryptoPro_A, key, gost89_cnt(iv, key_meshing::cryptopro), d23), from_hex(vectors[3].ct23));
+    }
+    // the key and the IV are copied when the converter is made
+    {
+        auto kc = key;
+        auto ivc = iv;
+        std::vector<unsigned char> out;
+        quark_push_iterator it{ int8 | magma_qrk<std::endian::little, throw_error_handler, gost89_mode>{ std::span{ kc }, gost89_cnt(ivc, key_meshing::cryptopro), magma_sbox_CryptoPro_A } / int8, std::back_inserter(out) };
+        std::fill(kc.begin(), kc.end(), static_cast<unsigned char>(0));
+        std::fill(ivc.begin(), ivc.end(), static_cast<unsigned char>(0));
+        (it << d2100).finish();
+        EXPECT_EQ(push_chunked(int8 | sha256, out, 4096), vectors[3].sha2100);
+    }
+
+    CONV_EXCEPTION_TEST((int8 | magma_qrk<std::endian::little, throw_error_handler, gost89_mode>{ std::span{ key }, gost89_cnt(std::span{ iv }.first(4)), magma_sbox_CryptoPro_A } / int8),
+        d23, "gost89: wrong IV size, 8 bytes expected");
+    CONV_EXCEPTION_TEST((int8 | magma_qrk<std::endian::little, throw_error_handler, gost89_mode>{ std::span{ key }.first(16), cfb(iv, key_meshing::cryptopro), magma_sbox_CryptoPro_A } / int8),
+        d23, "gost89: the key must be 32 bytes");
+}
+
+TEST(gost28147, mac_gost_engine)
+{
+    // gost-engine 3.0.2 with OpenSSL 3.5.5:
+    //     openssl dgst -engine gost -mac gost-mac -macopt hexkey:<key> [-macopt paramset:<set>] [-macopt size:8]
+    //     openssl dgst -engine gost -mac gost-mac-12 -macopt hexkey:<key>
+    // the message byte i = (7 i + 3) mod 256. gost-mac takes CryptoPro-A by default (CRYPT_PARAMS does not change
+    // it), gost-mac-12 id-tc26-gost-28147-param-Z; both mesh the key, with every paramset (the test set too).
+    const auto key = from_hex("202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f");
+    struct vec { size_t n; const char* tag; };
+    const vec cpa[] = {
+        { 0, "00000000" }, { 1, "fa3e4057" }, { 5, "7b077105" }, { 8, "013c880f" }, { 9, "a1a9f1ef" }, { 16, "69bc5590" },
+        { 23, "9b3fd03b" }, { 1100, "055c2931" }, { 2100, "ec4a9a40" }
+    };
+    for (auto const& v : cpa) {
+        const auto d = gost89_data(v.n);
+        EXPECT_EQ(gost89_mac_hex(magma_sbox_CryptoPro_A, key, 4, key_meshing::cryptopro, d), v.tag) << v.n;
+        EXPECT_EQ(gost89_mac_hex(magma_sbox_CryptoPro_A, key, 4, key_meshing::cryptopro, d, 3), v.tag) << v.n;
+        DATAFORGE_TEST(int8 | gost89_mac(magma_qrk<std::endian::little>{ std::span{ key }, ecb(), magma_sbox_CryptoPro_A }, 4, key_meshing::cryptopro), d, from_hex(v.tag));
+    }
+    const auto d2100 = gost89_data(2100);
+    EXPECT_EQ(gost89_mac_hex(magma_sbox_CryptoPro_A, key, 8, key_meshing::cryptopro, d2100, 7), "ec4a9a404ff5fa58"); // size:8
+    EXPECT_EQ(gost89_mac_hex(magma_sbox_CryptoPro_A, key, 1, key_meshing::cryptopro, d2100), "ec");
+    EXPECT_EQ(gost89_mac_hex(magma_sbox_CryptoPro_B, key, 4, key_meshing::cryptopro, d2100), "1f526225");      // paramset:id-Gost28147-89-CryptoPro-B-ParamSet
+    EXPECT_EQ(gost89_mac_hex(magma_sbox_gost28147_test, key, 4, key_meshing::cryptopro, gost89_data(16)), "a5765979");    // paramset:id-Gost28147-89-TestParamSet
+    EXPECT_EQ(gost89_mac_hex(magma_sbox_gost28147_test, key, 4, key_meshing::cryptopro, gost89_data(1100)), "371608bc");
+    EXPECT_EQ(gost89_mac_hex(magma_sbox_gost28147_test, key, 4, key_meshing::cryptopro, d2100), "68563f4e");
+    EXPECT_EQ(gost89_mac_hex(magma_default_sbox, key, 4, key_meshing::cryptopro, gost89_data(8)), "ae38e30e");    // gost-mac-12
+    EXPECT_EQ(gost89_mac_hex(magma_default_sbox, key, 4, key_meshing::cryptopro, d2100), "070d2dfa");
+
+    // the meshing changes the tag of more than 1024 bytes only
+    EXPECT_EQ(gost89_mac_hex(magma_sbox_CryptoPro_A, key, 4, key_meshing::none, gost89_data(1024)),
+        gost89_mac_hex(magma_sbox_CryptoPro_A, key, 4, key_meshing::cryptopro, gost89_data(1024)));
+    EXPECT_NE(gost89_mac_hex(magma_sbox_CryptoPro_A, key, 4, key_meshing::none, gost89_data(1100)), "055c2931");
+
+    // a message of one block or shorter is followed by a zero block: the MAC of 1 byte is that of the 16 bytes
+    // 03 00 .. 00; the IV is the starting state: with it the MAC is that of the message whose first block is
+    // xored with the IV
+    EXPECT_EQ(gost89_mac_hex(magma_sbox_CryptoPro_A, key, 4, key_meshing::none, from_hex("03000000000000000000000000000000")), "fa3e4057");
+    {
+        const auto iv = from_hex("0102030405060708");
+        const auto d = gost89_data(16);
+        auto d2 = d;
+        for (size_t i = 0; i < 8; ++i) d2[i] ^= iv[i];
+        EXPECT_EQ(push_chunked(int8 | gost89_mac(magma_qrk<std::endian::little>{ std::span{ key }, ecb(), magma_sbox_CryptoPro_A }, 4, key_meshing::none, iv), d, 16),
+            gost89_mac_hex(magma_sbox_CryptoPro_A, key, 4, key_meshing::none, d2));
+    }
+    // one converter, many messages
+    {
+        std::vector<unsigned char> out;
+        quark_push_iterator it{ int8 | gost89_mac(magma_qrk<std::endian::little>{ std::span{ key }, ecb(), magma_sbox_CryptoPro_A }, 4, key_meshing::cryptopro), std::back_inserter(out) };
+        (it << d2100).finish();
+        (it << gost89_data(9)).finish();
+        (it << d2100).finish();
+        EXPECT_EQ(to_hex(out), "ec4a9a40a1a9f1efec4a9a40");
+    }
+
+    const auto d = gost89_data(9);
+    EXPECT_THROW_PREFIX((void)gost89_mac_hex(magma_sbox_CryptoPro_A, key, 0, key_meshing::none, d), "gost89_mac: the tag size must be 1 to 8 bytes");
+    EXPECT_THROW_PREFIX((void)gost89_mac_hex(magma_sbox_CryptoPro_A, key, 9, key_meshing::none, d), "gost89_mac: the tag size must be 1 to 8 bytes");
+    EXPECT_THROW_PREFIX((void)gost89_mac_hex(magma_sbox_CryptoPro_A, std::span{ key }.first(16), 4, key_meshing::none, d), "gost89_mac: the key must be 32 bytes");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | gost89_mac(magma_qrk<std::endian::little>{ std::span{ key }, ecb(), magma_sbox_CryptoPro_A }, 4, key_meshing::none, from_hex("0102")), d, 16),
+        "gost89_mac: wrong IV size, 8 bytes expected");
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | gost89_mac(magma_qrk<std::endian::little>{ std::span{ key }, cfb(from_hex("0102030405060708")), magma_sbox_CryptoPro_A }), d, 16),
+        "gost89_mac: the cipher must be given without a mode");
+}
 }
 
 #endif

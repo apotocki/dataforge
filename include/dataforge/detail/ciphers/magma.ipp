@@ -90,6 +90,23 @@ void magma_cipher<DerivedT, Endianness>::decrypt_block(const word_type* in, word
 }
 
 template <typename DerivedT, std::endian Endianness>
+void magma_cipher<DerivedT, Endianness>::mac_rounds(word_type* io) noexcept
+{
+	// gost-engine's mac_block: n2 ^= f(n1 + k0), n1 ^= f(n2 + k1), ... for k0..k7 twice
+	word_type a = io[0], b = io[1];
+	word_type const* pk = key_begin();
+	for (int i = 0; i < 16; ++i) {
+		word_type tmp = pk[i & 7] + a;
+		tmp = t(tmp);
+		tmp = left_rotate<word_size>(tmp, 11);
+		b ^= tmp;
+		std::swap(a, b);
+	}
+	io[0] = a;
+	io[1] = b;
+}
+
+template <typename DerivedT, std::endian Endianness>
 inline uint_least32_t magma_cipher<DerivedT, Endianness>::t(uint_least32_t val)
 {
 	uint_least32_t tmp = sbox[0][val & 0xf];

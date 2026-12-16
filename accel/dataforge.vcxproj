@@ -51,6 +51,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\idea.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\kalyna.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\ctr_acpkm.hpp" />
+    <ClInclude Include="..\include\dataforge\ciphers\gost89_mac.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\kuznyechik.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\lea.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\hight.hpp" />
@@ -262,6 +263,7 @@
     <ClInclude Include="..\include\dataforge\detail\utility\stream_cipher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\xts.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\ctr_acpkm.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\gost89_modes.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\block_cipher_instance.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\bytewise_block_mode.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\message_aead.hpp" />

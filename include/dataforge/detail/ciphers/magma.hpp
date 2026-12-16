@@ -28,6 +28,10 @@ public:
     void encrypt_block(const word_type* in, word_type* out) noexcept;
     void decrypt_block(const word_type* in, word_type* out) noexcept;
 
+    // the 16 rounds of the MAC of GOST 28147-89 (K1..K8 twice, the halves not swapped back), in place:
+    // io[0] = N1, io[1] = N2 (the little-endian words of the block)
+    void mac_rounds(word_type* io) noexcept;
+
     inline size_t calculate_size() const
     {
         size_t algo_sz = (sizeof(DerivedT) + sizeof(word_type) - 1) & ~(sizeof(word_type) - 1);

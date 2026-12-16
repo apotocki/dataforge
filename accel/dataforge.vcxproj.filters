@@ -186,6 +186,9 @@
     <ClInclude Include="..\include\dataforge\ciphers\ctr_acpkm.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\ciphers\gost89_mac.hpp">
+      <Filter>dataforge\ciphers</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\ciphers\kuznyechik.hpp">
       <Filter>dataforge\ciphers</Filter>
     </ClInclude>
@@ -595,6 +598,9 @@
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\ctr_acpkm.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\gost89_modes.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\block_cipher_instance.hpp">

@@ -140,7 +140,8 @@ template <std::endian Endianness, typename ErrorHandlerT = throw_error_handler, 
 struct magma_qrk : cvt_qrk<ErrorHandlerT>
 {
     using cvt_qrk_t = cvt_qrk<ErrorHandlerT>;
-    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, mgm_mode, ctr_acpkm_mode, eax_mode>, "magma: unsupported mode (supported: block modes, MGM, CTR-ACPKM, EAX; GCM needs a 128-bit block)");
+    static_assert(is_one_of_modes_v<ModeT, block_cipher_mode, mgm_mode, ctr_acpkm_mode, eax_mode, gost89_mode>, "magma: unsupported mode (supported: block modes, MGM, CTR-ACPKM, EAX; GCM needs a 128-bit block)");
+    static_assert(!std::is_same_v<ModeT, gost89_mode> || Endianness == std::endian::little, "magma: the modes of GOST 28147-89 (gost89_cnt, cfb with key_meshing) need magma_qrk<std::endian::little>");
 
     cbyte_span_t key;
     ModeT mode;
@@ -196,6 +197,7 @@ auto magma(
 #include "../detail/utility/message_aead.hpp"
 #include "../detail/utility/mgm_policy.hpp"
 #include "../detail/utility/ctr_acpkm.hpp"
+#include "../detail/utility/gost89_modes.hpp"
 
 namespace dataforge {
 
@@ -246,6 +248,20 @@ template <IntegralBasedQuark<8> DestQrkT, std::endian Endianness, typename Error
 struct cvt_resolver<magma_qrk<Endianness, ErrorHandlerT, ctr_acpkm_mode>, DestQrkT>
 {
     using type = ctr_acpkm_converter<magma_cipher_type_factory<Endianness>, ErrorHandlerT, true>;
+};
+
+// GOST 28147-89: magma_qrk<std::endian::little>{ key, gost89_cnt(iv8, key_meshing::cryptopro), sbox },
+// magma_qrk<std::endian::little>{ key, cfb(iv8, key_meshing::cryptopro), sbox } (gost-engine's gost89-cnt, gost89)
+template <IntegralBasedQuark<8> FromQrkT, std::endian Endianness, typename ErrorHandlerT>
+struct cvt_resolver<FromQrkT, magma_qrk<Endianness, ErrorHandlerT, gost89_mode>>
+{
+    using type = gost89_converter<magma_cipher_type_factory<Endianness>, ErrorHandlerT, false>;
+};
+
+template <IntegralBasedQuark<8> DestQrkT, std::endian Endianness, typename ErrorHandlerT>
+struct cvt_resolver<magma_qrk<Endianness, ErrorHandlerT, gost89_mode>, DestQrkT>
+{
+    using type = gost89_converter<magma_cipher_type_factory<Endianness>, ErrorHandlerT, true>;
 };
 
 }
