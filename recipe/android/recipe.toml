@@ -1,0 +1,37 @@
+# dataforge: declarative, composable data-transformation pipelines (encodings, compression, ciphers, hashes,
+# public-key cryptography, Unicode), C++20, header-only. The recipe installs the headers; the optional libraries some
+# headers include are the consumer's to add (build.lua). The Android variant; recipe/windows, recipe/linux,
+# recipe/apple and recipe/android differ only in [platforms] (and the privacy manifest of Apple).
+[recipe]
+api = 1
+library = "dataforge"
+name = "dataforge"
+version = "0.1.0"
+revision = 1
+license = "BSL-1.0"
+license-files = ["LICENSE_1_0.txt"]
+homepage = "https://github.com/apotocki/dataforge"
+description = "DataForge: declarative, composable C++20 data-transformation pipelines: encodings, compression, ciphers, hashes, public-key cryptography, Unicode."
+keywords = ["encoding", "compression", "cryptography", "hash", "unicode", "base64", "pipeline", "header-only"]
+cxx-standard = ">= 20"
+
+# The recipe lives in dataforge's own repository (recipe/android/), so the commit it builds is an earlier one of the same
+# repository: a commit cannot name itself. It, version and revision are not kept up to date here: publish.yml of
+# .github/workflows writes the published recipes with them to the branch otok-recipes (tools/bump-recipes.py). The
+# version 0.0.0 stands for "never published": the first publication is VERSION.0.
+[source]
+git = "https://github.com/apotocki/dataforge"
+commit = "cfa5b5011fb13dc7a581cd8fac596b107ab90c5b"
+
+[platforms]
+supported = ["android"]
+build-on = ["*/ndk"]
+
+[[product]]
+name = "DataForge"
+libraries = []
+link = { runtime = "c++" }
+
+# the CMake names of the library (recipe-toml.md 11.4)
+[cmake.dataforge]
+targets = { "dataforge::dataforge" = "DataForge" }
