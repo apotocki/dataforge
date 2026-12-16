@@ -126,10 +126,16 @@ Notes:
 
 - **aes**: the first argument is the *block* size in bits; `aes(128, ...)` is AES, 192 and 256
   give the larger Rijndael blocks (classic modes only). The key size comes from the key.
-- **magma**: big-endian by default (GOST R 34.12-2015, GOST R 34.13-2015 examples). For the
-  byte order of GOST 28147-89 use `magma_qrk<std::endian::little>`. The S-box is a parameter:
-  `magma_default_sbox` (id-tc26-gost-28147-param-Z), `magma_sbox_test`, `magma_sbox_CryptoPro_A`
-  ... `_D`, `magma_sbox_informational`, `magma_sbox_cental_bank_rf`.
+- **magma**: big-endian by default (GOST R 34.12-2015, GOST R 34.13-2015 examples). GOST 28147-89
+  is `magma_qrk<std::endian::little>{ key, ecb(padding_type::none), magma_sbox_CryptoPro_A }`: the
+  block as two little-endian words N1 (bytes 0..3), N2 (bytes 4..7), the output N2 || N1, the key words
+  little-endian, as Botan, gost-engine and Crypto++ (checked with Botan's vectors); every block mode
+  over it follows. The S-box is a parameter, the rows K1 to K8: `magma_default_sbox`
+  (id-tc26-gost-28147-param-Z), `magma_sbox_CryptoPro_A` ... `_D` (id-Gost28147-89-CryptoPro-A..D-ParamSet),
+  `magma_sbox_gost28147_test` (id-Gost28147-89-TestParamSet), `magma_sbox_test` and
+  `magma_sbox_cental_bank_rf` (the same table: id-GostR3411-94-TestParamSet, the Bank of Russia's),
+  `magma_sbox_informational` (id-GostR3411-94-CryptoProParamSet). The gamma mode of GOST 28147-89 (CNT)
+  and the CryptoPro key meshing (RFC 4357) are not provided yet.
 - **rc5 / rc6**: `W` is the word size, 16, 32 or 64 bits; RC5-32/12 is `rc5<32>(12, key, mode)`,
   RC6 is `rc6<32>(20, key, mode)`.
 - **blowfish**: `cm = false` is the standard (big-endian) Blowfish; `cm = true` reads the

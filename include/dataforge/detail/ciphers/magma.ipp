@@ -36,7 +36,10 @@ void magma_cipher<DerivedT, Endianness>::expand_key(std::span<const unsigned cha
 template <typename DerivedT, std::endian Endianness>
 void magma_cipher<DerivedT, Endianness>::encrypt_block(const word_type* in, word_type* out) noexcept
 {
-	word_type a = in[1], b = in[0];
+	// a is the half the round function takes. GOST R 34.12-2015 (big-endian words): a0, the last 4 bytes of the
+	// block; GOST 28147-89 (little-endian words, as Botan, gost-engine, Crypto++): N1, the first 4 bytes
+	constexpr bool gost89 = cipher_endianness() == std::endian::little;
+	word_type a = gost89 ? in[0] : in[1], b = gost89 ? in[1] : in[0];
 
 	word_type const* pk = key_begin();
 	for (int i = 0; i < 24; ++i) {
@@ -53,14 +56,18 @@ void magma_cipher<DerivedT, Endianness>::encrypt_block(const word_type* in, word
 		b ^= tmp;
 		std::swap(a, b);
 	}
-	out[0] = a;
-	out[1] = b;
+	// GOST 28147-89: N2 || N1, the halves of the last round not swapped back
+	out[0] = gost89 ? b : a;
+	out[1] = gost89 ? a : b;
 }
 
 template <typename DerivedT, std::endian Endianness>
 void magma_cipher<DerivedT, Endianness>::decrypt_block(const word_type* in, word_type* out) noexcept
 {
-	word_type a = in[1], b = in[0];
+	// a is the half the round function takes. GOST R 34.12-2015 (big-endian words): a0, the last 4 bytes of the
+	// block; GOST 28147-89 (little-endian words, as Botan, gost-engine, Crypto++): N1, the first 4 bytes
+	constexpr bool gost89 = cipher_endianness() == std::endian::little;
+	word_type a = gost89 ? in[0] : in[1], b = gost89 ? in[1] : in[0];
 
 	word_type const* pk = key_begin();
 	for (int i = 0; i < 8; ++i) {
@@ -77,8 +84,9 @@ void magma_cipher<DerivedT, Endianness>::decrypt_block(const word_type* in, word
 		b ^= tmp;
 		std::swap(a, b);
 	}
-	out[0] = a;
-	out[1] = b;
+	// GOST 28147-89: N2 || N1, the halves of the last round not swapped back
+	out[0] = gost89 ? b : a;
+	out[1] = gost89 ? a : b;
 }
 
 template <typename DerivedT, std::endian Endianness>

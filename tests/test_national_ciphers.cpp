@@ -5,7 +5,7 @@
     License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
-// National standard block ciphers: LEA, HIGHT (Korea), Kalyna (Ukraine), SIMON and SPECK (NSA)
+// National standard block ciphers: LEA, HIGHT (Korea), Kalyna (Ukraine), SIMON and SPECK (NSA), GOST 28147-89
 #include "test_common.hpp"
 #include "test_cipher_utils.hpp"
 
@@ -14,6 +14,7 @@
 #include "dataforge/ciphers/kalyna.hpp"
 #include "dataforge/ciphers/simon.hpp"
 #include "dataforge/ciphers/speck.hpp"
+#include "dataforge/ciphers/magma.hpp"
 #if DATAFORGE_TEST_FULL_SUITE
 
 namespace dataforge {
@@ -3106,6 +3107,99 @@ void simon_test()
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | simon64(std::span{ key }.first(20), ecb()) / int8, msg, 8), "simon64: wrong key size, 12 or 16 bytes expected");
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | simon128(std::span{ key }.first(8), ecb()) / int8, msg, 16), "simon128: wrong key size, 16, 24 or 32 bytes expected");
 }
+
+// ---- GOST 28147-89: magma_qrk<std::endian::little>
+
+namespace {
+
+struct gost89_vector { const unsigned char (&sbox)[8][16]; const char* key; const char* pt; const char* ct; };
+
+// Botan src/tests/data/block/gost_28147.vec: id-GostR3411-94-TestParamSet, id-GostR3411-94-CryptoProParamSet
+const gost89_vector gost89_vectors[] = {
+    { magma_sbox_test, "BE5EC2006CFF9DCF52354959F1FF0CBFE95061B5A648C10387069C25997C0672", "0DF82802B741A292", "07F9027DF7F7DF89" },
+    { magma_sbox_test, "B385272AC8D72A5A8B344BC80363AC4D09BF58F41F540624CBCB8FDCF55307D7", "1354EE9C0A11CD4C", "4FB50536F960A7B1" },
+    { magma_sbox_test, "AEE02F609A35660E4097E546FD3026B032CD107C7D459977ADF489BEF2652262", "6693D492C4B0CC39", "670034AC0FA811B5" },
+    { magma_sbox_test, "320E9D8422165D58911DFC7D8BBB1F81B0ECD924023BF94D9DF7DCF7801240E0", "99E2D13080928D79", "8118FF9D3B3CFE7D" },
+    { magma_sbox_test, "C9F703BBBFC63691BFA3B7B87EA8FD5E8E8EF384EF733F1A61AEF68C8FFA265F", "D1E787749C72814C", "A083826A790D3E0C" },
+    { magma_sbox_test, "728FEE32F04B4C654AD7F607D71C660C2C2670D7C999713233149A1C0C17A1F0", "D4C05323A4F7A7B5", "4D1F2E6B0D9DE2CE" },
+    { magma_sbox_test, "35FC96402209500FCFDEF5352D1ABB038FE33FC0D9D58512E56370B22BAA133B", "8742D9A05F6A3AF6", "2F3BB84879D11E52" },
+    { magma_sbox_test, "D416F630BE65B7FE150656183370E07018234EE5DA3D89C4CE9152A03E5BFB77", "F86506DA04E41CB8", "96F0A5C77A04F5CE" },
+    { magma_sbox_test, "67C6697351FF4AEC29CDBAABF2FBE3467CC254F81BE8E78D765A2E63339FC99A", "66320DB73158A35A", "4732FE56B7854AF7" },
+    { magma_sbox_test, "255D051758E95ED4ABB2CDC69BB454110E827441213DDC8770E93EA141E1FC67", "3E017E97EADC6B96", "4CDDBE526625E368" },
+    { magma_sbox_test, "8F385C2AECB03BFB32AF3C54EC18DB5C021AFE43FBFAAA3AFB29D1E6053C7C94", "75D8BE6189F95CBB", "4FD8C167F5C05C76" },
+    { magma_sbox_test, "A8990F95B1EBF1B305EFF700E9A13AE5CA0BCBD0484764BD1F231EA81C7B64C5", "14735AC55E4B7963", "DFCD9EFC3FA9BAFB" },
+    { magma_sbox_test, "3B706424119E09DCAAD4ACF21B10AF3B33CDE3504847155CBB6F2219BA9B7DF5", "0BE11A1C7F23F829", "E0BB12ECA3001350" },
+    { magma_sbox_test, "FA7F444FD5D2002D294B96C34DC57D297ED55FDA3214D99BD79F7A0EF8972DF2", "167241EC4441196D", "2361B9315757145A" },
+    { magma_sbox_test, "8DAF30DA74AD04F28263CCB577A6504E45CB5C3D628A2F79FC706540B27EAD3F", "2EDD19A28A1D950C", "0B4CB6EE4CDBC46E" },
+    { magma_sbox_test, "8161C1F80712474CDDA3893F2DB8B829291D69DB9C161ACAF3336C7D51018AD2", "634BCA6A5D11B73A", "990D426E1415B346" },
+    { magma_sbox_test, "B5407AE2F9320C225075FDEC8C17B67F4A22FD9B24876D87D238F13049A86AFE", "E9E4E1E217ED0467", "83F7B229D74D5068" },
+    { magma_sbox_test, "620153EE18096E622B6BFE4FF26BD6C4A3C8F4ED705FEB5943CC3B5AB93FC11C", "40140A581D78BB49", "D48ADCE9AE2DF9A7" },
+    { magma_sbox_informational, "FA7F444FD5D2002D294B96C34DC57D297ED55FDA3214D99BD79F7A0EF8972DF2", "167241EC4441196D", "A4BA7733087BF46B" },
+    { magma_sbox_informational, "8DAF30DA74AD04F28263CCB577A6504E45CB5C3D628A2F79FC706540B27EAD3F", "2EDD19A28A1D950C", "9F5F0C9271672126" },
+    { magma_sbox_informational, "8161C1F80712474CDDA3893F2DB8B829291D69DB9C161ACAF3336C7D51018AD2", "634BCA6A5D11B73A", "68E44CBA27E3B0C3" },
+    { magma_sbox_informational, "B5407AE2F9320C225075FDEC8C17B67F4A22FD9B24876D87D238F13049A86AFE", "E9E4E1E217ED0467", "0B9B79E1AFE9D61F" },
+    { magma_sbox_informational, "620153EE18096E622B6BFE4FF26BD6C4A3C8F4ED705FEB5943CC3B5AB93FC11C", "40140A581D78BB49", "5C960D01D404702D" },
+    { magma_sbox_informational, "3AD1D828517CC8B001F0CA84010B3A0968AF11272336DE5A91A7AD69B49E7EEE", "705616C1D3DE72D4", "C934D4A3CDF6725C" },
+    { magma_sbox_informational, "CE3C58CF4893D9B042EAD76520B5C0B15C6D1A100B99FF7BEF153DC2F4AF96C2", "EBEF9233826BE3C4", "E29B5234B9903B4B" },
+    { magma_sbox_informational, "55BA2A7570EA26CC5741DD62DADCDEC9F11B8CE5CA22A8B5113AE993A5CC58FA", "87826FF76C95C3C3", "ABDC9E8C2A556516" },
+    { magma_sbox_informational, "D6A025B07C037A6E1E0653E828FB9E3A3587CDDA5325D4DAA743D113D995D6AF", "35FC60B2FFDA201E", "391DD791413EAF33" },
+    { magma_sbox_informational, "E07306086FA442A42B107F7F355359DD972BF070C0C71FF5C37FA7C259C7E039", "3BE742AA8B844EB7", "06798A7B621A4F7F" },
+};
+
+template <typename ModeT>
+std::string gost89_run(bool encrypt, const unsigned char (&sbox)[8][16], std::vector<unsigned char> const& key, ModeT mode,
+    std::vector<unsigned char> const& data)
+{
+    std::vector<unsigned char> out;
+    magma_qrk<std::endian::little> q{ std::span{ key }, mode, sbox };
+    if (encrypt) (quark_push_iterator{ int8 | q / int8, std::back_inserter(out) } << data).finish();
+    else (quark_push_iterator{ int8 / q | int8, std::back_inserter(out) } << data).finish();
+    return to_hex(out);
+}
+
+std::string lower(std::string s)
+{
+    for (auto& c : s) if (c >= 'A' && c <= 'F') c = static_cast<char>(c - 'A' + 'a');
+    return s;
+}
+
+}
+
+TEST(gost28147, botan_vectors)
+{
+    for (auto const& v : gost89_vectors) {
+        SCOPED_TRACE(v.key);
+        const auto key = from_hex(v.key);
+        EXPECT_EQ(gost89_run(true, v.sbox, key, ecb(padding_type::none), from_hex(v.pt)), lower(v.ct));
+        EXPECT_EQ(gost89_run(false, v.sbox, key, ecb(padding_type::none), from_hex(v.ct)), lower(v.pt));
+    }
+}
+
+TEST(gost28147, param_sets_and_modes)
+{
+    const auto key = from_hex("202122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F");
+    const auto pt = from_hex("00112233445566778899AABBCCDDEEFF");
+    // id-Gost28147-89-CryptoPro-A-ParamSet, ECB, two blocks
+    EXPECT_EQ(gost89_run(true, magma_sbox_CryptoPro_A, key, ecb(padding_type::none), pt), "0f256e26922afab1e29a6bf3c13e5e29");
+    EXPECT_EQ(gost89_run(false, magma_sbox_CryptoPro_A, key, ecb(padding_type::none), from_hex("0f256e26922afab1e29a6bf3c13e5e29")), to_hex(pt));
+    // the modes take the block's bytes: CBC with IV 0001020304050607 (computed with a model of gost-engine's
+    // gostcrypt that passes the Botan vectors above)
+    const auto iv = from_hex("0001020304050607");
+    EXPECT_EQ(gost89_run(true, magma_sbox_CryptoPro_A, key, cbc(iv, padding_type::none), pt), "50e1cb1fc97799d15283a23b52016730");
+    EXPECT_EQ(gost89_run(false, magma_sbox_CryptoPro_A, key, cbc(iv, padding_type::none), from_hex("50e1cb1fc97799d15283a23b52016730")), to_hex(pt));
+    // id-Gost28147-89-TestParamSet (gost-engine's Gost28147_TestParamSet), by the same model
+    EXPECT_EQ(gost89_run(true, magma_sbox_gost28147_test, key, ecb(padding_type::none), pt), "6ca195f35d612fe7bc12e463086a1e9f");
+    EXPECT_EQ(gost89_run(true, magma_sbox_gost28147_test, from_hex("BE5EC2006CFF9DCF52354959F1FF0CBFE95061B5A648C10387069C25997C0672"),
+        ecb(padding_type::none), from_hex("0DF82802B741A292")), "ad24e13a2e51f0ae");
+    // round trips of the stream-like modes
+    const auto msg = from_hex("000102030405060708090a0b0c0d0e0f10111213141516");
+    auto rt = [&](auto mode) {
+        const auto ct = from_hex(gost89_run(true, magma_sbox_CryptoPro_A, key, mode, msg));
+        EXPECT_EQ(gost89_run(false, magma_sbox_CryptoPro_A, key, mode, ct), to_hex(msg));
+    };
+    rt(cfb(iv)); rt(ofb(iv)); rt(ctr(iv)); rt(cbc(iv, padding_type::pkcs));
+}
+
 }
 
 #endif
