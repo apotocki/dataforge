@@ -107,7 +107,9 @@ DataForge combines multiple types of data transformations in one consistent fram
   128-EIA3 and the ZUC-256 MAC
 - Encrypted private keys: PBES2 (PBKDF2 / scrypt with AES, SM4, Triple DES, DES; the GOST schemes of RFC 9337 with
   CTR-ACPKM), PBES1 and the PBE of PKCS#12 for old files
-- Key derivation and password hashing: PBKDF2, HKDF, scrypt, Argon2 (d, i, id), belt-krp, HChaCha20, HSalsa20
+- Key derivation and password hashing: PBKDF2, HKDF, scrypt, Argon2 (d, i, id), bcrypt ($2a$ / $2b$ / $2y$),
+  EVP_BytesToKey (`openssl enc`), belt-krp, HChaCha20, HSalsa20
+- Tokens: Fernet (AES-128-CBC with HMAC-SHA256)
 - Public key: X25519, X448 (RFC 7748); `crypto_box` and the sealed boxes of NaCl / libsodium; Ed25519, Ed25519ctx,
   Ed25519ph, Ed448, Ed448ph (RFC 8032); ECDSA (RFC 6979
   deterministic or random k) and ECDH on P-224, P-256, P-384, P-521, secp256k1, brainpoolP256r1 / P384r1 / P512r1; GOST R

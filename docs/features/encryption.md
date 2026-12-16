@@ -405,6 +405,29 @@ The key export of R 1323565.1.017-2018 (used by RFC 9189 and RFC 9337): CTR (GOS
 IV || 0..0) under K_enc of the key and OMAC(K_mac, IV || key); the IV is half a block (8 bytes for Kuznyechik, 4 for
 Magma), K_enc and K_mac 32 bytes. `kimp15: integrity check failed` (`std::runtime_error`) if the MAC differs.
 
+### Fernet
+
+```cpp
+#include "dataforge/ciphers/fernet.hpp"
+
+auto key = fernet_key_decode("cw_0x689RpI-jtRR7oE8h_eQsKImvJapLeSbXpwF4e4=");  // 32 bytes
+std::string token = fernet_encrypt(key, plaintext, now, rng);                // a random IV
+std::string t2 = fernet_encrypt(key, plaintext, iv16, timestamp);            // the IV given
+auto [plain, ts] = fernet_decrypt(key, token);                               // fernet_plaintext
+auto r = fernet_decrypt(key, token, now, 3600);                              // at most an hour old
+fernet_token f = fernet_parse(token);                                        // version, timestamp, iv, ciphertext, hmac
+```
+
+The Fernet specification (github.com/fernet/spec, `cryptography.fernet` of PyCA): the first 16 bytes of the key
+sign (HMAC-SHA256), the last 16 encrypt (AES-128-CBC with PKCS#7); the token is the url-safe base64 (with `=`
+padding) of 0x80, the 64-bit big-endian timestamp, the IV, the ciphertext and the HMAC of all that. The
+timestamps are seconds of the Unix epoch given by the caller: nothing reads a clock. The token may be written
+without the padding and with whitespace around it. Decryption checks the version, the length and the HMAC
+(constant time) before it decrypts; any failure is `fernet: invalid token` (`std::runtime_error`), without
+saying which check failed. With a TTL, a token older than `ttl` seconds is `fernet: token expired` (checked
+after the HMAC), and a timestamp more than 60 seconds in the future (the clock skew of the specification) is an
+invalid token. A key that is not 32 bytes or an IV that is not 16 throws `std::invalid_argument`.
+
 ### MGM
 
 ```cpp
@@ -604,6 +627,8 @@ lookup tables (as the AES implementation of the library) and no AES instructions
 | `kdf_gostr3411_2012_256(key, label, seed)`, `kdf_tree_gostr3411_2012_256(key, label, seed, size, r = 1)` | `hashes/gost_kdf.hpp` | the KDFs of R 50.1.113-2016 (RFC 7836 4.4, 4.5) on HMAC-Streebog-256: 32 bytes; `size` bytes of HMAC(K, [i]_r \|\| label \|\| 00 \|\| seed \|\| [L]) |
 | `int8 \| scrypt(salt, N, r, p, size)` | `hashes/scrypt.hpp` | scrypt (RFC 7914): a key of `size` bytes from the password; N a power of 2 (the cost), r the block size, p the parallelization; the memory is 128 r N bytes |
 | `int8 \| argon2id(salt, passes, memory_kib, lanes, size)`, also with `secret, ad`; `argon2i`, `argon2d` | `hashes/argon2.hpp` | Argon2 version 1.3 (RFC 9106): the raw tag of `size` bytes (at least 4) from the password; the salt is at least 8 bytes. `argon2id(argon2_version::v10, salt, ...)`: the older version 1.0 (0x10) of the reference implementation |
+| `evp_bytes_to_key(hash, password, salt, count, key_len, iv_len)` | `hashes/evp_kdf.hpp` | EVP_BytesToKey of OpenSSL (`openssl enc` without `-pbkdf2`): `{ key, iv }`; the salt empty or 8 bytes; functions only |
+| `bcrypt_hash(password, salt16, cost, version = v2b)`, `bcrypt_verify(password, s)` | `hashes/bcrypt.hpp` | bcrypt (OpenBSD): the 60-character `$2b$<cost>$...` string; cost 4 to 31; functions only |
 | `int8 \| kmac128(key, size, custom = {})`, `kmac256`, `kmacxof128`, `kmacxof256` | `hashes/kmac.hpp` | KMAC and KMACXOF (NIST SP 800-185): a tag of `size` bytes, a key of any length, an optional customization string |
 | `int8 \| blake3_keyed(key, size = 32)`, `int8 \| blake3_derive_key(context, size = 32)` | `hashes/blake3.hpp` | BLAKE3 keyed_hash (a 32-byte key) and derive_key (the input is the key material); `blake3(size = 32)` is the hash; any output size |
 | `int8 \| skein512(bits, key)`, `skein256`, `skein1024` | `hashes/skein.hpp` | Skein-MAC (Skein 1.3) with a key of any length; without a key the Skein hash; the output size in bits |
@@ -682,6 +707,52 @@ std::string tag;                                           // the same through a
 (quark_push_iterator{ int8 | argon2id(salt, 3, 64 * 1024, 4, 32) | base16l, std::back_inserter(tag) }
     << password).finish();
 ```
+
+The key of `openssl enc` without `-pbkdf2` (and of the old encrypted PEM files) is EVP_BytesToKey:
+D_1 = H^count(password || salt), D_i = H^count(D_(i-1) || password || salt), cut into the key and the IV.
+`openssl enc` takes count 1 and SHA-256 (MD5 before OpenSSL 1.1.0; `-md` chooses). The salt is empty
+(`-nosalt`) or 8 bytes, count at least 1, key_len + iv_len from 1 to 1024 (`std::invalid_argument`
+otherwise). The file of `openssl enc` is `Salted__`, the salt, the ciphertext; or only the ciphertext:
+
+```cpp
+#include "dataforge/hashes/evp_kdf.hpp"
+#include "dataforge/hashes/sha2.hpp"
+
+auto [salt, payload] = openssl_salted_split(file);           // no "Salted__": an empty salt, payload = file
+auto k = evp_bytes_to_key(sha256, password, salt, 1, 32, 16); // k.key, k.iv: AES-256-CBC
+(quark_push_iterator{ int8 / aes(128, k.key, cbc(k.iv, padding_type::pkcs)) | int8, std::back_inserter(plain) }
+    << payload).finish();
+auto file2 = openssl_salted_join(salt, payload);             // an empty salt: no header
+auto k2 = evp_bytes_to_key(md5, password, {}, 1, 32, 16);     // -md md5 -nosalt
+```
+
+`openssl_salted_split` throws `std::runtime_error` (`openssl enc: the salt header is truncated`) for data
+that begins with `Salted__` but is shorter than 16 bytes. OpenSSL 3 writes no header when the salt is given
+with `-S`. EVP_BytesToKey with count 1 is a weak password hash: use it to read and write the files of
+`openssl enc`, not for new formats.
+
+bcrypt (Provos, Mazieres; OpenBSD) is EksBlowfish with 2^cost rounds of the key schedule, written as the
+modular crypt string `$2b$<cost>$<22 characters of the salt><31 of the hash>` in bcrypt's base64
+(`./A-Za-z0-9`):
+
+```cpp
+#include "dataforge/hashes/bcrypt.hpp"
+
+std::string s = bcrypt_hash(password, salt16, 12);                          // "$2b$12$..."
+std::string s2 = bcrypt_hash(password, 12, bcrypt_version::v2b, rng);       // a random salt (rng: pubkey_random)
+bool ok = bcrypt_verify(password, s);                                       // constant-time comparison
+bcrypt_parts p = bcrypt_parse(s);                                           // version, cost, salt[16], hash[23]
+bcrypt_hash(password, salt16, 31, bcrypt_version::v2b, progress);           // with a progress callback
+```
+
+The password is taken as bytes; a NUL is appended and at most 72 bytes of the key are used, as in the
+reference: a longer password counts by its first 72 bytes. `$2b$` and `$2y$` are the same algorithm; `$2a$` is
+the same up to 254 bytes and, for longer passwords, wraps the length modulo 256 as OpenBSD did before 2b (a
+255-byte password becomes its first byte repeated). `$2x$` (the sign bug of crypt_blowfish) is rejected. The
+cost is 4 to 31, every step doubles the time: cost 31 takes days, so the progress callback (a step per round,
+total 2^cost, called every 16 rounds) can cancel with `operation_cancelled`. A wrong salt size or cost and a
+malformed string throw `std::invalid_argument`. The S-box lookups depend on the password: not constant time
+against cache timing, as every table-driven bcrypt.
 
 KMAC and SipHash are streaming MACs like HMAC: the key (and the customization string of KMAC)
 is read when the converter is made, and one converter authenticates many messages. KMAC binds the
