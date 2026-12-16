@@ -181,11 +181,14 @@ concept IntegralBasedQuark = is_int_qrk_v<typename T::int_qrk_t, BitSzV>;
 template <typename T>
 concept SomeIntegralBasedQuark = sizeof(typename T::int_qrk_t) > 0;
 
-// A text encoding of bytes (base16, base32, base58, base64, ascii85, z85, ...). Such quarks are
-// 8-bit integral quarks (their output is characters), but after `be` or `le` they take the bytes:
-// `int16 | be | base64` is the Base64 of the big-endian bytes.
+// A text encoding of bytes (base16, base32, base58, base64, ascii85, z85, ...). Such a quark is a
+// representation of its own, not an integral quark: `int8 | base64` encodes the bytes, `base64 | int8`
+// decodes the text, and after `be` or `le` it takes the bytes (`int16 | be | base64` is the Base64 of
+// the big-endian bytes). To go on with the text itself as bytes, say so: `int8 | base64 / int8 | sha256`
+// hashes the Base64 text. So `rc4(key) | base64` (the reverse converter of rc4 into "bytes") does not
+// compile: `rc4(key) / int8 | base64` is meant.
 template <typename T>
-concept BytesEncodingQuark = SomeIntegralBasedQuark<T> && requires { typename T::bytes_encoding_tag; };
+concept BytesEncodingQuark = requires { typename T::bytes_encoding_tag; };
 
 // The converter of `int8 | ToQuarkT`, created with another source quark (`be`, `le`).
 template <typename CvtT>

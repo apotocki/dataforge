@@ -85,8 +85,7 @@ public:
 };
 
 // `base64 | be`: the text is decoded into bytes
-template <SomeIntegralBasedQuark FromQuarkT, typename ToEHT>
-requires BytesEncodingQuark<FromQuarkT>
+template <BytesEncodingQuark FromQuarkT, typename ToEHT>
 struct cvt_resolver<FromQuarkT, be_qrk<ToEHT>>
 {
     using type = bytes_dest_adapter<typename cvt_resolver<FromQuarkT, int_qrk<8, ToEHT>>::type>;

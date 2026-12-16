@@ -198,6 +198,25 @@ TEST(BitwiseTest, runtime_chain)
     }
 }
 
+TEST(BitwiseTest, chains)
+{
+    // `q / int8` takes the output as bytes; the text encodings are not bytes either (`xor_key(k) | base16l`
+    // and `base16l | sha256` do not compile: there is no such conversion)
+    const bytes in = { 0x01, 0x02, 0x03 };
+    std::string hex;
+    (quark_push_iterator{ int8 | xor_key(bytes{ 0x10 }) / int8 | base16l, std::back_inserter(hex) } << in).finish();
+    EXPECT_EQ(hex, "111213");
+
+    bytes out;
+    (quark_push_iterator{ base16l | int8 / xor_key(bytes{ 0x10 }) | int8, std::back_inserter(out) } << hex).finish();
+    EXPECT_EQ(out, in);
+
+    // the hex text "010203" as bytes, each ^ 0x01: '0' -> '1', '1' -> '0', '2' -> '3', '3' -> '2'
+    std::string text;
+    (quark_push_iterator{ int8 | base16l / int8 | xor_key(bytes{ 0x01 }) / int8, std::back_inserter(text) } << in).finish();
+    EXPECT_EQ(text, "101312");
+}
+
 TEST(BitwiseTest, key_lifetime)
 {
     // the converter copies the key

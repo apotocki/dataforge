@@ -67,6 +67,9 @@ int8 | aes(128, key, cbc(iv, padding_type::pkcs)) / int8 | base16l   // encrypt,
 base16l | int8 / aes(128, key, cbc(iv, padding_type::pkcs)) | int8   // un-hex, then decrypt
 ```
 
+Without the `/ int8`, `aes(...) | base16l` does not compile. The text encodings are such
+representations too, not bytes: `int8 | base16l / int8 | sha256` hashes the hex text.
+
 More in [Pipelines](advanced/pipelines.md).
 
 The bitwise operations of a hex editor (`basic/bitwise.hpp`) are such byte-to-byte quarks; the

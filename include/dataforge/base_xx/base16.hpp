@@ -12,9 +12,9 @@
 namespace dataforge {
 
 template <typename ErrorHandlerT = void>
-struct base16_qrk : int_qrk<8, ErrorHandlerT>
+struct base16_qrk : cvt_qrk<ErrorHandlerT>
 {
-    using cvt_quark_t = int_qrk<8, ErrorHandlerT>;
+    using cvt_quark_t = cvt_qrk<ErrorHandlerT>;
     using bytes_encoding_tag = void; // a text encoding of bytes: `be | base16` encodes the be bytes
 
     bool ulet;
