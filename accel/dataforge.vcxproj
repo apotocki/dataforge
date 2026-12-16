@@ -27,6 +27,8 @@
     <ClInclude Include="..\include\dataforge\base_xx\base64.hpp" />
     <ClInclude Include="..\include\dataforge\base_xx\z85.hpp" />
     <ClInclude Include="..\include\dataforge\basic\buffer.hpp" />
+    <ClInclude Include="..\include\dataforge\basic\linearize.hpp" />
+    <ClInclude Include="..\include\dataforge\basic\ostream_sink.hpp" />
     <ClInclude Include="..\include\dataforge\basic\filter.hpp" />
     <ClInclude Include="..\include\dataforge\basic\group.hpp" />
     <ClInclude Include="..\include\dataforge\basic\mapper.hpp" />
@@ -99,6 +101,7 @@
     <ClInclude Include="..\include\dataforge\detail\base_xx\z85_to_bytes_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\be_to_i.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\buffer_pusher.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\basic\linearizer.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\enumerator_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\filter.hpp" />
     <ClInclude Include="..\include\dataforge\detail\basic\grouper.hpp" />
@@ -261,6 +264,7 @@
     <ClInclude Include="..\include\dataforge\detail\utility\gmac.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\message_converter.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\concepts.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\utility\output_patch.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\counter.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\data_ops.hpp" />
     <ClInclude Include="..\include\dataforge\detail\utility\digest_base.hpp" />

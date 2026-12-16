@@ -114,6 +114,12 @@
     <ClInclude Include="..\include\dataforge\basic\buffer.hpp">
       <Filter>dataforge\basic</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\basic\linearize.hpp">
+      <Filter>dataforge\basic</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\basic\ostream_sink.hpp">
+      <Filter>dataforge\basic</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\basic\filter.hpp">
       <Filter>dataforge\basic</Filter>
     </ClInclude>
@@ -328,6 +334,9 @@
       <Filter>dataforge\detail\basic</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\basic\buffer_pusher.hpp">
+      <Filter>dataforge\detail\basic</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\basic\linearizer.hpp">
       <Filter>dataforge\detail\basic</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\basic\enumerator_pusher.hpp">
@@ -607,6 +616,9 @@
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\concepts.hpp">
+      <Filter>dataforge\detail\utility</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\utility\output_patch.hpp">
       <Filter>dataforge\detail\utility</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\utility\data_ops.hpp">

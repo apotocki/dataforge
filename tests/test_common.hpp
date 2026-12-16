@@ -355,5 +355,6 @@ void deflate_test();
 void bzip2_test();
 void lzma_test();
 void lz4_test();
+void output_patch_test();
 
 }

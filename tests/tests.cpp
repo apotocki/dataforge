@@ -151,6 +151,7 @@ TEST(DataforgeTest, deflate) { deflate_test(); }
 TEST(DataforgeTest, bzip2) { bzip2_test(); }
 TEST(DataforgeTest, lzma) { lzma_test(); }
 TEST(DataforgeTest, lz4) { lz4_test(); }
+TEST(DataforgeTest, output_patch) { output_patch_test(); }
 
 #endif // DATAFORGE_TEST_FULL_SUITE
 

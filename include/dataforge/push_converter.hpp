@@ -12,6 +12,7 @@
 #include <memory>
 
 #include "detail/quarks.hpp"
+#include "detail/utility/output_patch.hpp"
 
 namespace dataforge {
 
@@ -24,7 +25,21 @@ struct last_consumer
     template <typename DataT>
     inline void operator()(DataT val) const
     {
-        if constexpr (requires{
+        if constexpr (std::is_same_v<DataT, output_patch>) {
+            if constexpr (requires { base(val); }) {
+                base(val);
+            } else {
+                static_assert(dependent_false<DataT>,
+                    "The pipeline patches its output (output_patch): write it to a seekable sink "
+                    "(ostream_sink) or end the pipeline with the `linearized` quark.");
+            }
+        }
+        else if constexpr (std::is_same_v<DataT, output_commit>) {
+            if constexpr (requires { base(val); }) {
+                base(val);
+            } // else: an output that takes no patches has nothing to commit
+        }
+        else if constexpr (requires{
             *base = val;
         }) {
             *base = val;
