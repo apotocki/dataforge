@@ -404,11 +404,66 @@ void arj_write_test()
         if (m) { EXPECT_LT(r.entries[2].entry.compressed_size, text.size() / 4); }
     }
 
+    // data compressed by the caller: the archive is the same as when the archiver compresses them
+    // (the encoder does not depend on the portions); the caller keeps the compressed stream only if
+    // it is smaller, else writes the original with method 0
+    auto write_one = [](arj_entry const& e, std::string const& data, bool precompressed) {
+        std::string out;
+        auto it = quark_push_iterator(int8 | arj() | linearized, std::back_inserter(out));
+        if (precompressed) it << arj_compressed_entry_begin{ e }; else it << arj_entry_begin{ e };
+        it << std::span{ data.data(), data.size() };
+        it.finish();
+        return out;
+    };
+    for (auto const& [name, data] : { sets[3], sets[6] }) { // text16: compresses; random: does not
+        for (unsigned m = 1; m <= 4; ++m) {
+            arj_entry e = make_entry(name, m);
+            std::string by_archiver = write_one(e, data, false);
+            std::string c = encode(m, data, data.size());
+            if (c.size() < data.size()) {
+                arj_entry ce = e;
+                ce.original_size = static_cast<uint32_t>(data.size());
+                ce.crc = read(by_archiver, by_archiver.size()).entries[0].entry.crc;
+                std::string archive = write_one(ce, c, true);
+                EXPECT_EQ(archive, by_archiver) << name << ", method " << m;
+                read_archive r = read(archive, archive.size());
+                EXPECT_TRUE(r.entries[0].data == data);
+                EXPECT_EQ(r.entries[0].entry.method, m);
+            } else {
+                EXPECT_EQ(name, "random");
+                std::string archive = write_one(make_entry(name, 0), data, false);
+                read_archive r = read(archive, archive.size());
+                EXPECT_EQ(r.entries[0].entry.method, 0);
+                EXPECT_EQ(r.entries[0].entry.compressed_size, data.size());
+                EXPECT_TRUE(r.entries[0].data == data);
+            }
+        }
+    }
+
     // errors
     {
         std::string out;
         auto it = quark_push_iterator(int8 | arj() | linearized, std::back_inserter(out));
         EXPECT_THROW(it << "data"_sp, std::runtime_error); // before an entry
+    }
+    {
+        std::string out;
+        auto it = quark_push_iterator(int8 | arj() | linearized, std::back_inserter(out));
+        arj_entry d = make_entry("d", 1, arj_file_type::directory);
+        EXPECT_THROW(it << arj_compressed_entry_begin{ d }, std::runtime_error);
+    }
+    {
+        std::string out;
+        auto it = quark_push_iterator(int8 | arj() | linearized, std::back_inserter(out));
+        arj_entry e = make_entry("stored", 0);
+        e.original_size = 5;
+        it << arj_compressed_entry_begin{ e } << "abc"_sp;
+        try {
+            it.finish();
+            ADD_FAILURE() << "no error for stored data of a wrong size";
+        } catch (std::exception const& ex) {
+            EXPECT_STREQ(ex.what(), "arj: stored data of another size than the original size");
+        }
     }
     EXPECT_EQ(write_error({ { make_entry("a", 9), "x" } }), "arj: unsupported compression method");
     EXPECT_EQ(write_error({ { make_entry(std::string(3000, 'n'), 1), "x" } }), "arj: the name or the comment is too long");

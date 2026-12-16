@@ -43,8 +43,16 @@
 //     it.finish();
 //
 // The times are stored as given: give UNIX times with host_os = arj_host_os::unix_os, DOS times
-// otherwise. An empty file is stored with method 0. A file that does not compress is still written
-// with the method asked for (ARJ itself would store it).
+// otherwise. An empty file is stored with method 0; otherwise the entry is written with the method
+// asked for, whatever the result: choosing method 0 for data that does not compress is the caller's
+// decision (int8 | arj_codec(method) tells the compressed size).
+//
+// Data compressed by the caller is written as is when the entry begins with
+// arj_compressed_entry_begin: its entry gives the method, original_size and crc (of the original
+// data), the data that follow are the compressed stream (int8 | arj_codec(method)), and only their
+// size is counted. So a caller that compressed a file to see whether it shrinks does not compress it
+// twice: it writes the compressed stream this way, or the original with method 0. The archiver does
+// not check the stream against the size and the CRC (an archive reader does).
 //
 // arj_codec(method, original_size) | int8 decodes one raw compressed stream of an entry (the data
 // after the entry's headers), push and pull. The stream has no end marker: the original size is
@@ -157,6 +165,7 @@ struct arj_entry : arj_header_base
 
 struct arj_archive_begin { arj_archive_header const& header; };
 struct arj_entry_begin { arj_entry const& entry; };
+struct arj_compressed_entry_begin { arj_entry const& entry; }; // writing only: see above
 struct arj_entry_end { arj_entry const& entry; };
 struct arj_archive_end {};
 
