@@ -39,7 +39,8 @@ version = "~> 79.1"
 recipe = "apotocki/googletest"
 version = "~> 1.18"
 
-# pubkey/rsa.hpp (C++23): the arbitrary-precision arithmetic of RSA, numetron, from a private recipe (its source pinned
-# to a commit of numetron in the recipe). To build a numetron checkout instead, add: source = { path = "../numetron" }
+# pubkey/rsa.hpp, dsa.hpp, dh.hpp (C++23): their arbitrary-precision arithmetic, numetron. To build a numetron checkout
+# instead, add: source = { path = "../numetron" }
 [deps.numetron]
-recipe = { git = "https://git.e-poison.com/sasha/recipes.git", rev = "cc90953b7ea2428598a8988a097967edd6519931", path = "numetron" }
+recipe = "apotocki/numetron"
+version = "~> 0.1.1"
