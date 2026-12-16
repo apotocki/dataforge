@@ -7,10 +7,11 @@
 ==============================================================================*/
 #pragma once
 
-// The decoder of the ARJ compression methods, written from the description of the format:
+// The decoder of the ARJ compression methods:
 //   method 0: stored;
 //   methods 1-3: LZ77 with a 26624-byte window, the literals and lengths and the distances coded with
-//     static Huffman codes sent per block (the scheme of Haruhiko Okumura's ar002, as in LHA -lh5-);
+//     static Huffman codes sent per block, decoded as in Haruhiko Okumura's public-domain ar002
+//     (the scheme of LHA -lh5-);
 //   method 4: LZ77 with the same window and simple variable-length codes ("fastest").
 // The stream has no end marker: decoding stops when the original size is reached.
 
