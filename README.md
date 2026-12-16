@@ -1,11 +1,14 @@
 [![Windows MSVC Tests](https://github.com/apotocki/dataforge/actions/workflows/msvc-tests.yml/badge.svg)](https://github.com/apotocki/dataforge/actions/workflows/msvc-tests.yml)
 [![Linux GCC Tests](https://github.com/apotocki/dataforge/actions/workflows/linux-tests.yml/badge.svg)](https://github.com/apotocki/dataforge/actions/workflows/linux-tests.yml)
 [![macOS Tests](https://github.com/apotocki/dataforge/actions/workflows/macos-tests.yml/badge.svg)](https://github.com/apotocki/dataforge/actions/workflows/macos-tests.yml)
+[![Docs](https://github.com/apotocki/dataforge/actions/workflows/docs.yml/badge.svg)](https://apotocki.github.io/dataforge/)
 # DataForge
 
 **DataForge** is a modern C++20 header-only library for building declarative, composable data transformation pipelines.  
 It provides both push (output) and pull (input) iterator-based interfaces for applying arbitrary chains of conversions, including encoding, decoding, compression, encryption, hashing, and Unicode operations.  
 Transformations are described using *quarks* — small, composable objects that can be chained together with the `|` operator.
+
+**Documentation:** https://apotocki.github.io/dataforge/ (the sources are in [docs/](docs/)).
 
 ## Quick Example
 

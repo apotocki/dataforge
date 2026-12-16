@@ -12,9 +12,26 @@ theme:
     - content.code.copy
     - content.code.annotate
     - toc.integrate
+  # light, dark, or the system's choice; the toggle in the header cycles them
   palette:
-    primary: indigo
-    accent: blue
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
   font:
     text: Roboto
     code: JetBrains Mono
