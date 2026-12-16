@@ -122,7 +122,7 @@ inline void le_copy(SrcT const* vsrc, size_t n, T* buffer, size_t soffset = 0)
         {
             // a word written whole is not read (it may be uninitialized)
             T dest = (j == 0 && n + soffset >= (i + 1) * k) ? T(0) : buffer[i];
-            for (auto shift = SrcBitC * j; j < (std::min)(k, (int)(n + soffset - i * k)); ++j, shift += SrcBitC) {
+            for (auto shift = SrcBitC * j; j < static_cast<size_t>((std::min)(k, (int)(n + soffset - i * k))); ++j, shift += SrcBitC) {
                 dest = ((~(mask << shift)) & dest) | ((T(*src++) & mask) << shift);
             }
             buffer[i] = dest;
@@ -150,7 +150,7 @@ inline void le_fill(T* buffer, size_t boffset, int val, size_t cnt)
         for (size_t i = boffset / k, j = boffset % k; i < (cnt + boffset + k - 1) / k; ++i, j = 0)
         {
             T dest = buffer[i];
-            for (auto shift = 8 * j; j < (std::min)(k, (int)(cnt + boffset - i * k)); ++j, shift += 8) {
+            for (auto shift = 8 * j; j < static_cast<size_t>((std::min)(k, (int)(cnt + boffset - i * k))); ++j, shift += 8) {
                 dest = ((~(mask << shift)) & dest) | (tval << shift);
             }
             buffer[i] = dest;

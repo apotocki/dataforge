@@ -324,7 +324,7 @@ void pbe_test()
     }
 
     // their schemes, read without the password; written again with the same salt and IV, the same file
-    struct expected { pbe_legacy legacy; pbes2_cipher cipher; pbes2_prf prf; size_t salt, iv; };
+    struct expected { pbe_legacy legacy; pbes2_cipher cipher{}; pbes2_prf prf{}; size_t salt = 0, iv = 0; };
     const expected schemes[] = {
         { pbe_legacy::none, pbes2_cipher::sm4_cbc, pbes2_prf::hmac_sm3, 16, 16 },
         { pbe_legacy::none, pbes2_cipher::des_ede3_cbc, pbes2_prf::hmac_sha256, 16, 8 },

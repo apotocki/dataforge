@@ -110,20 +110,19 @@ public:
     template <typename QrkT>
     static state* create(QrkT const& qrk, bool compressing)
     {
-        LZ4F_preferences_t prefs = {
-            { 
-                qrk.blockSizeID,
-                qrk.block_linked ? LZ4F_blockLinked : LZ4F_blockIndependent,
-                qrk.checksum ? LZ4F_contentChecksumEnabled : LZ4F_noContentChecksum,
-                LZ4F_frame,
-                0 /* unknown content size */, 0 /* no dictID */ 
-                , qrk.block_checksum ? LZ4F_blockChecksumEnabled : LZ4F_noBlockChecksum
-            },
-            qrk.compression_level, /* compression level; 0 == default */
-            0,   /* autoflush */
-            0,   /* favor decompression speed */
-            // the rest zero: reserved[3] before lz4 1.11, nbWorkers, reserved1 and reserved0 since
-        };
+        // zero first: the fields after favorDecSpeed differ between the lz4 versions (reserved[3] before 1.11,
+        // nbWorkers, reserved1, reserved0 since)
+        LZ4F_preferences_t prefs{};
+        prefs.frameInfo.blockSizeID = qrk.blockSizeID;
+        prefs.frameInfo.blockMode = qrk.block_linked ? LZ4F_blockLinked : LZ4F_blockIndependent;
+        prefs.frameInfo.contentChecksumFlag = qrk.checksum ? LZ4F_contentChecksumEnabled : LZ4F_noContentChecksum;
+        prefs.frameInfo.frameType = LZ4F_frame;
+        prefs.frameInfo.contentSize = 0; // unknown
+        prefs.frameInfo.dictID = 0;
+        prefs.frameInfo.blockChecksumFlag = qrk.block_checksum ? LZ4F_blockChecksumEnabled : LZ4F_noBlockChecksum;
+        prefs.compressionLevel = qrk.compression_level; // 0 == default
+        prefs.autoFlush = 0;
+        prefs.favorDecSpeed = 0;
         
         size_t bsz = qrk.buffer_size;
         if (bsz == (std::numeric_limits<size_t>::max)()) {

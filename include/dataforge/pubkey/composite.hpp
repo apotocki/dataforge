@@ -190,7 +190,7 @@ bytes representative(cspan ph, cspan ctx)
 // the traditional parts
 
 template <typename PartT>
-bytes part_generate(pubkey_random const& rng, progress_callback const& progress)
+bytes part_generate(pubkey_random const& rng, [[maybe_unused]] progress_callback const& progress)
 {
     if constexpr (is_rsa<PartT>) {
         require_rsa<PartT>();
@@ -217,7 +217,7 @@ bytes part_generate(pubkey_random const& rng, progress_callback const& progress)
 }
 
 template <typename TagT, typename PartT>
-bytes part_sign(cspan sk, cspan m, pubkey_random const& rng, progress_callback const& progress)
+bytes part_sign(cspan sk, cspan m, [[maybe_unused]] pubkey_random const& rng, progress_callback const& progress)
 {
     if constexpr (is_rsa<PartT>) {
         require_rsa<PartT>();
