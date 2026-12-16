@@ -6,7 +6,7 @@
 api = 1
 library = "dataforge"
 name = "dataforge"
-version = "0.1.0"
+version = "0.1.1"
 revision = 1
 license = "BSL-1.0"
 license-files = ["LICENSE_1_0.txt"]
@@ -21,7 +21,7 @@ cxx-standard = ">= 20"
 # version 0.0.0 stands for "never published": the first publication is VERSION.0.
 [source]
 git = "https://github.com/apotocki/dataforge"
-commit = "cfa5b5011fb13dc7a581cd8fac596b107ab90c5b"
+commit = "4a68c35f4111b476e3c1ab4b10505fa3919e1c45"
 
 [platforms]
 supported = ["linux"]
