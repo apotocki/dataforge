@@ -3179,18 +3179,19 @@ TEST(gost28147, param_sets_and_modes)
 {
     const auto key = from_hex("202122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F");
     const auto pt = from_hex("00112233445566778899AABBCCDDEEFF");
-    // id-Gost28147-89-CryptoPro-A-ParamSet, ECB, two blocks
+    // gost-engine 3.0.2 (OpenSSL 3.5.5): CRYPT_PARAMS=<param set> openssl enc -engine gost -gost89-cbc -nopad -K .. -iv ..
+    // (ECB: one block with a zero IV); id-Gost28147-89-CryptoPro-A-ParamSet, ECB, two blocks
     EXPECT_EQ(gost89_run(true, magma_sbox_CryptoPro_A, key, ecb(padding_type::none), pt), "0f256e26922afab1e29a6bf3c13e5e29");
     EXPECT_EQ(gost89_run(false, magma_sbox_CryptoPro_A, key, ecb(padding_type::none), from_hex("0f256e26922afab1e29a6bf3c13e5e29")), to_hex(pt));
-    // the modes take the block's bytes: CBC with IV 0001020304050607 (computed with a model of gost-engine's
-    // gostcrypt that passes the Botan vectors above)
+    // the modes take the block's bytes: CBC with IV 0001020304050607
     const auto iv = from_hex("0001020304050607");
     EXPECT_EQ(gost89_run(true, magma_sbox_CryptoPro_A, key, cbc(iv, padding_type::none), pt), "50e1cb1fc97799d15283a23b52016730");
     EXPECT_EQ(gost89_run(false, magma_sbox_CryptoPro_A, key, cbc(iv, padding_type::none), from_hex("50e1cb1fc97799d15283a23b52016730")), to_hex(pt));
-    // id-Gost28147-89-TestParamSet (gost-engine's Gost28147_TestParamSet), by the same model
+    // id-Gost28147-89-TestParamSet (gost-engine's Gost28147_TestParamSet)
     EXPECT_EQ(gost89_run(true, magma_sbox_gost28147_test, key, ecb(padding_type::none), pt), "6ca195f35d612fe7bc12e463086a1e9f");
     EXPECT_EQ(gost89_run(true, magma_sbox_gost28147_test, from_hex("BE5EC2006CFF9DCF52354959F1FF0CBFE95061B5A648C10387069C25997C0672"),
         ecb(padding_type::none), from_hex("0DF82802B741A292")), "ad24e13a2e51f0ae");
+    EXPECT_EQ(gost89_run(true, magma_sbox_gost28147_test, key, cbc(iv, padding_type::none), pt), "b9dfcab00c1146c0315f62ca2873837c");
     // round trips of the stream-like modes
     const auto msg = from_hex("000102030405060708090a0b0c0d0e0f10111213141516");
     auto rt = [&](auto mode) {
