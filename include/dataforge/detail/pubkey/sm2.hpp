@@ -114,6 +114,17 @@ typename CurveT::elem private_scalar(CurveT const& c, std::span<const unsigned c
     return d;
 }
 
+// a given ephemeral private key of the key exchange: 32 bytes, a scalar in [1, n - 1]
+template <typename CurveT>
+typename CurveT::elem ephemeral_scalar(CurveT const& c, std::span<const unsigned char> r)
+{
+    using elem = typename CurveT::elem;
+    if (r.size() != fsize) throw std::invalid_argument("sm2: wrong ephemeral private key size, 32 bytes expected");
+    const elem k = elem::from_be(r.data(), r.size());
+    if (k.is_zero() || compare(k, c.fn().modulus()) >= 0) throw std::invalid_argument("sm2: wrong ephemeral private key, it must be in [1, n - 1]");
+    return k;
+}
+
 // the public key from its encoding (04 || x || y, x || y, 02 / 03 || x)
 template <typename CurveT>
 typename CurveT::affine public_point(CurveT const& c, std::span<const unsigned char> key)

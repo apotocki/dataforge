@@ -737,6 +737,35 @@ void sm2_test()
         EXPECT_EQ(kb.expected_confirmation, ka.confirmation);
     }
 
+    // the same with the ephemeral private keys given explicitly
+    {
+        const auto da = from_hex(kex_vector[0]), db = from_hex(kex_vector[2]);
+        sm2_key_exchange a{ da, "ALICE123@YAHOO.COM", true, sm2_ephemeral_key, from_hex(kex_vector[1]) };
+        sm2_key_exchange b{ db, "BILL456@YAHOO.COM", false, sm2_ephemeral_key, from_hex(kex_vector[3]) };
+        const auto ka = a.compute(sm2_public_key(db), "BILL456@YAHOO.COM", b.ephemeral_key(), 48);
+        const auto kb = b.compute(sm2_public_key(da), "ALICE123@YAHOO.COM", a.ephemeral_key(), 48);
+        EXPECT_EQ(to_hex(ka.key), kex_vector[4]);
+        EXPECT_EQ(to_hex(kb.key), kex_vector[4]);
+        EXPECT_EQ(to_hex(kb.confirmation), kex_vector[5]);
+        EXPECT_EQ(ka.expected_confirmation, kb.confirmation);
+        EXPECT_EQ(to_hex(ka.confirmation), kex_vector[6]);
+        EXPECT_EQ(kb.expected_confirmation, ka.confirmation);
+        // the same R as the replayed generator
+        sm2_key_exchange ar{ da, "ALICE123@YAHOO.COM", true, fixed_random(kex_vector[1]) };
+        EXPECT_EQ(a.ephemeral_key(), ar.ephemeral_key());
+
+        // r in [1, n - 1]
+        const char* n = "fffffffeffffffffffffffffffffffff7203df6b21c6052b53bbf40939d54123";
+        const char* nm1 = "fffffffeffffffffffffffffffffffff7203df6b21c6052b53bbf40939d54122";
+        const std::string one(63, '0');
+        EXPECT_NO_THROW((sm2_key_exchange{ da, "A", true, sm2_ephemeral_key, from_hex(nm1) }));
+        EXPECT_NO_THROW((sm2_key_exchange{ da, "A", true, sm2_ephemeral_key, from_hex(one + "1") }));
+        EXPECT_THROW_PREFIX((sm2_key_exchange{ da, "A", true, sm2_ephemeral_key, from_hex(one + "0") }), "sm2: wrong ephemeral private key");
+        EXPECT_THROW_PREFIX((sm2_key_exchange{ da, "A", true, sm2_ephemeral_key, from_hex(n) }), "sm2: wrong ephemeral private key");
+        EXPECT_THROW_PREFIX((sm2_key_exchange{ da, "A", true, sm2_ephemeral_key, from_hex(std::string(64, 'f')) }), "sm2: wrong ephemeral private key");
+        EXPECT_THROW_PREFIX((sm2_key_exchange{ da, "A", true, sm2_ephemeral_key, from_hex(std::string(62, '1')) }), "sm2: wrong ephemeral private key"); // 31 bytes
+    }
+
     // random keys: round trips in all the formats, the pull iterator
     for (int i = 0; i < 4; ++i) {
         const auto priv = sm2_generate_private_key();
@@ -990,6 +1019,37 @@ void sm9_test()
         EXPECT_EQ(ka.expected_confirmation, kb.confirmation);
         EXPECT_EQ(to_hex(ka.confirmation), "195d1b7256ba7e0e67c71202a25f8c94ff8241702c2f55d613ae1c6b98215172"); // SA
         EXPECT_EQ(kb.expected_confirmation, ka.confirmation);
+    }
+
+    // the same with the ephemeral private keys given explicitly
+    {
+        const auto ke = from_hex("0002e65b0762d042f51f0d23542b13ed8cfa2e9a0e7206361e013a283905e31f");
+        const auto ppube = sm9_encrypt_master_public_key(ke);
+        const auto da = sm9_exchange_user_key(ke, "Alice"), db = sm9_exchange_user_key(ke, "Bob");
+        const auto ra = from_hex("00005879dd1d51e175946f23b1b41e93ba31c584ae59a426ec1046a4d03b06c8");
+        const auto rb = from_hex("00018b98c44bef9f8537fb7d071b2c928b3bc65bd3d69e1eee213564905634fe");
+        sm9_key_exchange a{ da, ppube, "Alice", "Bob", true, sm9_ephemeral_key, ra };
+        sm9_key_exchange b{ db, ppube, "Bob", "Alice", false, sm9_ephemeral_key, rb, sm9_hid_exchange };
+        EXPECT_EQ(to_hex(a.ephemeral_key()), "04" + lower(sm9_ra));
+        const auto kb = b.compute(a.ephemeral_key(), 16);
+        const auto ka = a.compute(b.ephemeral_key(), 16);
+        EXPECT_EQ(to_hex(kb.key), "c5c13a8f59a97cdeae64f16a2272a9e7");
+        EXPECT_EQ(to_hex(ka.key), "c5c13a8f59a97cdeae64f16a2272a9e7");
+        EXPECT_EQ(to_hex(kb.confirmation), "3bb4bcee8139c960b4d6566db1e0d5f0b2767680e5e1bf934103e6c66e40ffee"); // SB
+        EXPECT_EQ(ka.expected_confirmation, kb.confirmation);
+        EXPECT_EQ(to_hex(ka.confirmation), "195d1b7256ba7e0e67c71202a25f8c94ff8241702c2f55d613ae1c6b98215172"); // SA
+        EXPECT_EQ(kb.expected_confirmation, ka.confirmation);
+
+        // r in [1, N - 1]
+        const char* n = "b640000002a3a6f1d603ab4ff58ec74449f2934b18ea8beee56ee19cd69ecf25";
+        const char* nm1 = "b640000002a3a6f1d603ab4ff58ec74449f2934b18ea8beee56ee19cd69ecf24";
+        const std::string zeros(63, '0');
+        EXPECT_NO_THROW((sm9_key_exchange{ da, ppube, "Alice", "Bob", true, sm9_ephemeral_key, from_hex(nm1) }));
+        EXPECT_NO_THROW((sm9_key_exchange{ da, ppube, "Alice", "Bob", true, sm9_ephemeral_key, from_hex(zeros + "1") }));
+        EXPECT_THROW_PREFIX((sm9_key_exchange{ da, ppube, "Alice", "Bob", true, sm9_ephemeral_key, from_hex(zeros + "0") }), "sm9: wrong ephemeral private key");
+        EXPECT_THROW_PREFIX((sm9_key_exchange{ da, ppube, "Alice", "Bob", true, sm9_ephemeral_key, from_hex(n) }), "sm9: wrong ephemeral private key");
+        EXPECT_THROW_PREFIX((sm9_key_exchange{ da, ppube, "Alice", "Bob", true, sm9_ephemeral_key, from_hex(std::string(64, 'f')) }), "sm9: wrong ephemeral private key");
+        EXPECT_THROW_PREFIX((sm9_key_exchange{ da, ppube, "Alice", "Bob", true, sm9_ephemeral_key, from_hex(std::string(62, '1')) }), "sm9: wrong ephemeral private key"); // 31 bytes
     }
 
     // Appendix C: key encapsulation

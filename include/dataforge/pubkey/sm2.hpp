@@ -36,6 +36,7 @@
 //     auto kb = b.compute(pub_a, id_a, a.ephemeral_key(), 16);
 //     // ka.key == kb.key; optionally B sends kb.confirmation (SB), A checks it against
 //     // ka.expected_confirmation and sends ka.confirmation (SA), B checks it against kb.expected_confirmation
+//     sm2_key_exchange a{ priv_a, id_a, true, sm2_ephemeral_key, r_a }; // a given ephemeral private key
 //
 // The user ID defaults to "1234567812345678" (GM/T 0009); a string literal is taken without its
 // terminating zero. The random numbers come from std::random_device unless an sm2_random is given
@@ -222,10 +223,22 @@ std::vector<unsigned char> sm2_decrypt_message(KT&& key, CT&& ciphertext, sm2_ci
         cipher_detail::as_byte_span(std::forward<CT>(ciphertext)), format);
 }
 
-// one party of the SM2 key exchange; the ephemeral key is made by the constructor
+// the tag of the key exchange constructors that take the ephemeral private key r (32 bytes, big-endian)
+// instead of making it: to reproduce the examples of the standards or to check other implementations
+struct sm2_ephemeral_key_t
+{
+    explicit sm2_ephemeral_key_t() = default;
+};
+inline constexpr sm2_ephemeral_key_t sm2_ephemeral_key{};
+
+// one party of the SM2 key exchange; the ephemeral key is made by the constructor, or given:
+//     sm2_key_exchange a{ priv_a, id_a, true, sm2_ephemeral_key, r_a };
+// r out of [1, n - 1] throws std::invalid_argument("sm2: wrong ephemeral private key...").
+// The private key and r are wiped by the destructor.
 class sm2_key_exchange
 {
     using curve_t = sm2_detail::curve_t;
+    static_assert(std::is_trivially_copyable_v<typename curve_t::elem>);
 
 public:
     struct result
@@ -237,15 +250,22 @@ public:
 
     template <SpanConvertible KT, typename IDT = std::string_view>
     sm2_key_exchange(KT&& key, IDT&& id, bool initiator, sm2_random const& rng = {})
-        : initiator_{ initiator }
+        : sm2_key_exchange(init_tag{}, cipher_detail::as_byte_span(std::forward<KT>(key)), sm2_detail::id_span(id), initiator)
     {
-        auto const& c = sm2_detail::curve();
-        d_ = sm2_detail::private_scalar(c, cipher_detail::as_byte_span(std::forward<KT>(key)));
-        pub_ = sm2_detail::public_of(c, d_);
-        const auto idsp = sm2_detail::id_span(id);
-        id_.assign(idsp.begin(), idsp.end());
-        r_ = sm2_detail::random_scalar(c, rng);
-        rpub_ = c.to_affine(c.mul_base(r_));
+        set_ephemeral(sm2_detail::random_scalar(sm2_detail::curve(), rng));
+    }
+
+    template <SpanConvertible KT, typename IDT, SpanConvertible RT>
+    sm2_key_exchange(KT&& key, IDT&& id, bool initiator, sm2_ephemeral_key_t, RT&& r)
+        : sm2_key_exchange(init_tag{}, cipher_detail::as_byte_span(std::forward<KT>(key)), sm2_detail::id_span(id), initiator)
+    {
+        set_ephemeral(sm2_detail::ephemeral_scalar(sm2_detail::curve(), cipher_detail::as_byte_span(std::forward<RT>(r))));
+    }
+
+    ~sm2_key_exchange()
+    {
+        kdf_detail::secure_zero(&d_, sizeof d_);
+        kdf_detail::secure_zero(&r_, sizeof r_);
     }
 
     // 04 || x || y of the ephemeral key R, to send to the peer
@@ -271,8 +291,27 @@ public:
     }
 
 private:
+    struct init_tag {};
+
+    // the long-term part; the object is complete after it, so the destructor wipes d_ if the
+    // ephemeral key then fails
+    sm2_key_exchange(init_tag, cbyte_span_t key, cbyte_span_t id, bool initiator)
+        : initiator_{ initiator }, id_(id.begin(), id.end())
+    {
+        auto const& c = sm2_detail::curve();
+        d_ = sm2_detail::private_scalar(c, key);
+        pub_ = sm2_detail::public_of(c, d_);
+    }
+
+    void set_ephemeral(typename curve_t::elem const& r)
+    {
+        auto const& c = sm2_detail::curve();
+        r_ = r;
+        rpub_ = c.to_affine(c.mul_base(r_));
+    }
+
     bool initiator_;
-    typename curve_t::elem d_, r_;
+    typename curve_t::elem d_{}, r_{};
     typename curve_t::affine pub_, rpub_;
     std::vector<unsigned char> id_;
 };

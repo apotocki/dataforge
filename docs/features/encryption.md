@@ -723,6 +723,7 @@ std::vector<unsigned char> sig, ct, pt;
 | `sm2_sign_message(priv, msg, id, format, rng)`, `sm2_verify_message(pub, msg, signature, id, format)`, `sm2_encrypt_message(pub, msg, format, rng)`, `sm2_decrypt_message(priv, ct, format)` | the same as functions; `sm2_verify_message` returns `bool` |
 | `sm2_za(pub, id)` | Z_A = SM3(ENTL \|\| ID \|\| a \|\| b \|\| xG \|\| yG \|\| xA \|\| yA) |
 | `sm2_key_exchange(priv, id, initiator, rng = {})` | one party of the key exchange (GB/T 32918.3), see below |
+| `sm2_key_exchange(priv, id, initiator, sm2_ephemeral_key, r)` | the same with the ephemeral private key r given (32 bytes, big-endian, in [1, n - 1]; otherwise `std::invalid_argument` "sm2: wrong ephemeral private key...") |
 
 The user ID defaults to `"1234567812345678"` (GM/T 0009, the default of OpenSSL 3); a string literal
 is taken without its terminating zero, any byte span works. The random numbers (k, the ephemeral
@@ -739,6 +740,10 @@ auto ka = a.compute(pub_b, "BILL456@YAHOO.COM"sv, b.ephemeral_key(), 16);
 // ka.key == kb.key (16 bytes); the optional confirmation: B sends kb.confirmation (SB), A compares it
 // with ka.expected_confirmation, sends ka.confirmation (SA), B compares it with kb.expected_confirmation
 ```
+
+A given ephemeral private key (the tag `sm2_ephemeral_key`) makes a run reproducible: the examples of
+the standard, or a check of another implementation with both sides' inputs. The private key and r
+are wiped when the object is destroyed.
 
 The arithmetic is in `detail/ecc/`: 256-bit integers in 64-bit limbs where the compiler multiplies
 64 x 64 -> 128 bits (`unsigned __int128` on GCC and Clang, `_umul128` / `__umulh` on MSVC), 32-bit
@@ -789,6 +794,7 @@ auto ptg = sm9_decrypt_message(de, "Bob", ctg, sm9_ciphertext_format::der);
 | `sm9_sign_message`, `sm9_verify_message`, `sm9_encrypt_message`, `sm9_decrypt_message` | the same as functions |
 | `sm9_wrap_key(ppube, id, klen, hid = 3, rng = {})`, `sm9_unwrap_key(de, id, ciphertext, klen)` | the key encapsulation: `{ key, ciphertext }`, the encapsulation is 64 bytes (x \|\| y) |
 | `sm9_key_exchange(key, ppube, own_id, peer_id, initiator, hid = 2, rng = {})` | one party of the key exchange: `ephemeral_key()` (65 bytes) to send, `compute(peer_ephemeral, klen)` gives `key`, `confirmation` and `expected_confirmation` as for SM2 |
+| `sm9_key_exchange(key, ppube, own_id, peer_id, initiator, sm9_ephemeral_key, r, hid = 2)` | the same with the ephemeral private key r given (32 bytes, in [1, N - 1]; otherwise "sm9: wrong ephemeral private key..."); the private key and r are wiped by the destructor |
 
 The byte order of the points and of the pairing values is the one of the standard and GmSSL (the
 coefficients of Fp2, Fp4 and Fp12 from the highest). GmSSL writes only the KDF stream with the HMAC-SM3

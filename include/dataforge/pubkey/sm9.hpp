@@ -30,7 +30,8 @@
 //
 // Also: the functions sm9_sign_message, sm9_verify_message (-> bool), sm9_encrypt_message,
 // sm9_decrypt_message; the key encapsulation sm9_wrap_key / sm9_unwrap_key; the key exchange
-// sm9_key_exchange (user keys from sm9_exchange_user_key). The hid defaults to the standard's
+// sm9_key_exchange (user keys from sm9_exchange_user_key; the ephemeral private key may be given with
+// the tag sm9_ephemeral_key). The hid defaults to the standard's
 // (1 signature, 2 key exchange, 3 encryption). An ID is a byte span; a string literal is taken
 // without its terminating zero. The encryption is the KDF stream of the standard by default, or SM4
 // (ECB and CBC with PKCS#7 padding, OFB, CFB; the mode is not in the raw ciphertext, the decryption is
@@ -291,9 +292,18 @@ std::vector<unsigned char> sm9_unwrap_key(KT&& key, IDT const& id, CT&& cipherte
     return k;
 }
 
-// one party of the SM9 key exchange; the ephemeral key is made by the constructor
+// the tag of the key exchange constructor that takes the ephemeral private key r (32 bytes, big-endian)
+using sm9_ephemeral_key_t = sm2_ephemeral_key_t;
+inline constexpr sm9_ephemeral_key_t sm9_ephemeral_key{};
+
+// one party of the SM9 key exchange; the ephemeral key is made by the constructor, or given:
+//     sm9_key_exchange a{ da, ppube, "Alice", "Bob", true, sm9_ephemeral_key, r_a };
+// r out of [1, N - 1] throws std::invalid_argument("sm9: wrong ephemeral private key...").
+// The private key and r are wiped by the destructor.
 class sm9_key_exchange
 {
+    static_assert(std::is_trivially_copyable_v<sm9_detail::g2_affine> && std::is_trivially_copyable_v<sm9_detail::elem>);
+
 public:
     struct result
     {
@@ -306,16 +316,25 @@ public:
     template <SpanConvertible KT, SpanConvertible MKT, typename IDT, typename PIDT>
     sm9_key_exchange(KT&& key, MKT&& master_key, IDT const& own_id, PIDT const& peer_id, bool initiator,
         unsigned char hid = sm9_hid_exchange, sm9_random const& rng = {})
-        : initiator_{ initiator }
+        : sm9_key_exchange(init_tag{}, cipher_detail::as_byte_span(std::forward<KT>(key)), cipher_detail::as_byte_span(std::forward<MKT>(master_key)),
+            sm2_detail::id_span(own_id), sm2_detail::id_span(peer_id), initiator)
     {
-        de_ = sm9_detail::g2_point(cipher_detail::as_byte_span(std::forward<KT>(key)), "private key");
-        ppube_ = sm9_detail::g1_point(cipher_detail::as_byte_span(std::forward<MKT>(master_key)), "master public key");
-        const auto a = sm2_detail::id_span(own_id), b = sm2_detail::id_span(peer_id);
-        own_id_.assign(a.begin(), a.end());
-        peer_id_.assign(b.begin(), b.end());
-        r_ = sm9_detail::random_scalar(rng);
-        auto const& c = sm9_detail::engine().g1();
-        rpub_ = c.to_affine(c.mul(r_, sm9_detail::user_public(ppube_, peer_id_, hid)));
+        set_ephemeral(sm9_detail::random_scalar(rng), hid);
+    }
+
+    template <SpanConvertible KT, SpanConvertible MKT, typename IDT, typename PIDT, SpanConvertible RT>
+    sm9_key_exchange(KT&& key, MKT&& master_key, IDT const& own_id, PIDT const& peer_id, bool initiator,
+        sm9_ephemeral_key_t, RT&& r, unsigned char hid = sm9_hid_exchange)
+        : sm9_key_exchange(init_tag{}, cipher_detail::as_byte_span(std::forward<KT>(key)), cipher_detail::as_byte_span(std::forward<MKT>(master_key)),
+            sm2_detail::id_span(own_id), sm2_detail::id_span(peer_id), initiator)
+    {
+        set_ephemeral(sm9_detail::scalar_of(cipher_detail::as_byte_span(std::forward<RT>(r)), "ephemeral private key"), hid);
+    }
+
+    ~sm9_key_exchange()
+    {
+        kdf_detail::secure_zero(&de_, sizeof de_);
+        kdf_detail::secure_zero(&r_, sizeof r_);
     }
 
     // 04 || x || y of R, to send to the peer
@@ -330,11 +349,29 @@ public:
     }
 
 private:
+    struct init_tag {};
+
+    // the long-term part; the object is complete after it, so the destructor wipes de_ if the
+    // ephemeral key then fails
+    sm9_key_exchange(init_tag, cbyte_span_t key, cbyte_span_t master_key, cbyte_span_t own_id, cbyte_span_t peer_id, bool initiator)
+        : initiator_{ initiator }, own_id_(own_id.begin(), own_id.end()), peer_id_(peer_id.begin(), peer_id.end())
+    {
+        ppube_ = sm9_detail::g1_point(master_key, "master public key");
+        de_ = sm9_detail::g2_point(key, "private key");
+    }
+
+    void set_ephemeral(sm9_detail::elem const& r, unsigned char hid)
+    {
+        r_ = r;
+        auto const& c = sm9_detail::engine().g1();
+        rpub_ = c.to_affine(c.mul(r_, sm9_detail::user_public(ppube_, peer_id_, hid)));
+    }
+
     bool initiator_;
-    sm9_detail::g2_affine de_;
-    sm9_detail::g1_affine ppube_, rpub_;
-    sm9_detail::elem r_;
     std::vector<unsigned char> own_id_, peer_id_;
+    sm9_detail::g2_affine de_{};
+    sm9_detail::g1_affine ppube_, rpub_;
+    sm9_detail::elem r_{};
 };
 
 }
