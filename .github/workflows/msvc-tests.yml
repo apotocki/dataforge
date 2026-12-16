@@ -1,10 +1,10 @@
 name: Windows MSVC Tests
 
 on:
-  push:
-    branches: [ main ]
+  # main's pushes are tested by publish.yml, which calls this workflow
   pull_request:
     branches: [ main ]
+  workflow_call:
 
 env:
   # the otok release to install, e.g. 0.5.14; empty: the latest release (never a release candidate)
@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install otok
         shell: pwsh
@@ -60,7 +60,7 @@ jobs:
             "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Cache otok
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
             path: ${{ env.OTOK_CACHE_DIR }}
             key: otok-${{ runner.os }}-${{ steps.msvc.outputs.version }}-${{ hashFiles('otok.toml', 'otok.lock') }}
@@ -77,7 +77,7 @@ jobs:
       # the whole logs of failed builds (otok prints only their end) and what the sandbox refused
       - name: Upload logs of failed builds
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
             name: otok-failed-builds
             path: |
@@ -87,7 +87,7 @@ jobs:
             if-no-files-found: ignore
 
       - name: Set up MSBuild
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@v3
 
       - name: Build solution
         run: msbuild dataforge.slnx /p:Configuration=Release /p:Platform=x64

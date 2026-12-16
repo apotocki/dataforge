@@ -156,6 +156,29 @@ See [docs/features/encryption.md](docs/features/encryption.md) for the API and t
 - Shifts and rotations of each byte or of the whole data as one bit string (`basic/bitwise.hpp`)
 
 
+## Using DataForge with otok
+
+DataForge is published in the [otok](https://github.com/otok-dev/otok) index as `apotocki/dataforge` (Windows, Linux,
+Apple platforms, Android): its headers, product `DataForge`.
+
+```toml
+[deps.dataforge]
+recipe = "apotocki/dataforge"
+version = "~> 0.1"
+```
+
+The recipe has no dependencies. A few headers need other libraries. Add the ones you use to your own `otok.toml`
+(or take them from your system), and name their products beside `DataForge`:
+
+| Headers | Library (otok recipe) | Product |
+|---|---|---|
+| `compression/deflate.hpp` | `apotocki/zlib` (Windows, Linux; on Apple platforms and Android the system's `libz`) | `ZLIB` |
+| `compression/bzip2.hpp` | `apotocki/bzip2` | `BZip2` |
+| `compression/lz4.hpp` | `apotocki/lz4` | `LZ4` |
+| `compression/lzma.hpp` | `apotocki/lzma` | `LZMA` |
+| `unicode/icu.hpp` | `apotocki/icu4c` | `ICU` |
+| `pubkey/rsa.hpp`, `dsa.hpp`, `dh.hpp`; the RSA, DSA and DH types of `any_key.hpp`, `any_pubkey.hpp`, `composite.hpp` (C++23) | `apotocki/numetron` (≥ 0.1.1) | `Numetron` |
+
 ## Installation for Running Tests
 
 The library itself is **header-only** — nothing needs to be built for use in your projects.  

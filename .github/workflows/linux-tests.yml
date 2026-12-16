@@ -1,8 +1,11 @@
 name: Linux Tests
 
 on:
+  # main's pushes are tested by publish.yml, which calls this workflow
   push:
+    branches-ignore: [main]
   pull_request:
+  workflow_call:
 
 jobs:
   build-linux:
@@ -10,10 +13,12 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Install dependencies
       run: |
+        # the runner image's repository of Microsoft's packages (none needed here) may refuse apt (403 for Ubuntu 26.04)
+        grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
         sudo apt update
         sudo apt install -y cmake g++ \
           libz-dev libicu-dev libbz2-dev liblz4-dev liblzma-dev \

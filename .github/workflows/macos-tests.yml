@@ -1,8 +1,11 @@
 name: macOS Tests
 
 on:
+  # main's pushes are tested by publish.yml, which calls this workflow
   push:
+    branches-ignore: [main]
   pull_request:
+  workflow_call:
 
 jobs:
   build-macos:
@@ -10,7 +13,7 @@ jobs:
 
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Install dependencies
       run: |
