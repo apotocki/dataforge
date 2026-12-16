@@ -403,7 +403,7 @@ section size must be a multiple of N bytes`.
 (`magma_qrk<std::endian::little>`; with the big-endian one they do not compile), with the CryptoPro key
 meshing (RFC 4357 section 2.3.2) as an option, off by default:
 
-- `gost89_cnt(iv8, km = key_meshing::none)`: the gamma mode (гаммирование, gost-engine's `gost89-cnt`): not
+- `gost89_cnt(iv8, km = key_meshing::none)`: the gamma mode (РіР°РјРјРёСЂРѕРІР°РЅРёРµ, gost-engine's `gost89-cnt`): not
   CTR: S = E_K(IV) once, then for each block S.w0 += 0x01010101 (mod 2^32), S.w1 += 0x01010104
   (mod 2^32 - 1), w0 and w1 the little-endian words of bytes 0..3 and 4..7, and the gamma E_K(S);
 - `cfb(iv8, km)`: 64-bit CFB (gost-engine's `gost89`); `cfb(iv8)` without `km` is the CFB of the block modes,
@@ -429,7 +429,7 @@ and `gost-mac` with every parameter set, `id-Gost28147-89-TestParamSet` too; the
 Errors (when the converter is made): `gost89: the key must be 32 bytes`, `gost89: wrong IV size, 8 bytes
 expected`.
 
-The MAC of GOST 28147-89 (имитовставка, gost-engine's `gost-mac`) is in `ciphers/gost89_mac.hpp`:
+The MAC of GOST 28147-89 (РёРјРёС‚РѕРІСЃС‚Р°РІРєР°, gost-engine's `gost-mac`) is in `ciphers/gost89_mac.hpp`:
 
 ```cpp
 // openssl dgst -engine gost -mac gost-mac -macopt hexkey:... (CryptoPro-A, with the meshing, a 4-byte tag)
