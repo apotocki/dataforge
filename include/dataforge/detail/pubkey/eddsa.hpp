@@ -11,7 +11,9 @@
 // the curves of edwards.hpp; the sign and verify quarks shared by curve25519.hpp and curve448.hpp.
 // Not constant-time.
 
+#include <algorithm>
 #include <array>
+#include <cassert>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -380,9 +382,10 @@ std::array<unsigned char, 32> x25519(std::span<const unsigned char> k, std::span
 {
     auto const& f = curve25519<LimbT>().fp();
     using elem = typename std::remove_cvref_t<decltype(f)>::elem;
+    assert(k.size() == 32 && u.size() == 32); // checked by x25519(), x25519_public_key()
     unsigned char kb[32], ub[32];
-    std::copy(k.begin(), k.end(), kb);
-    std::copy(u.begin(), u.end(), ub);
+    std::copy_n(k.data(), sizeof(kb), kb);
+    std::copy_n(u.data(), sizeof(ub), ub);
     kb[0] &= 248;
     kb[31] &= 127;
     kb[31] |= 64;
@@ -401,8 +404,9 @@ std::array<unsigned char, 56> x448(std::span<const unsigned char> k, std::span<c
 {
     auto const& f = curve448<LimbT>().fp();
     using elem = typename std::remove_cvref_t<decltype(f)>::elem;
+    assert(k.size() == 56 && u.size() == 56); // checked by x448(), x448_public_key()
     unsigned char kb[56];
-    std::copy(k.begin(), k.end(), kb);
+    std::copy_n(k.data(), sizeof(kb), kb);
     kb[0] &= 252;
     kb[55] |= 128;
     elem ks = elem::from_le(kb, 56);

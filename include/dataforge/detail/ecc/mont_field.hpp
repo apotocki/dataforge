@@ -212,7 +212,7 @@ private:
         if (c || compare(x, m_) >= 0) ecc_detail::sub(x, x, m_);
     }
 
-    elem m_, one_, r2_;
+    elem m_, one_{}, r2_;
     LimbT n0_;
     size_t bits_;
 };

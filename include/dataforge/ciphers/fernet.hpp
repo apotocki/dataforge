@@ -174,8 +174,9 @@ inline std::string encrypt(cspan key, cspan plaintext, cspan iv, uint64_t timest
     if (iv.size() != 16) throw std::invalid_argument("fernet: the IV must be 16 bytes");
     bytes d;
     d.reserve(1 + 8 + 16 + plaintext.size() + 16 + 32);
-    d.push_back(0x80);
-    for (int i = 7; i >= 0; --i) d.push_back(static_cast<unsigned char>(timestamp >> (8 * i)));
+    unsigned char head[9] = { 0x80 }; // the version, then the timestamp, big-endian
+    for (int i = 0; i < 8; ++i) head[1 + i] = static_cast<unsigned char>(timestamp >> (8 * (7 - i)));
+    d.insert(d.end(), head, head + 9);
     d.insert(d.end(), iv.begin(), iv.end());
     const auto ct = run(int8 | aes(128, key.subspan(16, 16), cbc(iv, padding_type::pkcs)) / int8, plaintext);
     d.insert(d.end(), ct.begin(), ct.end());

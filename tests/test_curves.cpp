@@ -253,9 +253,9 @@ void check_x(std::span<const x_vector> vectors, const char* iter1, const char* i
         auto r = from_hex(x_fn<LimbT, SzV>(k, u));
         u = k;
         k = r;
-        if (i == 1) EXPECT_EQ(to_hex(k), iter1);
+        if (i == 1) { EXPECT_EQ(to_hex(k), iter1); }
     }
-    if (iterations == 1000) EXPECT_EQ(to_hex(k), iter1000);
+    if (iterations == 1000) { EXPECT_EQ(to_hex(k), iter1000); }
 }
 
 // the RFC 8032 vectors with the limb type: the public key, the signature, the verification

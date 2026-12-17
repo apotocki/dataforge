@@ -181,7 +181,7 @@ public:
 
 private:
     size_t chunk_bytes() const noexcept { return blocks_compressed_ * block_len + buf_len_; }
-    uint_least32_t start_flag() const noexcept { return blocks_compressed_ ? 0 : chunk_start; }
+    uint_least32_t start_flag() const noexcept { return blocks_compressed_ ? 0u : static_cast<uint_least32_t>(chunk_start); }
 
     void load_block(uint_least32_t* words) const noexcept
     {

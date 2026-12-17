@@ -68,7 +68,7 @@ public:
     }
 
     size_t finished = 0;
-    output_element_type cached;
+    output_element_type cached{};
 
     template <typename ProviderT>
     std::span<const output_element_type> pull(std::span<const input_element_type>& input, ProviderT p)

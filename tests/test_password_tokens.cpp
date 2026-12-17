@@ -164,7 +164,7 @@ TEST(bcrypt, vectors)
         EXPECT_TRUE(bcrypt_verify(v.password, v.hash));
         std::string wrong{ v.password };
         wrong += 'x';
-        if (v.password.size() < 72) EXPECT_FALSE(bcrypt_verify(wrong, v.hash));
+        if (v.password.size() < 72) { EXPECT_FALSE(bcrypt_verify(wrong, v.hash)); }
     }
 }
 

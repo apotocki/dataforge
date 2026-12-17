@@ -243,8 +243,7 @@ private:
     void start()
     {
         if constexpr (pure) {
-            hm_.reset();
-            if (sig_.size() != TagT::signature_size) return;
+            if (sig_.size() != TagT::signature_size) { hm_.reset(); return; }
             const cspan pk{ pk_ };
             hm_.emplace(cspan{ sig_ }.subspan(0, TagT::n), pk.subspan(0, TagT::n), pk.subspan(TagT::n));
             hm_->input(prefix(0, options_));

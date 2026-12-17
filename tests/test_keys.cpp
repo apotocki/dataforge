@@ -82,7 +82,7 @@ void check_openssl_key(TagT const& tag, std::string_view priv_hex, std::string_v
         EXPECT_EQ(k.algorithm, TagT::name);
         EXPECT_EQ(to_hex(k.private_key), priv_hex);
         EXPECT_EQ(to_hex(k.public_key), pub_hex);
-        if (blocks[0].label == "EC PRIVATE KEY") EXPECT_EQ(ec_private_key_to_pem(tag, priv), sec1);
+        if (blocks[0].label == "EC PRIVATE KEY") { EXPECT_EQ(ec_private_key_to_pem(tag, priv), sec1); }
 
         // the compressed public key in SubjectPublicKeyInfo
         const auto cpub = compressed_public(tag, priv);
@@ -528,7 +528,7 @@ void gost_keys_test()
         keys_detail::with_key_type(der_detail::der_oid("1.2.643.7.1.1.1.1"), gost_params(a.paramset, a.digest),
             [&](auto tag) { name = decltype(tag)::name; });
         EXPECT_EQ(name, a.name);
-        if (std::string_view{ a.name } == "gost256b") EXPECT_EQ(read_public_key(der).public_key, pub_b);
+        if (std::string_view{ a.name } == "gost256b") { EXPECT_EQ(read_public_key(der).public_key, pub_b); }
     }
     const auto pub_512a = gost_public_key(gost_512_a, le_number(15, 64));
     EXPECT_EQ(read_public_key(spki_with(gost_alg("1.2.643.7.1.1.1.2", "1.2.643.7.1.2.1.2.1", "1.2.643.7.1.1.2.3"), pub_512a)).algorithm, "gost512a");
@@ -560,7 +560,7 @@ void check_gost_engine_key(TagT const& tag, std::string_view d_be, std::string_v
     EXPECT_EQ(k.algorithm, TagT::name);
     EXPECT_EQ(k.private_key, d);
     EXPECT_EQ(k.public_key, pub);
-    if (same_der) EXPECT_EQ(public_key_to_der(k), pem_decode(spki, "PUBLIC KEY")); // as gost-engine derives it
+    if (same_der) { EXPECT_EQ(public_key_to_der(k), pem_decode(spki, "PUBLIC KEY")); } // as gost-engine derives it
     k = read_public_key(pem_decode(spki, "PUBLIC KEY"));
     EXPECT_EQ(k.algorithm, TagT::name);
     EXPECT_EQ(k.public_key, pub);

@@ -84,8 +84,8 @@ protected:
     /// valid bytes in m_buffer
     size_t buffer_size_;
 
-    /// bytes not processed yet
-    uint_least8_t buffer_[max_block_size];
+    /// bytes not processed yet (zeroed: a copy of the context copies the whole buffer)
+    uint_least8_t buffer_[max_block_size] = {};
 
     uint_least8_t pad_;
 

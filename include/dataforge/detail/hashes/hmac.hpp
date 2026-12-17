@@ -104,7 +104,7 @@ public:
             std::memcpy(k, q.key.data(), q.key.size());
         }
 
-        unsigned char pad[max_block_size];
+        unsigned char pad[max_block_size] = {};
         for (size_t i = 0; i < bsize; ++i) pad[i] = k[i] ^ 0x36u;
         inner_init_.input(pad, bsize);
         for (size_t i = 0; i < bsize; ++i) pad[i] = k[i] ^ 0x5cu;

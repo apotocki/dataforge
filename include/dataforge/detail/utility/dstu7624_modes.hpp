@@ -61,6 +61,12 @@ inline void store_le(const uint_least64_t* w, size_t bsz, unsigned char* p) noex
     }
 }
 
+// Kalyna's blocks: 16, 32 or 64 bytes (max_words words), what the buffers of the modes hold
+inline void check_block_size(size_t bsz)
+{
+    if (bsz % 16 || bsz > 8 * max_words) throw std::logic_error("DSTU 7624: wrong block size " + std::to_string(bsz));
+}
+
 // the low terms of the reduction polynomial for a block of bsz bytes
 inline uint_least64_t poly(size_t bsz) noexcept
 {
@@ -123,6 +129,7 @@ template <typename CipherT>
 void kgcm_tag(CipherT& c, const unsigned char* a, size_t alen, const unsigned char* d, size_t dlen, unsigned char* tag)
 {
     const size_t bsz = c.block_size();
+    check_block_size(bsz);
     unsigned char blk[64] = {};
     uint_least64_t h[max_words], b[max_words] = {}, t[max_words];
     c.encrypt_bytes(blk, blk);
@@ -402,6 +409,7 @@ private:
     const char* run(CipherT& c, std::vector<unsigned char>& data) const
     {
         const size_t bsz = c.block_size();
+        dstu7624_detail::check_block_size(bsz);
         if (data.size() % bsz) return "DSTU 7624 XTS: the data must be a multiple of the block size";
         unsigned char t[64], blk[64];
         uint_least64_t tw[dstu7624_detail::max_words];

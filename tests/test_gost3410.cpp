@@ -345,7 +345,7 @@ void gost3410_test()
             EXPECT_EQ(gost_public_key(tag, priv), pub);
             EXPECT_TRUE(gost_verify_message(tag, pub, hello, from_hex(v.sig)));
             EXPECT_EQ(push_chunked(int8 | gost_verify(tag, pub, from_hex(v.sig)), hello, 2), "");
-            if (std::string_view{ v.set }.size() == 1) EXPECT_EQ(private_key_to_pem(tag, priv), v.priv_pem); // the same text
+            if (std::string_view{ v.set }.size() == 1) { EXPECT_EQ(private_key_to_pem(tag, priv), v.priv_pem); } // the same text
             const auto s = gost_sign_message(tag, priv, hello);
             EXPECT_TRUE(gost_verify_message(tag, pub, hello, s));
             EXPECT_EQ(read_private_key(pem_decode(v.priv_pem, "PRIVATE KEY")).algorithm, decltype(tag)::name);

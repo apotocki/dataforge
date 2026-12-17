@@ -89,6 +89,7 @@ inline bool equal_bytes(const unsigned char* a, const unsigned char* b, size_t n
 // into the first 32 bits (little-endian) of E(s).
 inline void wbl_encrypt(const uint_least32_t* ks, unsigned char* buf, size_t len)
 {
+    if (len < 32) throw std::logic_error("belt-wbl: less than 32 bytes");
     const uint_least32_t rounds = static_cast<uint_least32_t>(2 * ((len + 15) / 16));
     unsigned char s[16], g[16];
     for (uint_least32_t i = 1; i <= rounds; ++i) {

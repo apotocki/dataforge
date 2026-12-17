@@ -1821,7 +1821,7 @@ void argon2_test()
         for (auto const& v : vectors) {
             const uint_least32_t m = 1u << v.m_log;
             EXPECT_EQ(to_hex(argon2i(argon2_version::v10, v.password, v.salt, v.t, m, v.p, 32)), v.out) << v.t << ' ' << m << ' ' << v.p;
-            if (v.m_log == 8) EXPECT_EQ(push_chunked(int8 | argon2i(argon2_version::v10, v.salt, v.t, m, v.p, 32), bytes_of(v.password), 3), v.out);
+            if (v.m_log == 8) { EXPECT_EQ(push_chunked(int8 | argon2i(argon2_version::v10, v.salt, v.t, m, v.p, 32), bytes_of(v.password), 3), v.out); }
         }
         // one pass: the versions differ only in H_0; more passes: in the overwriting too
         EXPECT_NE(to_hex(argon2id(argon2_version::v10, "password"sv, "somesalt"sv, 1, 64, 1, 32)), to_hex(argon2id("password"sv, "somesalt"sv, 1, 64, 1, 32)));

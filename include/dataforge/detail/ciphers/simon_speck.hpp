@@ -112,7 +112,7 @@ public:
     {
         using namespace simon_speck_detail;
         check_key_size<N>("speck", key.size());
-        word_type kw[4];
+        word_type kw[4] = {}; // load_key fills the first m
         const size_t m = load_key<N>(key, kw);
         if constexpr (N == 16) rounds_ = 22;
         else if constexpr (N == 24) rounds_ = m == 3 ? 22 : 23;

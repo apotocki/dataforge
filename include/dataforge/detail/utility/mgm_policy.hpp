@@ -168,7 +168,7 @@ public:
         if (const char* err = count(n); err) return err;
         if (!aad_bytes_ && !c_bytes_) return "MGM: empty message and empty associated data";
         if (n) absorb_tail(c, in, n);
-        unsigned char expected[bsz];
+        unsigned char expected[bsz] = {};
         compute_tag(c, expected);
         if (!aead_detail::equal_tags(expected, tag, tag_size_)) {
             return "authentication failed";
