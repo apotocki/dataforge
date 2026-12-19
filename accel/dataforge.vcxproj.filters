@@ -279,6 +279,9 @@
     <ClInclude Include="..\include\dataforge\compression\arj.hpp">
       <Filter>dataforge\compression</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\compression\rar.hpp">
+      <Filter>dataforge\compression</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\compression\lz4.hpp">
       <Filter>dataforge\compression</Filter>
     </ClInclude>
@@ -448,6 +451,9 @@
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\hashes\blake3.hpp">
+      <Filter>dataforge\detail\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\hashes\blake2sp.hpp">
       <Filter>dataforge\detail\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\hashes\blake.ipp">
@@ -675,6 +681,12 @@
     <ClInclude Include="..\include\dataforge\detail\compression\arj_extractor.hpp">
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\rar5_decoder.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\rar_extractor.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\compression\lz4.hpp">
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>
@@ -877,6 +889,9 @@
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\blake3.hpp">
+      <Filter>dataforge\hashes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\hashes\blake2sp.hpp">
       <Filter>dataforge\hashes</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\hashes\gost.hpp">

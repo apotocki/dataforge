@@ -91,7 +91,7 @@ DataForge combines multiple types of data transformations in one consistent fram
 - MD2, MD4, MD5, MD6
 - RIPEMD, Tiger
 - SHA1, SHA2, SHA3 (also SHAKE128 / SHAKE256)
-- Belt, GOST, Streebog, Whirlpool, Blake, BLAKE3 (also keyed and key derivation)
+- Belt, GOST, Streebog, Whirlpool, Blake, BLAKE2sp (also keyed), BLAKE3 (also keyed and key derivation)
 - Kupyna (DSTU 7564), Skein-256 / 512 / 1024 (also Skein-MAC)
 - Ascon-Hash256, Ascon-XOF128, Ascon-CXOF128 (NIST SP 800-232)
 - SM3 (GB/T 32905-2016)
@@ -145,6 +145,9 @@ See [docs/features/encryption.md](docs/features/encryption.md) for the API and t
 - ARJ archives: reading (methods 0-4, self-extracting archives) as a stream of entry events,
   writing (methods 0-4; headers patched in a seekable output or through `linearized`), and the raw
   ARJ codec (`arj_codec`, both directions); no external library
+- RAR archives (RAR 5.0 format): reading (methods 0-5 with the delta, x86 and ARM filters, solid, multi-volume
+  and self-extracting archives; CRC32 and BLAKE2sp checked) as a stream of entry and service events; no external
+  library. Not yet: encryption, the RAR 7 large-dictionary algorithm, RAR 1.5-4.x
 
 ### 7. Unicode Encoding Conversions
 - UTF-7, UTF-8, UTF-16, UTF-32

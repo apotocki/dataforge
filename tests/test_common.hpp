@@ -284,6 +284,7 @@ void pbe_test();
 void simon_test();
 void speck_test();
 void blake3_test();
+void blake2sp_test();
 void kupyna_test();
 void skein_test();
 void legacy_ciphers_test();
@@ -359,5 +360,6 @@ void zstd_test();
 void output_patch_test();
 void arj_test();
 void arj_write_test();
+void rar_test();
 
 }

@@ -79,6 +79,7 @@ TEST(DataforgeTest, pbe) { pbe_test(); }
 TEST(DataforgeTest, simon) { simon_test(); }
 TEST(DataforgeTest, speck) { speck_test(); }
 TEST(DataforgeTest, blake3) { blake3_test(); }
+TEST(DataforgeTest, blake2sp) { blake2sp_test(); }
 TEST(DataforgeTest, kupyna) { kupyna_test(); }
 TEST(DataforgeTest, skein) { skein_test(); }
 TEST(DataforgeTest, legacy_ciphers) { legacy_ciphers_test(); }
@@ -155,6 +156,7 @@ TEST(DataforgeTest, zstd) { zstd_test(); }
 TEST(DataforgeTest, output_patch) { output_patch_test(); }
 TEST(DataforgeTest, arj) { arj_test(); }
 TEST(DataforgeTest, arj_write) { arj_write_test(); }
+TEST(DataforgeTest, rar) { rar_test(); }
 
 #endif // DATAFORGE_TEST_FULL_SUITE
 

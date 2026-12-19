@@ -10,6 +10,7 @@
 #include "test_cipher_utils.hpp"
 
 #include "dataforge/hashes/blake3.hpp"
+#include "dataforge/hashes/blake2sp.hpp"
 #include "dataforge/hashes/kupyna.hpp"
 #include "dataforge/hashes/skein.hpp"
 #include "dataforge/hashes/hmac.hpp"
@@ -1369,6 +1370,49 @@ void blake3_test()
 
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | blake3_keyed("short"sv), pattern251(3), 1), "blake3: wrong key size, 32 bytes expected");
     EXPECT_THROW_PREFIX((void)push_chunked(int8 | blake3(0), pattern251(3), 1), "blake3: the output size must be positive");
+}
+
+// BLAKE2sp: the values listed by RAR 7.20 (`rar a -htb`, `rar lt`) for files of n bytes i * 7 + 3 (mod 256);
+// the first keyed one is the first of blake2sp_keyed_kat (BLAKE2 reference package, key 00..1f)
+void blake2sp_test()
+{
+    struct { size_t n; const char* hash; } const vectors[] = {
+        { 0, "dd0e891776933f43c7d032b08a917e25741f8aa9a12c12e1cac8801500f2ca4f" },
+        { 1, "456da349adc8eaa1ee5fd8397d9c181c21a8e9173ad90f22613fd34e1d576d44" },
+        { 3, "8eb24ffc24eb938e92845060890ef88de9cea9d498d1c5fd082dc9dc60abdaf3" },
+        { 63, "fe713f6ccd82f0c81ccd7a7d0c8ef83c631e2e394217859d4af5025202923578" },
+        { 64, "e375bba69fb1c84c7f202f06e71090695f81786b7413da0cd0126e15a0f80181" },
+        { 65, "11a6af420901450dd27b0babec0c484c4f7710330040136a17e79df6c54106ae" },
+        { 511, "63a8cc6d628b88d471d4f81035b367f62b8a14dbf55bd9cca0d945dae8e226cf" },
+        { 512, "201135254f94f0cf5307da6ae28daf819258fd08df8249684ffbbded6c23e0e5" },
+        { 513, "4524c7cfa3a7cde180691ba1a3c0d4b9fc20ced214f27e65f5c76dbb0ff44c91" },
+        { 1000, "f970123bbbae325434ca917f79d3724ce95d1074f8ce94c9038a70ab68dd419d" },
+        { 4096, "3f24ed36a1ecaa90c53a5e2568dfb42198cc5d852cd1fe5210f64b3d36989483" },
+        { 100000, "c44a8daf4aa4df050711ea5a0b62e279b6953378eae3459b2d4adcd509e1b929" },
+    };
+    std::vector<unsigned char> data(100000);
+    for (size_t i = 0; i < data.size(); ++i) data[i] = static_cast<unsigned char>(i * 7 + 3);
+    for (auto const& v : vectors) {
+        SCOPED_TRACE("length " + std::to_string(v.n));
+        const auto in = std::span{ data }.first(v.n);
+        DATAFORGE_TEST(int8 | blake2sp() | base16l, in, std::string_view{ v.hash });
+        for (size_t chunk : { 1, 37, 64, 512, 1000 }) {
+            if (chunk < v.n) {
+                EXPECT_EQ(push_chunked(int8 | blake2sp(), in, chunk), v.hash) << "chunk " << chunk;
+            }
+        }
+    }
+    unsigned char key[32];
+    for (int i = 0; i < 32; ++i) key[i] = static_cast<unsigned char>(i);
+    DATAFORGE_TEST(int8 | blake2sp_keyed(std::span{ key }) | base16l, ""sv, "715cb13895aeb678f6124160bff21465b30f4f6874193fc851b4621043f09cc6"sv);
+    // two messages through one converter
+    std::vector<unsigned char> out;
+    quark_push_iterator it{ int8 | blake2sp(), std::back_inserter(out) };
+    (it << std::span{ data }.first(513)).finish();
+    (it << std::span{ data }.first(0)).finish();
+    EXPECT_EQ(to_hex(out), std::string(vectors[8].hash) + vectors[0].hash);
+    EXPECT_THROW_PREFIX((void)push_chunked(int8 | blake2sp_keyed(std::span{ data }.first(33)), std::span{ data }.first(3), 1),
+        "blake2sp: the key is longer than 32 bytes");
 }
 
 void kupyna_test()

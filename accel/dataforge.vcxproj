@@ -82,6 +82,7 @@
     <ClInclude Include="..\include\dataforge\ciphers\sm4.hpp" />
     <ClInclude Include="..\include\dataforge\ciphers\twofish.hpp" />
     <ClInclude Include="..\include\dataforge\compression\arj.hpp" />
+    <ClInclude Include="..\include\dataforge\compression\rar.hpp" />
     <ClInclude Include="..\include\dataforge\compression\bzip2.hpp" />
     <ClInclude Include="..\include\dataforge\compression\deflate.hpp" />
     <ClInclude Include="..\include\dataforge\compression\lz4.hpp" />
@@ -174,6 +175,8 @@
     <ClInclude Include="..\include\dataforge\detail\compression\arj_decoder.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\arj_encoder.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\arj_extractor.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\rar5_decoder.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\rar_extractor.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\bzip2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\bzip2_compressor.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\bzip2_extractor.hpp" />
@@ -200,6 +203,7 @@
     <ClInclude Include="..\include\dataforge\detail\hashes\belt.ipp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\blake.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\blake3.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\hashes\blake2sp.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\blake.ipp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\bytes_to_md6_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\digest_generic_pusher.hpp" />
@@ -284,6 +288,7 @@
     <ClInclude Include="..\include\dataforge\hashes\belt.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\blake.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\blake3.hpp" />
+    <ClInclude Include="..\include\dataforge\hashes\blake2sp.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\gost.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\hmac.hpp" />
     <ClInclude Include="..\include\dataforge\hashes\kdf.hpp" />

@@ -1,0 +1,164 @@
+/*=============================================================================
+    Copyright (c) 2026 Alexander Pototskiy
+
+    Use, modification and distribution is subject to the Boost Software
+    License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
+    http://www.boost.org/LICENSE_1_0.txt)
+==============================================================================*/
+#pragma once
+
+// RAR archives (RAR 5.0 format), read in push pipelines.
+//
+//     auto it = quark_push_iterator(rar() | int8, sink);
+//     it << archive_bytes;   // in any portions; the volumes of a multi-volume archive one after another
+//     it.finish();
+//
+// The sink is a callable that gets, in this order:
+//     rar_archive_begin   the main archive header
+//     for each file, and each service header (the archive comment CMT, NTFS streams STM, NTFS ACL, ...):
+//         rar_entry_begin / rar_service_begin   the header (name, sizes, times, attributes, ...)
+//         std::span<const unsigned char>        the data, in portions (none for a directory)
+//         rar_entry_end / rar_service_end       complete; its CRC32 and BLAKE2sp are checked
+//     rar_volume_begin    before the entries of each volume after the first
+//     rar_archive_end     the end of the archive (of its last volume)
+// The references in the events are valid only during the call. The quick open data (QO) and the recovery
+// record (RR) are not reported. An entry split between volumes is reported once: its data continue after
+// rar_volume_begin.
+//
+// Read: the compression methods 0 (stored) to 5 of the RAR 5 algorithm (RAR 5.0 and later, version 0),
+// with its filters (delta, x86 E8 / E8E9, ARM), solid archives, multi-volume archives, self-extracting
+// archives (the bytes before the signature are skipped). Not read yet (an error is reported): encrypted
+// archives and entries, the algorithm version 1 of RAR 7 (dictionaries over 4 GiB), RAR 1.5-4.x archives.
+//
+// max_dictionary bounds the memory taken by the dictionary (the window) of a compressed entry: an entry
+// that declares a larger one is refused. The default is the largest dictionary of the RAR 5 algorithm,
+// 4 GiB: give a lower bound to read archives from untrusted sources.
+//
+// Written independently from the RAR 5.0 archive format description of RARLAB (the container) and
+// libarchive's RAR 5 reader by Grzegorz Antoniak (BSD-2-Clause; the decompression algorithm and its
+// filters); not derived from UnRAR.
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "../detail/quarks.hpp"
+
+namespace dataforge {
+
+enum class rar_host_os : uint8_t
+{
+    windows = 0, unix_os = 1 // not `unix`: a predefined macro of GCC in the GNU modes
+};
+
+enum class rar_redirection : uint8_t
+{
+    none = 0, unix_symlink = 1, windows_symlink = 2, windows_junction = 3, hard_link = 4, file_copy = 5
+};
+
+// A time of a RAR header, as stored.
+struct rar_time
+{
+    enum class format : uint8_t
+    {
+        windows_filetime,   // 100 ns intervals since 1601-01-01 UTC
+        unix_seconds,       // seconds since 1970-01-01 UTC
+        unix_nanoseconds    // nanoseconds since 1970-01-01 UTC
+    };
+
+    format fmt = format::unix_seconds;
+    uint64_t value = 0;
+
+    // nanoseconds since 1970-01-01 UTC (negative before)
+    int64_t unix_ns() const noexcept
+    {
+        switch (fmt) {
+        case format::windows_filetime: return (static_cast<int64_t>(value) - 116444736000000000LL) * 100;
+        case format::unix_seconds: return static_cast<int64_t>(value) * 1000000000LL;
+        default: return static_cast<int64_t>(value);
+        }
+    }
+};
+
+namespace rar_archive_flags {
+    inline constexpr uint64_t volume = 0x0001;          // a part of a multi-volume set
+    inline constexpr uint64_t volume_number = 0x0002;   // the volume number is present (all volumes but the first)
+    inline constexpr uint64_t solid = 0x0004;
+    inline constexpr uint64_t recovery_record = 0x0008;
+    inline constexpr uint64_t locked = 0x0010;
+}
+
+// The main archive header (of each volume).
+struct rar_archive_header
+{
+    uint64_t flags = 0;                         // rar_archive_flags
+    uint64_t volume_number = 0;                 // 0 for the first volume
+    std::optional<std::string> original_name;   // the metadata record: the original archive name (UTF-8)
+    std::optional<rar_time> original_time;      // and its creation time
+};
+
+struct rar_unix_owner
+{
+    std::optional<std::string> user;    // in the native encoding of the host
+    std::optional<std::string> group;
+    std::optional<uint64_t> uid;
+    std::optional<uint64_t> gid;
+};
+
+// A file header or a service header.
+struct rar_entry
+{
+    std::string name;                           // UTF-8, '/' between the path parts; of a service: CMT, STM, ACL, ...
+    rar_host_os host_os = rar_host_os::windows;
+    uint64_t attributes = 0;                    // of the host: Windows attributes or the UNIX mode
+    bool directory = false;
+    std::optional<uint64_t> unpacked_size;      // none when the header says it is unknown
+    uint64_t packed_size = 0;                   // the data area of the header (of the first part of a split entry)
+    std::optional<rar_time> modified, created, accessed;
+    std::optional<uint32_t> crc32;              // of the unpacked data
+    std::optional<std::array<unsigned char, 32>> blake2sp; // of the unpacked data
+    unsigned method = 0;                        // 0 stored, 1 (fastest) to 5 (best)
+    unsigned algorithm_version = 0;             // 0: RAR 5.0, 1: RAR 7.0
+    bool solid = false;                         // continues the dictionary of the preceding file
+    uint64_t dictionary_size = 0;               // needed to extract
+    bool encrypted = false;
+    bool split_before = false;                  // the data continue from the previous volume
+    bool split_after = false;                   // the data continue in the next volume
+    std::optional<uint64_t> version;            // the file version (rar -ver)
+    rar_redirection redirection = rar_redirection::none;
+    bool redirection_to_directory = false;
+    std::string redirection_target;             // UTF-8
+    std::optional<rar_unix_owner> unix_owner;
+    std::vector<unsigned char> service_data;    // the service data record of a service header
+};
+
+struct rar_archive_begin { rar_archive_header const& header; };
+struct rar_volume_begin { rar_archive_header const& header; };
+struct rar_entry_begin { rar_entry const& entry; };
+struct rar_entry_end { rar_entry const& entry; };
+struct rar_service_begin { rar_entry const& entry; };
+struct rar_service_end { rar_entry const& entry; };
+struct rar_archive_end {};
+
+template <typename ErrorHandlerT>
+struct rar_qrk : cvt_qrk<ErrorHandlerT>
+{
+    using cvt_quark_t = cvt_qrk<ErrorHandlerT>;
+
+    uint64_t max_dictionary;
+
+    explicit rar_qrk(uint64_t maxdict, ErrorHandlerT const& eh = ErrorHandlerT{})
+        : cvt_quark_t{ eh }, max_dictionary{ maxdict }
+    {}
+};
+
+inline rar_qrk<throw_error_handler> rar(uint64_t max_dictionary = uint64_t{ 1 } << 32)
+{
+    return rar_qrk<throw_error_handler>{ max_dictionary };
+}
+
+}
+
+#include "../detail/compression/rar_extractor.hpp"
