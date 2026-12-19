@@ -18,7 +18,7 @@ jobs:
     - name: Install dependencies
       run: |
         brew update
-        brew install cmake icu4c bzip2 lz4 xz zlib googletest
+        brew install cmake icu4c bzip2 lz4 xz zstd zlib googletest
 
     - name: Configure
       run: cmake -S tests -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix icu4c);$(brew --prefix)"

@@ -355,6 +355,7 @@ void deflate_test();
 void bzip2_test();
 void lzma_test();
 void lz4_test();
+void zstd_test();
 void output_patch_test();
 void arj_test();
 void arj_write_test();

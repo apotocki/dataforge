@@ -85,6 +85,7 @@
     <ClInclude Include="..\include\dataforge\compression\bzip2.hpp" />
     <ClInclude Include="..\include\dataforge\compression\deflate.hpp" />
     <ClInclude Include="..\include\dataforge\compression\lz4.hpp" />
+    <ClInclude Include="..\include\dataforge\compression\zstd.hpp" />
     <ClInclude Include="..\include\dataforge\compression\lzma.hpp" />
     <ClInclude Include="..\include\dataforge\detail\adler32\bytes_to_adler32_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\base_xx\ascii85_to_bytes_pusher.hpp" />
@@ -182,6 +183,9 @@
     <ClInclude Include="..\include\dataforge\detail\compression\lz4.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\lz4_compressor.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\lz4_extractor.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\zstd.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\zstd_compressor.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\zstd_extractor.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\lzma.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\lzma_compressor.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\lzma_extractor.hpp" />

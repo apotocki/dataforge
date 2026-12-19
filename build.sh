@@ -1,7 +1,7 @@
 #!/bin/bash
 #set  -e
 
-#apt-get install -y zlib1g-dev libicu-dev libbz2-dev liblz4-dev liblzma-dev libgtest-dev
+#apt-get install -y zlib1g-dev libicu-dev libbz2-dev liblz4-dev liblzma-dev libzstd-dev libgtest-dev
 
 HOST_ARC=$( uname -m )
 

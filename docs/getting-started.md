@@ -29,13 +29,14 @@ The core needs only a C++20 compiler. Some features use external libraries:
 - `bzip2` — bzip2 compression (`compression/bzip2.hpp`)
 - `lz4` — LZ4 compression (`compression/lz4.hpp`)
 - `liblzma` — LZMA compression (`compression/lzma.hpp`)
+- `libzstd` — Zstandard compression (`compression/zstd.hpp`)
 - `icu` — Unicode handling
 - `gtest` — used only by the tests
 
 On **Linux (Ubuntu)** you can install them with:
 
 ```bash
-sudo apt install zlib1g-dev libbz2-dev liblz4-dev liblzma-dev libicu-dev libgtest-dev
+sudo apt install zlib1g-dev libbz2-dev liblz4-dev liblzma-dev libzstd-dev libicu-dev libgtest-dev
 ```
 
 ---

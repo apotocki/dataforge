@@ -23,7 +23,7 @@ jobs:
         # g++-15 named too: installing g++ alone keeps the runner image's g++-15, an older build of GCC 15.2 whose false
         # -Wstringop-overflow and -Wmaybe-uninitialized the current one of Ubuntu does not give
         sudo apt install -y cmake g++ g++-15 \
-          libz-dev libicu-dev libbz2-dev liblz4-dev liblzma-dev \
+          libz-dev libicu-dev libbz2-dev liblz4-dev liblzma-dev libzstd-dev \
           libgtest-dev
         sudo cmake -S /usr/src/googletest -B /usr/src/googletest/build
         sudo cmake --build /usr/src/googletest/build --target install

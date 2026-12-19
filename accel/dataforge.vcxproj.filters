@@ -282,6 +282,9 @@
     <ClInclude Include="..\include\dataforge\compression\lz4.hpp">
       <Filter>dataforge\compression</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\compression\zstd.hpp">
+      <Filter>dataforge\compression</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\compression\lzma.hpp">
       <Filter>dataforge\compression</Filter>
     </ClInclude>
@@ -679,6 +682,15 @@
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\compression\lz4_extractor.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\zstd.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\zstd_compressor.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\zstd_extractor.hpp">
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\compression\lzma.hpp">

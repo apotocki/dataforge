@@ -101,6 +101,20 @@ source = { url = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4
 license = "Zlib"
 tool-dependencies = ["cmake@4.5.1", "ninja@1.13.2"]
 
+[[package]]
+library = "zstd"
+target = "windows"
+build-on = ["windows/msvc"]
+recipe = "apotocki/zstd"
+variant = "windows"
+version = "1.6.0"
+revision = 2
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "b563a1476899b64d1fba6444d18ff0c6575645ca", path = "recipes/zstd/1.6/windows" }
+recipe-sha256 = "2756f5a175d0165d43a7117c7c85c69e010447a66b6cd898816d5cbe169c0519"
+source = { url = "https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz", sha256 = "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8" }
+license = "BSD-3-Clause OR GPL-2.0-only"
+tool-dependencies = ["cmake@4.5.2", "ninja@1.13.2"]
+
 [[tool-package]]
 library = "cmake"
 build-on = ["windows/msvc"]
@@ -112,6 +126,19 @@ recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "9fafc1a
 recipe-sha256 = "118f67a86292bdcff2044f82d95bb8928821fed200e8dc0acde98856d94a7657"
 source = { url = "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1.tar.gz", sha256 = "a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e" }
 resources = [{ name = "windows_arm64", url = "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-arm64.zip", sha256 = "6782f11382941bb85c406eb3bd32a702222d8956535ae9cec5ee77395be2cc78" }, { name = "windows_x86_64", url = "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-x86_64.zip", sha256 = "bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c" }]
+license = "BSD-3-Clause"
+
+[[tool-package]]
+library = "cmake"
+build-on = ["windows/msvc"]
+recipe = "apotocki/cmake"
+variant = "windows"
+version = "4.5.2"
+revision = 1
+recipe-source = { git = "https://github.com/otok-dev/recipes", commit = "0f6f3f6d7c60dc0217d38372ec3d898c2d3711c6", path = "recipes/cmake/4.5/windows" }
+recipe-sha256 = "781dd8057c25a1f24543b50b4542ac4661a2eddec09775e10d3df9f634f1e80d"
+source = { url = "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2.tar.gz", sha256 = "643d30d1e939eaf827a9a8c4f1ec3ff67c2f6df9f8b90dc523f2c37eb545a2a7" }
+resources = [{ name = "windows_arm64", url = "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-windows-arm64.zip", sha256 = "696fd67ef8458fa2884e2f04062045d042be4cd6eff7340bb1103dda5cdeca81" }, { name = "windows_x86_64", url = "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-windows-x86_64.zip", sha256 = "146cb18047db605762c0ac1297fc52236d6d03ac0b866a40bbd680534d96d01d" }]
 license = "BSD-3-Clause"
 
 [[tool-package]]

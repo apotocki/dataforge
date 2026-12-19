@@ -29,7 +29,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- the libraries of otok.toml (Otok/otok.targets, or the solution's above), static: no DLLs on the PATH -->
-    <OtokProducts>ZLIB;BZip2;LZ4;LZMA;ICU;GTest;Numetron</OtokProducts>
+    <OtokProducts>ZLIB;BZip2;LZ4;LZMA;Zstd;ICU;GTest;Numetron</OtokProducts>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">

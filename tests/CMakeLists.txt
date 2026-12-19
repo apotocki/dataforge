@@ -44,7 +44,7 @@ if (DATAFORGE_TEST_SOURCES STREQUAL "")
   message(FATAL_ERROR "No test sources found under ${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
 
-# The libraries of the system (zlib1g-dev, libicu-dev, libbz2-dev, liblz4-dev, liblzma-dev, libgtest-dev; Homebrew on
+# The libraries of the system (zlib1g-dev, libicu-dev, libbz2-dev, liblz4-dev, liblzma-dev, libzstd-dev, libgtest-dev; Homebrew on
 # macOS); on Windows the MSBuild solution takes them from otok (otok.toml)
 
 # On macOS, Homebrew installs icu4c as keg-only (no symlinks into the
@@ -97,6 +97,13 @@ if(NOT LIBLZMA_INCLUDE_DIR OR NOT LIBLZMA_LIBRARY)
     message(FATAL_ERROR "LibLZMA not found. Install liblzma-dev.")
 endif()
 
+# Zstandard fallback search
+find_path(ZSTD_INCLUDE_DIR NAMES zstd.h)
+find_library(ZSTD_LIBRARY NAMES zstd)
+if(NOT ZSTD_INCLUDE_DIR OR NOT ZSTD_LIBRARY)
+    message(FATAL_ERROR "Zstandard not found. Install libzstd-dev.")
+endif()
+
 # GTest fallback search
 find_package(GTest REQUIRED)
 
@@ -108,11 +115,12 @@ set(DEPS
     BZip2::BZip2
     ${LZ4_LIBRARY}
     ${LIBLZMA_LIBRARY}
+    ${ZSTD_LIBRARY}
     GTest::GTest
     GTest::Main
 )
 
-include_directories(${LZ4_INCLUDE_DIR} ${LIBLZMA_INCLUDE_DIR})
+include_directories(${LZ4_INCLUDE_DIR} ${LIBLZMA_INCLUDE_DIR} ${ZSTD_INCLUDE_DIR})
 
 # ---------------------------------------------------------------------------
 # Helper: build one test binary for a given acceleration profile.

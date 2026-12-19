@@ -139,7 +139,8 @@ See [docs/features/encryption.md](docs/features/encryption.md) for the API and t
 - Deflate
 - Bzip2
 - LZ4
-- LZMA, LZMA2  
+- LZMA, LZMA2
+- Zstandard (levels, checksum, long distance matching, dictionaries)  
 *(requires corresponding external libraries)*
 - ARJ archives: reading (methods 0-4, self-extracting archives) as a stream of entry events,
   writing (methods 0-4; headers patched in a seekable output or through `linearized`), and the raw
@@ -181,13 +182,14 @@ The recipe has no dependencies. A few headers need other libraries. Add the ones
 | `compression/bzip2.hpp` | `apotocki/bzip2` | `BZip2` |
 | `compression/lz4.hpp` | `apotocki/lz4` | `LZ4` |
 | `compression/lzma.hpp` | `apotocki/lzma` | `LZMA` |
+| `compression/zstd.hpp` | `apotocki/zstd` | `Zstd` |
 | `unicode/icu.hpp` | `apotocki/icu4c` | `ICU` |
 | `pubkey/rsa.hpp`, `dsa.hpp`, `dh.hpp`; the RSA, DSA and DH types of `any_key.hpp`, `any_pubkey.hpp`, `composite.hpp` (C++23) | `apotocki/numetron` (≥ 0.1.1) | `Numetron` |
 
 ## Installation for Running Tests
 
 The library itself is **header-only** — nothing needs to be built for use in your projects.  
-However, the test suite depends on external libraries (**zlib, icu, bzip2, lz4, liblzma, gtest**).
+However, the test suite depends on external libraries (**zlib, icu, bzip2, lz4, liblzma, zstd, gtest**).
 
 ### Windows (Visual Studio)
 
@@ -201,7 +203,7 @@ The libraries are static: no DLLs need to be on the `PATH`.
 
 ### Linux and macOS
 
-The CMake build (`build.sh`) uses the system's packages: `zlib1g-dev libicu-dev libbz2-dev liblz4-dev liblzma-dev libgtest-dev` on Ubuntu, `icu4c lz4 xz googletest` from Homebrew on macOS.
+The CMake build (`build.sh`) uses the system's packages: `zlib1g-dev libicu-dev libbz2-dev liblz4-dev liblzma-dev libzstd-dev libgtest-dev` on Ubuntu, `icu4c lz4 xz zstd googletest` from Homebrew on macOS.
 
 ## Hardware Acceleration
 
