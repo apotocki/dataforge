@@ -27,8 +27,18 @@
 //
 // Read: the compression methods 0 (stored) to 5 of the RAR 5 algorithm (RAR 5.0 and later, version 0),
 // with its filters (delta, x86 E8 / E8E9, ARM), solid archives, multi-volume archives, self-extracting
-// archives (the bytes before the signature are skipped). Not read yet (an error is reported): encrypted
-// archives and entries, the algorithm version 1 of RAR 7 (dictionaries over 4 GiB), RAR 1.5-4.x archives.
+// archives (the bytes before the signature are skipped), encrypted entries and encrypted headers (rar -p,
+// rar -hp: AES-256, the key derived from the password by PBKDF2-HMAC-SHA256):
+//
+//     auto it = quark_push_iterator(rar("password") | int8, sink);
+//
+// The password is the UTF-8 string RAR was given; it is copied when the converter (the iterator) is made.
+// A wrong password is reported ("rar: wrong password") when the header has a password check value, as RAR
+// writes by default; otherwise as a CRC error. An encrypted entry without a password is an error. With
+// encrypted headers RAR pads the archive comment to a whole number of AES blocks and counts the padding
+// in its size and CRC: the data of that CMT are given as stored, the text ends at the first zero byte. Not read
+// yet (an error is reported): the algorithm version 1 of RAR 7 (dictionaries over 4 GiB), RAR 1.5-4.x
+// archives.
 //
 // max_dictionary bounds the memory taken by the dictionary (the window) of a compressed entry: an entry
 // that declares a larger one is refused. The default is the largest dictionary of the RAR 5 algorithm,
@@ -42,6 +52,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "../detail/quarks.hpp"
@@ -94,9 +105,22 @@ namespace rar_archive_flags {
 struct rar_archive_header
 {
     uint64_t flags = 0;                         // rar_archive_flags
+    bool encrypted_headers = false;             // rar -hp: the headers after the signature are encrypted
     uint64_t volume_number = 0;                 // 0 for the first volume
     std::optional<std::string> original_name;   // the metadata record: the original archive name (UTF-8)
     std::optional<rar_time> original_time;      // and its creation time
+};
+
+// The file encryption record: AES-256-CBC with the key derived from the password, the salt and 2^kdf_log2
+// iterations of PBKDF2-HMAC-SHA256.
+struct rar_encryption
+{
+    unsigned version = 0;                       // 0: AES-256
+    bool tweaked_checksums = false;             // the CRC32 and BLAKE2sp stored depend on the key
+    unsigned kdf_log2 = 0;
+    std::array<unsigned char, 16> salt{};
+    std::array<unsigned char, 16> iv{};
+    std::optional<std::array<unsigned char, 12>> check;    // the password check value
 };
 
 struct rar_unix_owner
@@ -124,6 +148,7 @@ struct rar_entry
     bool solid = false;                         // continues the dictionary of the preceding file
     uint64_t dictionary_size = 0;               // needed to extract
     bool encrypted = false;
+    std::optional<rar_encryption> encryption;   // of an encrypted entry
     bool split_before = false;                  // the data continue from the previous volume
     bool split_after = false;                   // the data continue in the next volume
     std::optional<uint64_t> version;            // the file version (rar -ver)
@@ -148,15 +173,21 @@ struct rar_qrk : cvt_qrk<ErrorHandlerT>
     using cvt_quark_t = cvt_qrk<ErrorHandlerT>;
 
     uint64_t max_dictionary;
+    std::string_view password;  // UTF-8; read when the converter is made
 
-    explicit rar_qrk(uint64_t maxdict, ErrorHandlerT const& eh = ErrorHandlerT{})
-        : cvt_quark_t{ eh }, max_dictionary{ maxdict }
+    explicit rar_qrk(uint64_t maxdict, std::string_view pw = {}, ErrorHandlerT const& eh = ErrorHandlerT{})
+        : cvt_quark_t{ eh }, max_dictionary{ maxdict }, password{ pw }
     {}
 };
 
 inline rar_qrk<throw_error_handler> rar(uint64_t max_dictionary = uint64_t{ 1 } << 32)
 {
     return rar_qrk<throw_error_handler>{ max_dictionary };
+}
+
+inline rar_qrk<throw_error_handler> rar(std::string_view password, uint64_t max_dictionary = uint64_t{ 1 } << 32)
+{
+    return rar_qrk<throw_error_handler>{ max_dictionary, password };
 }
 
 }

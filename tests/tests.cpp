@@ -157,6 +157,7 @@ TEST(DataforgeTest, output_patch) { output_patch_test(); }
 TEST(DataforgeTest, arj) { arj_test(); }
 TEST(DataforgeTest, arj_write) { arj_write_test(); }
 TEST(DataforgeTest, rar) { rar_test(); }
+TEST(DataforgeTest, rar_encryption) { rar_encryption_test(); }
 
 #endif // DATAFORGE_TEST_FULL_SUITE
 

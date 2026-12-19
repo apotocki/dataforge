@@ -14,6 +14,11 @@
 //   meta.rar       `rar a -m3 -ol -z<comment> -ts+ -ow -htb meta.rar link.txt sub/small.txt`: an archive
 //                  comment, a symbolic link, high precision times, the owner, BLAKE2sp hashes
 //   vol.part1.rar, vol.part2.rar   `rar a -m3 -s -v5k vol.rar text.txt prog.x64`: prog.x64 is split
+// Encrypted, the password "Secret" (tweaked checksums and the password check value, as RAR writes by default):
+//   enc_p.rar      `rar a -m3 -pSecret enc_p.rar text.txt sub/small.txt`
+//   enc_hp.rar     `rar a -s -m5 -htb -hpSecret -z<comment> enc_hp.rar text.txt text2.txt`: encrypted headers
+//   enc_vol.part1.rar, enc_vol.part2.rar   `rar a -m3 -pSecret -v5k enc_vol.rar text.txt prog.x64`
+//   enc_utf.rar    `rar a -m3 -p<UTF-8 password> enc_utf.rar sub/small.txt`
 // The files: text.txt (11483 bytes of words), text2.txt (7017 bytes, parts of text.txt), sub/small.txt
 // ("hello, rar\n"), empty.txt, sub/rgb.raw (5000 RGB triples: i*3, i*5+7, i/3 mod 256), prog.x64 (12065
 // bytes: an ELF x86-64 header and code with E8 / E9 calls), link.txt (a link to sub/small.txt). The
@@ -92,10 +97,10 @@ struct collector
 };
 
 // reads the archive given in portions of `portion` bytes
-read_archive read(std::string const& a, size_t portion, uint64_t max_dictionary = uint64_t{ 1 } << 32)
+read_archive read(std::string const& a, size_t portion, uint64_t max_dictionary = uint64_t{ 1 } << 32, std::string_view password = {})
 {
     read_archive r;
-    auto it = quark_push_iterator(rar(max_dictionary) | int8, collector{ &r });
+    auto it = quark_push_iterator(rar(password, max_dictionary) | int8, collector{ &r });
     for (size_t i = 0; i < a.size(); i += portion) {
         it << std::span{ a.data() + i, (std::min)(portion, a.size() - i) };
     }
@@ -103,10 +108,10 @@ read_archive read(std::string const& a, size_t portion, uint64_t max_dictionary 
     return r;
 }
 
-std::string read_error(std::string const& a, uint64_t max_dictionary = uint64_t{ 1 } << 32)
+std::string read_error(std::string const& a, uint64_t max_dictionary = uint64_t{ 1 } << 32, std::string_view password = {})
 {
     try {
-        read(a, a.size(), max_dictionary);
+        read(a, a.size(), max_dictionary, password);
     } catch (std::exception const& e) {
         return e.what();
     }
@@ -286,6 +291,84 @@ void rar_test()
     // the dictionary of 128 KiB of text.txt above a bound of 64 KiB
     EXPECT_EQ(read_error(basic, 65536), "rar: the dictionary of the entry exceeds the allowed size");
     EXPECT_EQ(read(basic, basic.size(), 131072).events, "ABDEBEBDEZ");
+}
+
+void rar_encryption_test()
+{
+    constexpr uint64_t no_limit = uint64_t{ 1 } << 32;
+
+    // encrypted entries: the data, the tweaked checksums, the password check
+    const std::string p = from_b64(rar_enc_p_b64);
+    for (size_t portion : { size_t{ 1 }, size_t{ 100 }, p.size() }) {
+        auto r = read(p, portion, no_limit, "Secret");
+        EXPECT_EQ(r.events, "ABDEBDEZ") << "portion " << portion;
+        ASSERT_EQ(r.entries.size(), 2u);
+        auto const& t = r.entries[0];
+        EXPECT_TRUE(t.entry.encrypted);
+        ASSERT_TRUE(t.entry.encryption.has_value());
+        EXPECT_TRUE(t.entry.encryption->tweaked_checksums);
+        EXPECT_EQ(t.entry.encryption->kdf_log2, 15u);
+        EXPECT_TRUE(t.entry.encryption->check.has_value());
+        EXPECT_EQ(crc_of(t.data), 0x3ADFEA7Cu);
+        EXPECT_NE(t.entry.crc32, 0x3ADFEA7Cu); // tweaked
+        EXPECT_EQ(r.entries[1].data, "hello, rar\n");
+    }
+    EXPECT_EQ(read_error(p, no_limit, "secret"), "rar: wrong password");
+    EXPECT_EQ(read_error(p), "rar: the archive is encrypted: a password is required");
+
+    // encrypted headers, a solid stream, BLAKE2sp, the comment
+    {
+        const std::string a = from_b64(rar_enc_hp_b64);
+        auto r = read(a, 77, no_limit, "Secret");
+        EXPECT_TRUE(r.header.encrypted_headers);
+        EXPECT_EQ(r.events, "ASDEBDEBDEZ");
+        ASSERT_EQ(r.entries.size(), 3u);
+        // padded by RAR to the AES block (and so counted in its size and CRC): the text ends at the zero
+        auto const& cmt = r.entries[0].data;
+        EXPECT_EQ(cmt.size(), 32u);
+        EXPECT_EQ(cmt.substr(0, cmt.find('\0')), "a comment of the test archive\n");
+        EXPECT_EQ(blake2sp_hex(r.entries[1].data), "ec0fef29589b94364acfc0d874b5fb36678c1b3bfec8afdbeb5a074c087e9688");
+        EXPECT_EQ(blake2sp_hex(r.entries[2].data), "2c4d977fd500c0e1d5bab4d3518895a86079f59d8ae95923f9f1652273d3ef08");
+        EXPECT_TRUE(r.entries[2].entry.solid);
+        EXPECT_EQ(read_error(a, no_limit, "wrong"), "rar: wrong password");
+        EXPECT_EQ(read_error(a), "rar: the archive is encrypted: a password is required");
+        std::string damaged = a;
+        damaged[a.size() / 2] ^= 4;
+        EXPECT_TRUE(read_error(damaged, no_limit, "Secret").starts_with("rar: ")) << read_error(damaged, no_limit, "Secret");
+    }
+
+    // a split encrypted entry: one CBC stream cut between the volumes
+    {
+        const std::string v = from_b64(rar_enc_vol_part1_b64) + from_b64(rar_enc_vol_part2_b64);
+        for (size_t portion : { size_t{ 1 }, size_t{ 1000 }, v.size() }) {
+            auto r = read(v, portion, no_limit, "Secret");
+            EXPECT_EQ(r.events, "ABDEBVDEZ") << "portion " << portion;
+            ASSERT_EQ(r.entries.size(), 2u);
+            EXPECT_EQ(crc_of(r.entries[0].data), 0x3ADFEA7Cu);
+            EXPECT_EQ(crc_of(r.entries[1].data), 0x45FF14CFu);
+        }
+    }
+
+    // a UTF-8 password
+    {
+        const std::string a = from_b64(rar_enc_utf_b64);
+        auto r = read(a, a.size(), no_limit, "p\xc3\xa4ssw\xc3\xb6rd\xe5\xaf\x86\xe7\xa0\x81");
+        EXPECT_EQ(r.events, "ABDEZ");
+        ASSERT_EQ(r.entries.size(), 1u);
+        EXPECT_EQ(r.entries[0].data, "hello, rar\n");
+        EXPECT_EQ(read_error(a, no_limit, "Secret"), "rar: wrong password");
+    }
+
+    // the password is copied when the iterator is made
+    {
+        std::string pw = "Secret";
+        read_archive r;
+        auto it = quark_push_iterator(rar(pw) | int8, collector{ &r });
+        pw.assign(pw.size(), 'x');
+        it << std::span{ p.data(), p.size() };
+        it.finish();
+        EXPECT_EQ(r.events, "ABDEBDEZ");
+    }
 }
 
 }

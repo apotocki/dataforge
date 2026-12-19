@@ -681,6 +681,9 @@
     <ClInclude Include="..\include\dataforge\detail\compression\arj_extractor.hpp">
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\rar5_crypto.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\compression\rar5_decoder.hpp">
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>

@@ -361,5 +361,6 @@ void output_patch_test();
 void arj_test();
 void arj_write_test();
 void rar_test();
+void rar_encryption_test();
 
 }
