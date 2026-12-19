@@ -6,7 +6,7 @@
 api = 1
 library = "dataforge"
 name = "dataforge"
-version = "0.1.4"
+version = "0.1.5"
 revision = 1
 license = "BSL-1.0"
 license-files = ["LICENSE_1_0.txt"]
@@ -21,7 +21,7 @@ cxx-standard = ">= 20"
 # version 0.0.0 stands for "never published": the first publication is VERSION.0.
 [source]
 git = "https://github.com/apotocki/dataforge"
-commit = "cfb32caae03a870e05ffadb3686378b99346d537"
+commit = "da16ea2acdfab149261bd311835d6c1212b13bf3"
 
 [platforms]
 supported = ["ios", "iossim", "macosx", "catalyst", "tvos", "tvossim", "watchos", "watchossim", "xros", "xrossim"]
