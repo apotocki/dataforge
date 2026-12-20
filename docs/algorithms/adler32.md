@@ -10,8 +10,14 @@ The quark `adler32` takes bytes (`int8`) and gives one `uint32_t` when the itera
 --8<-- "tests/algorithm_examples/adler32.cpp:includes"
 ```
 
-The examples are those of [Otok Hex's Adler-32 page](https://apps.otok-dev.com/hex/algorithms/en/adler32.html): the same
-inputs, the same results. Each one is a test of dataforge (`tests/algorithm_examples/adler32.cpp`).
+Each example below is a test of dataforge (`tests/algorithm_examples/adler32.cpp`), so it compiles and gives the
+result shown.
+
+!!! example "The same examples in an app, without code"
+    [Otok Hex](https://apps.otok-dev.com/hex/), a hex editor for iPhone, iPad and Android, runs dataforge's algorithms
+    on a file's bytes. Its [Adler-32 reference](https://apps.otok-dev.com/hex/algorithms/en/adler32.html) does these
+    examples in the app, step by step: the same inputs, the same results. Each example here links to its
+    counterpart there.
 
 ## The checksum of a text {#text}
 
@@ -20,8 +26,8 @@ inputs, the same results. Each one is a test of dataforge (`tests/algorithm_exam
 ```
 
 In one statement: the iterator takes the text and is finished right away.
-[In Otok Hex](https://apps.otok-dev.com/hex/algorithms/en/adler32.html#example-text) the result is shown as
-`0x11E6 0398`.
+[The same in the Otok Hex app](https://apps.otok-dev.com/hex/algorithms/en/adler32.html#example-text): it shows the
+result as `0x11E6 0398`.
 
 ## The checksum of a part of a file {#part}
 
@@ -30,7 +36,9 @@ In one statement: the iterator takes the text and is finished right away.
 ```
 
 Only the bytes pushed count. An iterator takes any number of pushes before `finish()`: a file can be read and pushed
-block by block. [In Otok Hex](https://apps.otok-dev.com/hex/algorithms/en/adler32.html#example-part).
+block by block.
+[The same in the Otok Hex app](https://apps.otok-dev.com/hex/algorithms/en/adler32.html#example-part): a selection
+of the file.
 
 ## The empty input {#empty}
 
@@ -39,4 +47,4 @@ block by block. [In Otok Hex](https://apps.otok-dev.com/hex/algorithms/en/adler3
 ```
 
 Nothing pushed gives the start value: a quick check of an implementation.
-[In Otok Hex](https://apps.otok-dev.com/hex/algorithms/en/adler32.html#example-empty).
+[The same in the Otok Hex app](https://apps.otok-dev.com/hex/algorithms/en/adler32.html#example-empty).
