@@ -47,7 +47,12 @@ markdown_extensions:
   - pymdownx.details
   - pymdownx.superfences
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  # the algorithms' pages take their code from the tests (tests/algorithm_examples/*.cpp, "--8<--" sections)
+  - pymdownx.snippets:
+      base_path: ['.']
+      check_paths: true
+      dedent_subsections: true
+  - attr_list
   - pymdownx.arithmatex
 
 nav:
@@ -57,6 +62,9 @@ nav:
       - Design: design.md
       - Quarks: quarks.md
       - Iterators: iterators.md
+  - Algorithms:
+      - Overview: algorithms/index.md
+      - Adler-32: algorithms/adler32.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:
