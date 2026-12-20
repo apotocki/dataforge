@@ -14,11 +14,16 @@ Each example below is a test of dataforge (`tests/algorithm_examples/adler32.cpp
 result shown.
 
 !!! example "The same examples in an app, without code"
-    ![Otok Hex](../assets/otok-hex.svg){ width="48" align=left }
+    <div class="otok-hex-link" markdown>
+
+    ![Otok Hex](../assets/otok-hex.svg){ width="56" height="56" }
+
     [Otok Hex](https://apps.otok-dev.com/hex/), a hex editor for iPhone, iPad and Android, runs dataforge's algorithms
     on a file's bytes. Its [Adler-32 reference](https://apps.otok-dev.com/hex/algorithms/en/adler32.html) does these
     examples in the app, step by step: the same inputs, the same results. Each example here links to its
     counterpart there.
+
+    </div>
 
 ## The checksum of a text {#text}
 

@@ -36,6 +36,10 @@ theme:
     text: Roboto
     code: JetBrains Mono
 
+# the algorithms pages' block of the Otok Hex link (docs/algorithms/*.md)
+extra_css:
+  - stylesheets/extra.css
+
 markdown_extensions:
   - admonition
   - codehilite
@@ -53,6 +57,7 @@ markdown_extensions:
       check_paths: true
       dedent_subsections: true
   - attr_list
+  - md_in_html
   - pymdownx.arithmatex
 
 nav:

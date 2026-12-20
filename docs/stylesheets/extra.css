@@ -1,0 +1,14 @@
+/* The algorithms pages' link to Otok Hex (docs/algorithms/*.md, the "otok-hex-link" block): the app's icon beside the
+   text, in the middle of its height however many lines the width gives the text */
+.otok-hex-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.otok-hex-link > p {
+  margin: 0;
+}
+.otok-hex-link > p:first-child {
+  flex: none;
+  line-height: 0;
+}
