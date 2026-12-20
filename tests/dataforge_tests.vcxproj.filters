@@ -10,8 +10,14 @@
     <Filter Include="examples">
       <UniqueIdentifier>{01c66899-443b-427d-b707-310904c70278}</UniqueIdentifier>
     </Filter>
+    <Filter Include="test\algorithm_examples">
+      <UniqueIdentifier>{5d0f2a3e-8c41-4b7a-9e16-2f7c3b9a6d14}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\tests\algorithm_examples\adler32.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_baseN.cpp">
       <Filter>test</Filter>
     </ClCompile>
