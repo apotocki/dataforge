@@ -590,8 +590,9 @@ inline std::string_view default_hash(std::string_view algorithm)
             r = "sha512";
         } else if constexpr (is_slh<T>) {
             const std::string_view n = T::name;
-            const bool shake = n.find("shake") != std::string_view::npos, small = n.find("128") != std::string_view::npos;
-            r = shake ? (small ? "shake128" : "shake256") : (small ? "sha256" : "sha512");
+            // not `small`: a macro of the Windows SDK (rpcndr.h)
+            const bool shake = n.find("shake") != std::string_view::npos, level1 = n.find("128") != std::string_view::npos;
+            r = shake ? (level1 ? "shake128" : "shake256") : (level1 ? "sha256" : "sha512");
         }
     });
     return r;
