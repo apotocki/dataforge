@@ -19,6 +19,13 @@
 //   enc_hp.rar     `rar a -s -m5 -htb -hpSecret -z<comment> enc_hp.rar text.txt text2.txt`: encrypted headers
 //   enc_vol.part1.rar, enc_vol.part2.rar   `rar a -m3 -pSecret -v5k enc_vol.rar text.txt prog.x64`
 //   enc_utf.rar    `rar a -m3 -p<UTF-8 password> enc_utf.rar sub/small.txt`
+// Made by a script (rar never chose the ARM filter, even for ARM executables), checked with unrar 7.20:
+//   arm.rar, arm_v1.rar   arm.bin (arm_code(): 6000 bytes, a BL instruction in every fourth word) as
+//                  literals and matches, in blocks of 2000 bytes, with ARM filters over 0-999, 1503-3202 (crossing
+//                  a block) and 4000-5999; the algorithm version 0, and 1 (the distance table of 80 slots)
+// RAR 7.20 for Windows:
+//   stm.part1.rar ... stm.part4.rar   `rar a -os -m3 -v1k stm.rar host.txt`: host.txt ("stream host\n") with the
+//                  NTFS stream host.txt:data (stm_text()), the stream split between the four volumes
 // The files: text.txt (11483 bytes of words), text2.txt (7017 bytes, parts of text.txt), sub/small.txt
 // ("hello, rar\n"), empty.txt, sub/rgb.raw (5000 RGB triples: i*3, i*5+7, i/3 mod 256), prog.x64 (12065
 // bytes: an ELF x86-64 header and code with E8 / E9 calls), link.txt (a link to sub/small.txt). The
@@ -66,6 +73,7 @@ struct read_archive
     rar_archive_header header;
     std::vector<read_entry> entries;   // the files and the services, in order
     std::string events;                // A archive begin, V volume begin, B entry, S service, D data, E end, Z archive end
+    uint64_t volumes = 0;              // the volumes after the first
 };
 
 struct collector
@@ -73,7 +81,7 @@ struct collector
     read_archive* r;
 
     void operator()(rar_archive_begin e) const { r->header = e.header; r->events += 'A'; }
-    void operator()(rar_volume_begin e) const { EXPECT_EQ(e.header.volume_number, 1u); r->events += 'V'; }
+    void operator()(rar_volume_begin e) const { EXPECT_EQ(e.header.volume_number, ++r->volumes); r->events += 'V'; }
     void operator()(rar_entry_begin e) const { r->entries.push_back({ e.entry, {}, false }); r->events += 'B'; }
     void operator()(rar_service_begin e) const { r->entries.push_back({ e.entry, {}, false }); r->events += 'S'; }
     void operator()(std::span<const unsigned char> s) const
@@ -137,6 +145,40 @@ std::string rgb_raw()
         s += static_cast<char>((i * 3) & 0xff);
         s += static_cast<char>((i * 5 + 7) & 0xff);
         s += static_cast<char>((i / 3) & 0xff);
+    }
+    return s;
+}
+
+// the content of arm.bin: words of a linear congruential generator, every fourth one a BL instruction
+std::string arm_code()
+{
+    std::string s;
+    uint32_t x = 1;
+    for (uint32_t i = 0; i < 1500; ++i) {
+        x = x * 1103515245u + 12345u;
+        uint32_t w = x;
+        if (i % 4 == 1) {
+            w = 0xEB000000u | ((i * 40503u) & 0xFFFFFFu);
+        } else if (i % 4 == 3) {
+            w = i % 8 == 3 ? 0u : 0x5A5A5A5Au;
+        } else if ((w >> 24) == 0xEB) {
+            w ^= 0x01000000u;
+        }
+        for (int k = 0; k < 4; ++k) s += static_cast<char>((w >> (8 * k)) & 0xff);
+    }
+    return s;
+}
+
+// the NTFS stream of stm.rar: 700 lines of 8 hexadecimal digits of a linear congruential generator
+std::string stm_text()
+{
+    std::string s;
+    uint32_t x = 1;
+    static const char hex[] = "0123456789abcdef";
+    for (int i = 0; i < 700; ++i) {
+        x = x * 69069u + 1u;
+        for (int k = 7; k >= 0; --k) s += hex[(x >> (4 * k)) & 15];
+        s += '\n';
     }
     return s;
 }
@@ -271,6 +313,40 @@ void rar_test()
     EXPECT_EQ(read_error(part2), "rar: a continued entry without its first part");
     EXPECT_EQ(read_error(part2 + part1), "rar: a continued entry without its first part");
     EXPECT_EQ(read_error(part1 + part1), "rar: the volumes are out of order");
+
+    // the ARM filter; the algorithm version 1 of RAR 7
+    for (auto b64 : { rar_arm_b64, rar_arm_v1_b64 }) {
+        auto r = read(from_b64(b64), 500);
+        EXPECT_EQ(r.events, "ABDEZ");
+        ASSERT_EQ(r.entries.size(), 1u);
+        auto const& e = r.entries[0];
+        EXPECT_EQ(e.entry.name, "arm.bin");
+        EXPECT_EQ(e.entry.algorithm_version, b64 == rar_arm_b64 ? 0u : 1u);
+        EXPECT_EQ(e.entry.dictionary_size, uint64_t{ 8 } << 20);
+        EXPECT_EQ(e.data, arm_code());
+    }
+
+    // a service header (an NTFS stream) split between four volumes
+    {
+        std::string stm;
+        for (auto b64 : { rar_stm_part1_b64, rar_stm_part2_b64, rar_stm_part3_b64, rar_stm_part4_b64 }) stm += from_b64(b64);
+        for (size_t portion : { size_t{ 1 }, size_t{ 777 }, stm.size() }) {
+            auto r = read(stm, portion);
+            EXPECT_EQ(r.events, "ABDESVVVDEZ") << "portion " << portion;
+            ASSERT_EQ(r.entries.size(), 2u);
+            EXPECT_EQ(r.entries[0].entry.name, "host.txt");
+            EXPECT_EQ(r.entries[0].data, "stream host\n");
+            auto const& s = r.entries[1];
+            EXPECT_EQ(s.entry.name, "STM");
+            EXPECT_EQ(std::string(s.entry.service_data.begin(), s.entry.service_data.end()), ":data");
+            EXPECT_EQ(s.entry.unpacked_size, 6300u);
+            EXPECT_EQ(s.data, stm_text());
+            EXPECT_TRUE(s.ended);
+        }
+        const std::string p1 = from_b64(rar_stm_part1_b64);
+        EXPECT_EQ(read_error(p1 + from_b64(rar_stm_part2_b64)), "rar: unexpected end of the archive");
+        EXPECT_EQ(read_error(stm.substr(p1.size())), "rar: a continued service header without its first part");
+    }
 
     // errors
     {

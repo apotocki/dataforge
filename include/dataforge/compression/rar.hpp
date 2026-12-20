@@ -22,11 +22,12 @@
 //     rar_volume_begin    before the entries of each volume after the first
 //     rar_archive_end     the end of the archive (of its last volume)
 // The references in the events are valid only during the call. The quick open data (QO) and the recovery
-// record (RR) are not reported. An entry split between volumes is reported once: its data continue after
-// rar_volume_begin.
+// record (RR) are not reported. An entry (a file or a service header) split between volumes is reported
+// once: its data continue after rar_volume_begin.
 //
-// Read: the compression methods 0 (stored) to 5 of the RAR 5 algorithm (RAR 5.0 and later, version 0),
-// with its filters (delta, x86 E8 / E8E9, ARM), solid archives, multi-volume archives, self-extracting
+// Read: the compression methods 0 (stored) to 5 of the RAR 5 algorithm (RAR 5.0 and later, version 0) and
+// of its version 1 (RAR 7.0 and later, dictionaries over 4 GiB up to 64 GiB, not only powers of 2), with
+// its filters (delta, x86 E8 / E8E9, ARM), solid archives, multi-volume archives, self-extracting
 // archives (the bytes before the signature are skipped), encrypted entries and encrypted headers (rar -p,
 // rar -hp: AES-256, the key derived from the password by PBKDF2-HMAC-SHA256):
 //
@@ -37,12 +38,13 @@
 // writes by default; otherwise as a CRC error. An encrypted entry without a password is an error. With
 // encrypted headers RAR pads the archive comment to a whole number of AES blocks and counts the padding
 // in its size and CRC: the data of that CMT are given as stored, the text ends at the first zero byte. Not read
-// yet (an error is reported): the algorithm version 1 of RAR 7 (dictionaries over 4 GiB), RAR 1.5-4.x
-// archives.
+// yet (an error is reported): RAR 1.5-4.x archives.
 //
-// max_dictionary bounds the memory taken by the dictionary (the window) of a compressed entry: an entry
-// that declares a larger one is refused. The default is the largest dictionary of the RAR 5 algorithm,
-// 4 GiB: give a lower bound to read archives from untrusted sources.
+// max_dictionary bounds the dictionary of a compressed entry: an entry that declares a larger one is
+// refused. The window allocated is the dictionary rounded up to a power of 2 (a dictionary of 4352 MiB
+// takes 8 GiB). The default is the largest dictionary of the version 0 algorithm, 4 GiB, as RAR itself
+// refuses larger ones unless allowed (-mdx): give a higher bound for the archives of RAR 7 with larger
+// dictionaries, a lower one to read archives from untrusted sources.
 //
 // Written independently from the RAR 5.0 archive format description of RARLAB (the container) and
 // libarchive's RAR 5 reader by Grzegorz Antoniak (BSD-2-Clause; the decompression algorithm and its

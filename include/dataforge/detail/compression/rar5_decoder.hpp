@@ -14,6 +14,10 @@
 // that have the table flag. The output goes through a window (the dictionary); a filter (delta, x86
 // E8 / E8E9, ARM) transforms a range of the output, not the window.
 //
+// The algorithm version 1 of RAR 7 (dictionaries over 4 GiB, up to 64 GiB, not only powers of 2) differs
+// only by its distance table: 80 slots instead of 64, the same slot coding continued. Found on archives of
+// RAR 7.20 (libarchive does not read this version).
+//
 // Written after libarchive's RAR 5 reader (archive_read_support_format_rar5.c, Grzegorz Antoniak,
 // BSD-2-Clause), which describes the algorithm; the code is ours.
 
@@ -30,10 +34,11 @@ namespace dataforge::rar5_detail {
 
 inline constexpr unsigned huff_bc = 20;    // the table of the code lengths
 inline constexpr unsigned huff_nc = 306;   // literals (256), filter (256), repeat (257), cache (258-261), lengths (262-305)
-inline constexpr unsigned huff_dc = 64;    // distance slots
+inline constexpr unsigned huff_dc = 64;    // distance slots (algorithm version 0: distances up to 4 GiB)
+inline constexpr unsigned huff_dc_v1 = 80; // distance slots (algorithm version 1 of RAR 7: up to 1 TiB)
 inline constexpr unsigned huff_ldc = 16;   // the low 4 bits of the long distances
 inline constexpr unsigned huff_rc = 44;    // the lengths of the matches with a cached distance
-inline constexpr unsigned huff_table_size = huff_nc + huff_dc + huff_ldc + huff_rc;
+inline constexpr unsigned huff_table_size = huff_nc + huff_dc_v1 + huff_ldc + huff_rc;
 
 inline constexpr uint64_t min_dictionary = uint64_t{ 128 } << 10;
 inline constexpr uint32_t max_filter_length = 0x400000;
@@ -127,15 +132,6 @@ public:
         return (v >> (8 - (pos_ & 7))) & 0xffff;
     }
 
-    uint32_t peek32() const noexcept
-    {
-        const unsigned char* b = p_ + (pos_ >> 3);
-        const uint64_t v = (uint64_t(b[0]) << 32) | (uint64_t(b[1]) << 24) | (uint64_t(b[2]) << 16) | (uint64_t(b[3]) << 8) | uint64_t(b[4]);
-        return static_cast<uint32_t>((v >> (8 - (pos_ & 7))) & 0xffffffff);
-    }
-
-    void skip(unsigned n) noexcept { pos_ += n; }
-
     // n: 1 to 16
     uint32_t get(unsigned n) noexcept
     {
@@ -176,10 +172,15 @@ class decoder
 {
 public:
     // dictionary: needed by the entry (from its header); solid: it continues the dictionary of the preceding
-    // entry (the window, the tables, the distance cache)
-    void start(uint64_t dictionary, bool solid, uint64_t max_dictionary)
+    // entry (the window, the tables, the distance cache); version: of the algorithm (0 or 1)
+    void start(uint64_t dictionary, bool solid, uint64_t max_dictionary, unsigned version = 0)
     {
         err_ = nullptr;
+        const unsigned dc = version ? huff_dc_v1 : huff_dc;
+        if (dc != dc_) {
+            dc_ = dc;
+            tables_ready_ = false; // the tables of the other version do not apply
+        }
         st_ = state::header;
         hdr_len_ = 0;
         filters_.clear();
@@ -308,8 +309,15 @@ private:
                     dist += uint64_t(2 | (slot & 1)) << dbits;
                     if (dbits >= 4) {
                         if (dbits > 4) {
-                            dist += uint64_t(br_.peek32() >> (36 - dbits)) << 4;
-                            br_.skip(dbits - 4);
+                            // up to 26 bits (version 0), 34 (version 1); get() reads 16 at most
+                            unsigned n = dbits - 4;
+                            uint64_t high = 0;
+                            while (n > 16) {
+                                const unsigned k = (std::min)(n - 16, 16u);
+                                high = (high << k) | br_.get(k);
+                                n -= k;
+                            }
+                            dist += ((high << n) | br_.get(n)) << 4;
                         }
                         dist += br_.decode(ldd_);
                     } else {
@@ -379,7 +387,8 @@ private:
         if (br_.position() > end) { fail("rar: truncated Huffman tables"); return false; }
         bd_.build(bl, huff_bc);
         unsigned char t[huff_table_size];
-        for (unsigned i = 0; i < huff_table_size;) {
+        const unsigned table_size = huff_nc + dc_ + huff_ldc + huff_rc;
+        for (unsigned i = 0; i < table_size;) {
             if (br_.position() > end) { fail("rar: truncated Huffman tables"); return false; }
             const uint16_t num = br_.decode(bd_);
             if (num < 16) {
@@ -387,17 +396,17 @@ private:
             } else if (num < 18) {
                 const unsigned n = num == 16 ? br_.get(3) + 3 : br_.get(7) + 11;
                 if (!i) { fail("rar: bad Huffman tables"); return false; }
-                for (unsigned k = 0; k < n && i < huff_table_size; ++k, ++i) t[i] = t[i - 1];
+                for (unsigned k = 0; k < n && i < table_size; ++k, ++i) t[i] = t[i - 1];
             } else {
                 const unsigned n = num == 18 ? br_.get(3) + 3 : br_.get(7) + 11;
-                for (unsigned k = 0; k < n && i < huff_table_size; ++k) t[i++] = 0;
+                for (unsigned k = 0; k < n && i < table_size; ++k) t[i++] = 0;
             }
         }
         if (br_.position() > end) { fail("rar: truncated Huffman tables"); return false; }
         ld_.build(t, huff_nc);
-        dd_.build(t + huff_nc, huff_dc);
-        ldd_.build(t + huff_nc + huff_dc, huff_ldc);
-        rd_.build(t + huff_nc + huff_dc + huff_ldc, huff_rc);
+        dd_.build(t + huff_nc, dc_);
+        ldd_.build(t + huff_nc + dc_, huff_ldc);
+        rd_.build(t + huff_nc + dc_ + huff_ldc, huff_rc);
         tables_ready_ = true;
         return true;
     }
@@ -551,6 +560,7 @@ private:
     bit_reader br_;
 
     huffman bd_, ld_, dd_, ldd_, rd_;
+    unsigned dc_ = huff_dc;  // the size of the distance table
     bool tables_ready_ = false;
     uint64_t dist_cache_[4] = {};
     uint32_t last_len_ = 0;

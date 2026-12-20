@@ -364,6 +364,7 @@ class rar_extractor : public generic_pusher<ErrorHandlerT>
     data_kind kind_ = data_kind::skip;
     uint64_t data_left_ = 0;        // the packed bytes of the current data area not read yet
     bool pending_split_ = false;    // an entry continues in the next volume
+    bool split_service_ = false;    // ... and it is a service header
     bool directory_end_ = false;    // the data area read is of a directory: its end is reported
     std::string split_name_;
     uint64_t emitted_ = 0;          // the unpacked bytes of the entry given
@@ -440,7 +441,7 @@ public:
         next_volume_ = 0;
         kind_ = data_kind::skip;
         data_left_ = 0;
-        pending_split_ = false;
+        pending_split_ = split_service_ = false;
         directory_end_ = false;
         split_name_.clear();
         emitted_ = 0;
@@ -683,10 +684,10 @@ private:
     // the checks and the decoder of a data area; false if it cannot be read
     bool start_data(rar5_detail::decoder& d, bool solid)
     {
-        if (entry_.algorithm_version > 0) { fail("rar: the compression algorithm of RAR 7 (version 1) is not supported"); return false; }
+        if (entry_.algorithm_version > 1) { fail("rar: unknown compression algorithm version"); return false; }
         if (entry_.method > 5) { fail("rar: unknown compression method"); return false; }
         if (entry_.method) {
-            d.start(entry_.dictionary_size, solid, max_dictionary_);
+            d.start(entry_.dictionary_size, solid, max_dictionary_, entry_.algorithm_version);
             if (auto e = d.error()) { fail(e); return false; }
         }
         return true;
@@ -697,18 +698,41 @@ private:
     {
         rar_entry e;
         if (!rar5_detail::parse_entry(h, e)) { fail("rar: bad file header"); return false; }
+        return on_part(std::move(e), false, cons);
+    }
+
+    template <typename ConsumerT>
+    bool on_service(rar5_detail::header const& h, ConsumerT& cons)
+    {
+        rar_entry e;
+        if (!rar5_detail::parse_entry(h, e)) { fail("rar: bad service header"); return false; }
+        st_ = state::data;
+        if (e.name == "QO" || e.name == "RR") return true; // quick open data, recovery record: skipped
+        // a service header between the parts of a split file (not seen in the archives of RAR): skipped
+        if (pending_split_ && !split_service_ && !e.split_before) return true;
+        e.directory = false;
+        return on_part(std::move(e), true, cons);
+    }
+
+    // a file or a service header: an entry or the next part of a split one
+    template <typename ConsumerT>
+    bool on_part(rar_entry&& e, bool service, ConsumerT& cons)
+    {
         if (e.split_before) {
-            if (!pending_split_ || e.name != split_name_) { fail("rar: a continued entry without its first part"); return false; }
+            if (!pending_split_ || split_service_ != service || e.name != split_name_) {
+                fail(service ? "rar: a continued service header without its first part" : "rar: a continued entry without its first part");
+                return false;
+            }
             entry_ = std::move(e);
         } else {
             if (pending_split_) { fail("rar: the continuation of a split entry is missing"); return false; }
             entry_ = std::move(e);
-            if (!entry_.directory && !start_data(dec_, entry_.solid)) return false;
+            if (!entry_.directory && !start_data(service ? sdec_ : dec_, !service && entry_.solid)) return false;
             // the checks of the whole unpacked data are in the header of the last part: both are computed
             // when the entry is split
             unpacked_checks_.start(entry_.split_after || entry_.crc32, entry_.split_after || entry_.blake2sp);
             emitted_ = 0;
-            cons(rar_entry_begin{ entry_ });
+            if (service) cons(rar_service_begin{ entry_ }); else cons(rar_entry_begin{ entry_ });
         }
         // the encrypted data of a split entry is one CBC stream, cut anywhere between the volumes; the checksum
         // key of each part is of its own salt
@@ -724,29 +748,11 @@ private:
         // the checks of a part followed by another one are of its packed data (encrypted: the ciphertext, not tweaked)
         part_checks_.start(entry_.split_after && entry_.crc32, entry_.split_after && entry_.blake2sp);
         pending_split_ = entry_.split_after;
+        split_service_ = service;
         if (pending_split_) split_name_ = entry_.name;
-        kind_ = entry_.directory ? data_kind::skip : data_kind::entry;
+        kind_ = entry_.directory ? data_kind::skip : service ? data_kind::service : data_kind::entry;
         directory_end_ = entry_.directory;
         st_ = state::data;
-        return true;
-    }
-
-    template <typename ConsumerT>
-    bool on_service(rar5_detail::header const& h, ConsumerT& cons)
-    {
-        rar_entry e;
-        if (!rar5_detail::parse_entry(h, e)) { fail("rar: bad service header"); return false; }
-        st_ = state::data;
-        if (e.name == "QO" || e.name == "RR") return true; // quick open data, recovery record: skipped
-        if (e.split_before || e.split_after) return true;  // not read across the volumes
-        if (pending_split_) return true;                  // not between the parts of an entry
-        entry_ = std::move(e);
-        if (!start_data(sdec_, false) || !start_decryption()) return false;
-        unpacked_checks_.start(entry_.crc32.has_value(), entry_.blake2sp.has_value());
-        part_checks_.start(false, false);
-        emitted_ = 0;
-        kind_ = data_kind::service;
-        cons(rar_service_begin{ entry_ });
         return true;
     }
 
