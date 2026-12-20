@@ -362,8 +362,6 @@ void rar_test()
     EXPECT_EQ(read_error(basic.substr(0, basic.size() - 10)), "rar: unexpected end of the archive");
     EXPECT_EQ(read_error(basic.substr(0, 200)), "rar: unexpected end of the archive");
     EXPECT_EQ(read_error("no archive here"), "rar: unexpected end of the archive");
-    EXPECT_EQ(read_error(std::string("Rar!\x1a\x07\x00\xcf\x90\x73\x00\x00\x0d\x00\x00\x00\x00\x00\x00\x00", 20)),
-        "rar: RAR 1.5-4.x archives are not supported");
     // the dictionary of 128 KiB of text.txt above a bound of 64 KiB
     EXPECT_EQ(read_error(basic, 65536), "rar: the dictionary of the entry exceeds the allowed size");
     EXPECT_EQ(read(basic, basic.size(), 131072).events, "ABDEBEBDEZ");

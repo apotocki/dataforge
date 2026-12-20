@@ -177,6 +177,10 @@
     <ClInclude Include="..\include\dataforge\detail\compression\arj_extractor.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\rar5_crypto.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\rar5_decoder.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\ppmd7.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\rar3_crypto.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\rar3_decoder.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\compression\rar4_headers.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\rar_extractor.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\bzip2.hpp" />
     <ClInclude Include="..\include\dataforge\detail\compression\bzip2_compressor.hpp" />

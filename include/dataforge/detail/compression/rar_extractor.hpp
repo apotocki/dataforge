@@ -18,6 +18,9 @@
 #include "arj_decoder.hpp"          // arj_detail::crc32: the same CRC-32
 #include "rar5_decoder.hpp"
 #include "rar5_crypto.hpp"
+#include "rar3_decoder.hpp"
+#include "rar3_crypto.hpp"
+#include "rar4_headers.hpp"
 #include "../hashes/blake2sp.hpp"
 
 namespace dataforge {
@@ -342,7 +345,8 @@ private:
 
 }
 
-// Reads a RAR 5 archive: the input is its bytes, the output the events described in compression/rar.hpp.
+// Reads a RAR archive (the RAR 5.0 format, or the RAR 1.5-4.x one): the input is its bytes, the output the
+// events described in compression/rar.hpp.
 template <typename ErrorHandlerT>
 class rar_extractor : public generic_pusher<ErrorHandlerT>
 {
@@ -370,6 +374,12 @@ class rar_extractor : public generic_pusher<ErrorHandlerT>
     uint64_t emitted_ = 0;          // the unpacked bytes of the entry given
     rar5_detail::decoder dec_;      // the files (a solid stream goes from one to the next)
     rar5_detail::decoder sdec_;     // the service headers
+    unsigned format_ = 5;           // of the archive: 5, or 4 (RAR 1.5-4.x)
+    rar3_detail::decoder dec3_;     // RAR 4: the files
+    rar3_detail::decoder sdec3_;    // RAR 4: the service headers
+    rar3_detail::key_cache keys3_;
+    bool link_pending_ = false;     // RAR 4: a symbolic link, its target being read from its data
+    std::string link_target_;
     rar5_detail::checks unpacked_checks_, part_checks_;
 
     rar5_detail::key_cache keys_;
@@ -392,6 +402,7 @@ public:
         , max_dictionary_{ q.max_dictionary }
     {
         keys_.set_password(std::span{ reinterpret_cast<const unsigned char*>(q.password.data()), q.password.size() });
+        keys3_.set_password(q.password);
     }
 
     rar_extractor(rar_extractor const&) = delete;
@@ -426,6 +437,11 @@ public:
     {
         if (st_ != state::end && st_ != state::failed) {
             process(cons);
+            if (format_ == 4 && st_ == state::header && buf_.empty() && archive_started_ && !pending_split_) {
+                // RAR 1.5-4.x archives may end without the end of archive header
+                st_ = state::end;
+                cons(rar_archive_end{});
+            }
             if (st_ != state::end && st_ != state::failed) {
                 fail("rar: unexpected end of the archive");
             }
@@ -448,6 +464,9 @@ public:
         decrypt_ = tweaked_ = false;
         headers_encrypted_ = false;
         dcr_.wipe();
+        format_ = 5;
+        link_pending_ = false;
+        link_target_.clear();
     }
 
 private:
@@ -456,6 +475,12 @@ private:
         st_ = state::failed;
         buf_.clear();
         this->on_error(msg);
+    }
+
+    // an error of the data of the entry: RAR 4 has no password check, a wrong password shows here
+    void fail_data(const char* msg)
+    {
+        fail(format_ == 4 && entry_.encrypted ? "rar: bad encrypted data or CRC (a wrong password?)" : msg);
     }
 
     template <typename ConsumerT>
@@ -483,16 +508,15 @@ private:
         while (it != s.end()) {
             const size_t at = static_cast<size_t>(it - s.begin());
             if (s.size() - at < 8) break; // the rest may come in the next portion
-            if (s[at + 6] == 0x01 && s[at + 7] == 0x00) {
-                pos += at + 8;
+            if ((s[at + 6] == 0x01 && s[at + 7] == 0x00) || s[at + 6] == 0x00) {
+                const unsigned f = s[at + 6] == 0x00 ? 4 : 5;
+                if (archive_started_ && f != format_) { fail("rar: a volume of another format"); return false; }
+                format_ = f;
+                pos += at + (f == 4 ? 7 : 8);
                 st_ = state::header;
                 after_main_ = false;
                 headers_encrypted_ = false;
                 return true;
-            }
-            if (s[at + 6] == 0x00) {
-                fail("rar: RAR 1.5-4.x archives are not supported");
-                return false;
             }
             it = std::search(it + 1, s.end(), std::begin(rar5_detail::signature4), std::begin(rar5_detail::signature4) + 6);
         }
@@ -522,6 +546,7 @@ private:
     template <typename ConsumerT>
     bool on_header(size_t& pos, ConsumerT& cons)
     {
+        if (format_ == 4) return on_header4(pos, cons);
         if (!headers_encrypted_) return on_plain_header(std::span<const unsigned char>{ buf_ }.subspan(pos), pos, cons);
         // an IV and the header encrypted, a whole number of blocks
         auto s = std::span<const unsigned char>{ buf_ }.subspan(pos);
@@ -606,6 +631,118 @@ private:
         }
     }
 
+    // ---- RAR 1.5-4.x ----
+    template <typename ConsumerT>
+    bool on_header4(size_t& pos, ConsumerT& cons)
+    {
+        auto s = std::span<const unsigned char>{ buf_ }.subspan(pos);
+        size_t used = 0;
+        if (headers_encrypted_) {
+            // rar -hp: an 8-byte salt, then the header encrypted (AES-128-CBC, the key and the IV of the salt),
+            // padded to the block
+            if (s.size() < 8 + 16) return false;
+            if (!keys3_.has_password()) { fail("rar: the archive is encrypted: a password is required"); return false; }
+            auto const& k = keys3_.get(std::span<const unsigned char, 8>{ s.data(), 8 });
+            std::span<const unsigned char, 16> iv{ k.iv };
+            auto first = rar5_detail::cbc_decrypt(std::span<const unsigned char>{ k.key }, iv, s.subspan(8, 16));
+            const size_t size = rar4_detail::le(first, 5, 2);
+            if (size < 7) { fail("rar: bad encrypted header (a wrong password?)"); return false; }
+            const size_t padded = (size + 15) & ~size_t{ 15 };
+            if (s.size() < 8 + padded) return false;
+            header_plain_ = rar5_detail::cbc_decrypt(std::span<const unsigned char>{ k.key }, iv, s.subspan(8, padded));
+            s = std::span<const unsigned char>{ header_plain_ };
+            used = 8 + padded;
+        }
+        if (s.size() < 7) return false;
+        const unsigned crc = rar4_detail::le(s, 0, 2), type = s[2], flags = rar4_detail::le(s, 3, 2), size = rar4_detail::le(s, 5, 2);
+        if (size < 7) { fail("rar: bad header size"); return false; }
+        if (s.size() < size) return false;
+        auto hd = s.first(size);
+        if ((arj_detail::crc32_of(hd.subspan(2)) & 0xffff) != crc) {
+            fail(headers_encrypted_ ? "rar: bad encrypted header (a wrong password?)" : "rar: header CRC error");
+            return false;
+        }
+        pos += used ? used : size;
+        if (!after_main_ && type != rar4_detail::main_head) { fail("rar: the main archive header is missing"); return false; }
+        kind_ = data_kind::skip;
+        data_left_ = 0;
+        switch (type) {
+        case rar4_detail::main_head:
+            return on_main4(flags, cons);
+        case rar4_detail::file_head:
+        case rar4_detail::newsub_head: {
+            const bool service = type == rar4_detail::newsub_head;
+            rar4_detail::file_fields ff;
+            if (!rar4_detail::parse_file(hd.subspan(7), flags, service, ff)) {
+                fail(service ? "rar: bad service header" : "rar: bad file header");
+                return false;
+            }
+            data_left_ = ff.packed;
+            st_ = state::data;
+            rar_entry e = std::move(ff.e);
+            if (!service) return on_part(std::move(e), false, cons);
+            e.service_data.assign(ff.service_data.begin(), ff.service_data.end());
+            if (e.name == "RR" || e.name == "AV") return true;    // the recovery record, the authenticity data
+            if (pending_split_ && !split_service_ && !e.split_before) return true;
+            return on_part(std::move(e), true, cons);
+        }
+        case rar4_detail::endarc_head: {
+            size_t p = 7;
+            if (flags & 0x0002) p += 4;   // the CRC of the data of the volume
+            if (flags & 0x0008) {
+                if (size < p + 2) { fail("rar: bad end of archive header"); return false; }
+                if (rar4_detail::le(hd, p, 2) != archive_.volume_number) { fail("rar: the volumes are out of order"); return false; }
+            }
+            if (flags & 0x0001) {
+                next_volume_ = archive_.volume_number + 1;
+                st_ = state::seek_signature;
+                return true;
+            }
+            if (pending_split_) { fail("rar: the last volume is missing"); return false; }
+            st_ = state::end;
+            cons(rar_archive_end{});
+            return true;
+        }
+        default:
+            // the old comment, authenticity, service, recovery and signature blocks, unknown ones: skipped
+            if (flags & rar4_detail::long_block) {
+                if (size < 11) { fail("rar: bad header size"); return false; }
+                data_left_ = rar4_detail::le(hd, 7, 4);
+            }
+            st_ = state::data;
+            return true;
+        }
+    }
+
+    template <typename ConsumerT>
+    bool on_main4(unsigned flags, ConsumerT& cons)
+    {
+        namespace mf = rar4_detail::mflags;
+        if (after_main_) { fail("rar: a second main archive header"); return false; }
+        rar_archive_header a;
+        a.format = 4;
+        if (flags & mf::volume) a.flags |= rar_archive_flags::volume;
+        if (flags & mf::solid) a.flags |= rar_archive_flags::solid;
+        if (flags & mf::protect) a.flags |= rar_archive_flags::recovery_record;
+        if (flags & mf::lock) a.flags |= rar_archive_flags::locked;
+        a.encrypted_headers = (flags & mf::password) != 0;
+        if (archive_started_) {
+            a.volume_number = next_volume_;
+            a.flags |= rar_archive_flags::volume_number;
+        }
+        archive_ = a;
+        after_main_ = true;
+        headers_encrypted_ = a.encrypted_headers;
+        st_ = state::header;
+        if (!archive_started_) {
+            archive_started_ = true;
+            cons(rar_archive_begin{ archive_ });
+        } else {
+            cons(rar_volume_begin{ archive_ });
+        }
+        return true;
+    }
+
     // the keys of the parameters of an encryption record or header; nullptr after an error
     rar5_detail::keys const* keys_of(unsigned version, unsigned log2, std::span<const unsigned char, 16> salt,
         std::optional<std::array<unsigned char, 12>> const& check)
@@ -669,6 +806,15 @@ private:
     {
         decrypt_ = tweaked_ = false;
         if (!entry_.encrypted) return true;
+        if (format_ == 4) {
+            if (!entry_.encryption) { fail("rar: the encryption of RAR 1.5-2.x is not supported"); return false; }
+            if (!keys3_.has_password()) { fail("rar: the archive is encrypted: a password is required"); return false; }
+            auto const& k = keys3_.get(std::span<const unsigned char, 8>{ entry_.encryption->salt.data(), 8 });
+            dcr_.start(std::span<const unsigned char>{ k.key }, std::span<const unsigned char, 16>{ k.iv });
+            decrypt_ = true;
+            encrypted_size_ = 0;
+            return true;
+        }
         if (!entry_.encryption) { fail("rar: bad file encryption record"); return false; }
         auto const& c = *entry_.encryption;
         auto k = keys_of(c.version, c.kdf_log2, std::span<const unsigned char, 16>{ c.salt }, c.check);
@@ -682,11 +828,23 @@ private:
     }
 
     // the checks and the decoder of a data area; false if it cannot be read
-    bool start_data(rar5_detail::decoder& d, bool solid)
+    bool start_data(bool service, bool solid)
     {
-        if (entry_.algorithm_version > 1) { fail("rar: unknown compression algorithm version"); return false; }
         if (entry_.method > 5) { fail("rar: unknown compression method"); return false; }
+        if (format_ == 4) {
+            if (!entry_.method) return true;
+            if (entry_.unpack_version != 29 && entry_.unpack_version != 36) {
+                fail(entry_.unpack_version < 29 ? "rar: the compression of RAR 1.5-2.x is not supported" : "rar: unknown compression version");
+                return false;
+            }
+            auto& d = service ? sdec3_ : dec3_;
+            d.start(entry_.dictionary_size, solid, max_dictionary_, entry_.unpacked_size);
+            if (auto e = d.error()) { fail(e); return false; }
+            return true;
+        }
+        if (entry_.algorithm_version > 1) { fail("rar: unknown compression algorithm version"); return false; }
         if (entry_.method) {
+            auto& d = service ? sdec_ : dec_;
             d.start(entry_.dictionary_size, solid, max_dictionary_, entry_.algorithm_version);
             if (auto e = d.error()) { fail(e); return false; }
         }
@@ -727,17 +885,25 @@ private:
         } else {
             if (pending_split_) { fail("rar: the continuation of a split entry is missing"); return false; }
             entry_ = std::move(e);
-            if (!entry_.directory && !start_data(service ? sdec_ : dec_, !service && entry_.solid)) return false;
+            if (!entry_.directory && !start_data(service, !service && entry_.solid)) return false;
             // the checks of the whole unpacked data are in the header of the last part: both are computed
             // when the entry is split
             unpacked_checks_.start(entry_.split_after || entry_.crc32, entry_.split_after || entry_.blake2sp);
             emitted_ = 0;
-            if (service) cons(rar_service_begin{ entry_ }); else cons(rar_entry_begin{ entry_ });
+            link_pending_ = format_ == 4 && !service && entry_.redirection == rar_redirection::unix_symlink;
+            link_target_.clear();
+            if (link_pending_) {
+                // reported when its data (the target) are read
+            } else if (service) {
+                cons(rar_service_begin{ entry_ });
+            } else {
+                cons(rar_entry_begin{ entry_ });
+            }
         }
         // the encrypted data of a split entry is one CBC stream, cut anywhere between the volumes; the checksum
         // key of each part is of its own salt
         if (!entry_.directory && !entry_.split_before && !start_decryption()) return false;
-        if (entry_.split_before && entry_.encrypted) {
+        if (entry_.split_before && entry_.encrypted && format_ == 5) {
             if (!entry_.encryption) { fail("rar: bad file encryption record"); return false; }
             auto const& c = *entry_.encryption;
             auto k = keys_of(c.version, c.kdf_log2, std::span<const unsigned char, 16>{ c.salt }, c.check);
@@ -767,6 +933,10 @@ private:
         if (s.empty()) return;
         emitted_ += s.size();
         unpacked_checks_.update(s);
+        if (link_pending_) {
+            if (link_target_.size() < 0x10000) link_target_.append(reinterpret_cast<const char*>(s.data()), (std::min)(s.size(), size_t{ 0x10000 }));
+            return;
+        }
         cons(s);
     }
 
@@ -779,8 +949,14 @@ private:
             output(s, cons);
             return true;
         }
-        auto& d = kind_ == data_kind::entry ? dec_ : sdec_;
         auto out = [this, &cons](std::span<const unsigned char> o) { output(o, cons); };
+        if (format_ == 4) {
+            auto& d = kind_ == data_kind::entry ? dec3_ : sdec3_;
+            d.push(s, out);
+            if (auto e = d.error()) { fail_data(e); return false; }
+            return true;
+        }
+        auto& d = kind_ == data_kind::entry ? dec_ : sdec_;
         d.push(s, out);
         if (auto e = d.error()) { fail(e); return false; }
         return true;
@@ -820,13 +996,25 @@ private:
             return true;
         }
         if (entry_.method) {
-            auto& d = kind_ == data_kind::entry ? dec_ : sdec_;
             auto out = [this, &cons](std::span<const unsigned char> o) { output(o, cons); };
-            d.finish(out);
-            if (auto e = d.error()) { fail(e); return false; }
+            if (format_ == 4) {
+                auto& d = kind_ == data_kind::entry ? dec3_ : sdec3_;
+                d.finish(out);
+                if (auto e = d.error()) { fail_data(e); return false; }
+            } else {
+                auto& d = kind_ == data_kind::entry ? dec_ : sdec_;
+                d.finish(out);
+                if (auto e = d.error()) { fail(e); return false; }
+            }
         }
-        if (entry_.unpacked_size && emitted_ != *entry_.unpacked_size) { fail("rar: the data is shorter than the unpacked size"); return false; }
-        if (auto e = unpacked_checks_.verify(entry_, tweaked_ ? &hk : nullptr)) { fail(e); return false; }
+        if (entry_.unpacked_size && emitted_ != *entry_.unpacked_size) { fail_data("rar: the data is shorter than the unpacked size"); return false; }
+        if (auto e = unpacked_checks_.verify(entry_, tweaked_ ? &hk : nullptr)) { fail_data(e); return false; }
+        if (link_pending_) {
+            link_pending_ = false;
+            entry_.redirection_target = std::move(link_target_);
+            link_target_.clear();
+            cons(rar_entry_begin{ entry_ });
+        }
         if (kind_ == data_kind::entry) cons(rar_entry_end{ entry_ }); else cons(rar_service_end{ entry_ });
         return true;
     }

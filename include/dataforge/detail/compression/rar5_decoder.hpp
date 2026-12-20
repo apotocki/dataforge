@@ -52,7 +52,7 @@ public:
     void build(const unsigned char* lengths, unsigned n) noexcept
     {
         size_ = n;
-        quick_bits_ = n == huff_nc ? 10 : 7;
+        quick_bits_ = n > 256 ? 10 : 7; // the literal and length tables (RAR 5: 306 symbols, RAR 2.9: 299)
         unsigned count[16] = {};
         for (unsigned i = 0; i < n; ++i) ++count[lengths[i] & 15];
         count[0] = 0;

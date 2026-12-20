@@ -185,12 +185,21 @@ public:
     cbc_decryptor(cbc_decryptor&&) noexcept {}
     cbc_decryptor& operator=(cbc_decryptor&&) noexcept { wipe(); return *this; }
 
-    void start(std::span<const unsigned char, 32> key, std::span<const unsigned char, 16> iv)
+    // key: 32 bytes (AES-256, RAR 5) or 16 (AES-128, RAR 2.9-4.x)
+    void start(std::span<const unsigned char> key, std::span<const unsigned char, 16> iv)
     {
-        std::copy(key.begin(), key.end(), key_.begin());
+        const size_t n = key.size() == 16 ? 16 : 32;
+        std::copy(key.begin(), key.begin() + static_cast<ptrdiff_t>((std::min)(key.size(), n)), key_.begin());
         std::copy(iv.begin(), iv.end(), iv_.begin());
         out_.clear();
-        cvt_ = std::make_unique<dynamic_push_converter<unsigned char>>(int8 / aes(128, key_, cbc(iv_, padding_type::none)) | int8, sink{ &out_ });
+        if (n == 16) {
+            std::array<unsigned char, 16> k16;
+            std::copy(key_.begin(), key_.begin() + 16, k16.begin());
+            cvt_ = std::make_unique<dynamic_push_converter<unsigned char>>(int8 / aes(128, k16, cbc(iv_, padding_type::none)) | int8, sink{ &out_ });
+            kdf_detail::secure_zero(k16.data(), k16.size());
+        } else {
+            cvt_ = std::make_unique<dynamic_push_converter<unsigned char>>(int8 / aes(128, key_, cbc(iv_, padding_type::none)) | int8, sink{ &out_ });
+        }
         kdf_detail::secure_zero(key_.data(), key_.size());
     }
 
@@ -234,7 +243,7 @@ private:
 };
 
 // decrypts whole blocks at once
-inline std::vector<unsigned char> cbc_decrypt(std::span<const unsigned char, 32> key, std::span<const unsigned char, 16> iv,
+inline std::vector<unsigned char> cbc_decrypt(std::span<const unsigned char> key, std::span<const unsigned char, 16> iv,
     std::span<const unsigned char> data)
 {
     cbc_decryptor d;

@@ -687,6 +687,18 @@
     <ClInclude Include="..\include\dataforge\detail\compression\rar5_decoder.hpp">
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\ppmd7.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\rar3_crypto.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\rar3_decoder.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\compression\rar4_headers.hpp">
+      <Filter>dataforge\detail\compression</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\compression\rar_extractor.hpp">
       <Filter>dataforge\detail\compression</Filter>
     </ClInclude>

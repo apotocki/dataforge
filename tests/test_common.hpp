@@ -362,5 +362,7 @@ void arj_test();
 void arj_write_test();
 void rar_test();
 void rar_encryption_test();
+void rar4_test();
+void rar4_encryption_test();
 
 }
