@@ -41,13 +41,14 @@ jobs:
           NO_MKDOCS_2_WARNING: '1'
         run: mkdocs build --strict -d site
 
-      # the same site on Cloudflare Pages: the project "dataforge", dataforge.otok-dev.com (Otok Hex's help pages link
-      # there). Secrets: CLOUDFLARE_API_TOKEN (Account · Cloudflare Pages · Edit), CLOUDFLARE_ACCOUNT_ID.
+      # the same site on Cloudflare: the Worker "dataforge" serving the files as static assets (no script),
+      # dataforge.otok-dev.com (Otok Hex's help pages link there). Secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy site --project-name=dataforge --branch=main --commit-dirty=true
+          wranglerVersion: '4'
+          command: deploy --name=dataforge --assets=site --compatibility-date=2026-12-01
 
       - uses: actions/upload-pages-artifact@v5
         with:
