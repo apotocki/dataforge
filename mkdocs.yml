@@ -81,6 +81,7 @@ nav:
       - CRC-64: algorithms/crc64.md
       - BLAKE, BLAKE2: algorithms/blake.md
       - BLAKE3: algorithms/blake3.md
+      - Kupyna: algorithms/kupyna.md
       - MD2, MD4, MD5: algorithms/md.md
       - MD6: algorithms/md6.md
       - RIPEMD: algorithms/ripemd.md

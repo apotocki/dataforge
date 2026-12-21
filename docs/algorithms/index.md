@@ -27,6 +27,7 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 - [BLAKE, BLAKE2](blake.md) - the SHA-3 finalist and its successor of RFC 7693 (BLAKE2s, BLAKE2b; keyed: a MAC).
 - [BLAKE3](blake3.md) - the parallel hash of any length, keyed hash and key derivation.
+- [Kupyna](kupyna.md) - the hash of DSTU 7564:2014, Ukraine's standard: 256, 384, 512 bits and any size between.
 - [MD2, MD4, MD5](md.md) - the 16-byte hashes of RFC 1319-1321, broken; MD5 still checks downloads.
 - [MD6](md6.md) - the tree hash of Rivest's team, a SHA-3 candidate: 1 to 512 bits, keyed (a MAC), rounds, the sequential mode.
 - [RIPEMD](ripemd.md) - RIPEMD-160 of ISO/IEC 10118-3 (Bitcoin addresses), RIPEMD-128, -256 and -320.

@@ -127,6 +127,30 @@
     "code": "fb2d8e6fdca5ffd4",
     "url": "https://godbolt.org/z/5bjzGc98o"
   },
+  "kupyna/empty": {
+    "code": "0465ffee47fe0e26",
+    "url": "https://godbolt.org/z/hP3d96soo"
+  },
+  "kupyna/ff": {
+    "code": "1d6ed093a843e355",
+    "url": "https://godbolt.org/z/h4bWr9qT7"
+  },
+  "kupyna/m128": {
+    "code": "47847c2c38b4ed5e",
+    "url": "https://godbolt.org/z/aWK8P3qEn"
+  },
+  "kupyna/m64": {
+    "code": "623d2e2dddb1b9ac",
+    "url": "https://godbolt.org/z/MKfM5qKK3"
+  },
+  "kupyna/m95": {
+    "code": "19709ae4cb9e5bbd",
+    "url": "https://godbolt.org/z/vvMPYvxWE"
+  },
+  "kupyna/part": {
+    "code": "15fbc454c2e68a39",
+    "url": "https://godbolt.org/z/c6MGvvavf"
+  },
   "md/abc": {
     "code": "f3a9124dbd216754",
     "url": "https://godbolt.org/z/aWxT7nhMY"
