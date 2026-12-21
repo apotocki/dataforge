@@ -296,3 +296,16 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64|AARCH64")
     endif()
 
 endif()
+
+# ---------------------------------------------------------------------------
+# The algorithms pages' "Try it in Compiler Explorer" links (docs/algorithms/compiler-explorer.json): every example a
+# page links to has a link made from its current code (tools/compiler_explorer/ce.py --check; no network). A failure:
+# run "python tools/compiler_explorer/ce.py --update" and commit the json.
+# ---------------------------------------------------------------------------
+find_package(Python3 COMPONENTS Interpreter)
+if (Python3_Interpreter_FOUND)
+    add_test(NAME compiler_explorer_links
+             COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../tools/compiler_explorer/ce.py --check)
+else()
+    message(STATUS "DataForge: no Python 3, the test compiler_explorer_links is skipped")
+endif()

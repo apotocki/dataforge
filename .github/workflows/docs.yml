@@ -8,6 +8,7 @@ on:
       - 'docs/**'
       - 'mkdocs.yml'
       - 'tests/algorithm_examples/**'
+      - 'tools/compiler_explorer/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 

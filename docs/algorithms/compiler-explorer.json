@@ -1,0 +1,14 @@
+{
+  "adler32/empty": {
+    "code": "e266c37727c42c9a",
+    "url": "https://godbolt.org/z/znYsdndan"
+  },
+  "adler32/part": {
+    "code": "48a344652ce0904b",
+    "url": "https://godbolt.org/z/fjKG6Kodx"
+  },
+  "adler32/text": {
+    "code": "1cc76346210716a5",
+    "url": "https://godbolt.org/z/Mc58xoen1"
+  }
+}

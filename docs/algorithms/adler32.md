@@ -31,6 +31,8 @@ result shown.
 --8<-- "tests/algorithm_examples/adler32.cpp:text"
 ```
 
+[Try it in Compiler Explorer](ce:adler32/text){ .md-button .try-it }
+
 In one statement: the iterator takes the text and is finished right away.
 [The same in the Otok Hex app](https://apps.otok-dev.com/hex/algorithms/en/adler32.html#example-text): it shows the
 result as `0x11E6 0398`.
@@ -40,6 +42,8 @@ result as `0x11E6 0398`.
 ```cpp
 --8<-- "tests/algorithm_examples/adler32.cpp:part"
 ```
+
+[Try it in Compiler Explorer](ce:adler32/part){ .md-button .try-it }
 
 Only the bytes pushed count. An iterator takes any number of pushes before `finish()`: a file can be read and pushed
 block by block.
@@ -51,6 +55,8 @@ of the file.
 ```cpp
 --8<-- "tests/algorithm_examples/adler32.cpp:empty"
 ```
+
+[Try it in Compiler Explorer](ce:adler32/empty){ .md-button .try-it }
 
 Nothing pushed gives the start value: a quick check of an implementation.
 [The same in the Otok Hex app](https://apps.otok-dev.com/hex/algorithms/en/adler32.html#example-empty).

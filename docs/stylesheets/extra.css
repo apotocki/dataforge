@@ -12,3 +12,10 @@
   flex: none;
   line-height: 0;
 }
+
+/* the "Try it in Compiler Explorer" button under an example's code (tools/compiler_explorer) */
+.md-typeset .md-button.try-it {
+  font-size: .7rem;
+  padding: .3em 1em;
+  margin-top: -.4em;
+}
