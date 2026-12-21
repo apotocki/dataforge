@@ -100,7 +100,7 @@ public:
     void finish(ConsumerT cons)
     {
         base_t::finalize();
-        cons(base_t::crc ^ base_t::xorout);
+        cons(static_cast<ResultT>(base_t::crc ^ base_t::xorout)); // the xor of 8 / 16 bits is an int
         base_t::reset();
     }
 };

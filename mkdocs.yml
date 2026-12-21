@@ -75,6 +75,11 @@ nav:
       - Overview: algorithms/index.md
       - Adler-32: algorithms/adler32.md
       - BSD checksum: algorithms/bsd.md
+      - CRC-8: algorithms/crc8.md
+      - CRC-16: algorithms/crc16.md
+      - CRC-32: algorithms/crc32.md
+      - CRC-64: algorithms/crc64.md
+      - SHA-2: algorithms/sha2.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

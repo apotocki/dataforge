@@ -18,3 +18,11 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 - [Adler-32](adler32.md) - a 32-bit checksum, zlib streams and PNG images.
 - [BSD checksum](bsd.md) - the 16-bit checksum of the Unix `sum` command.
+- [CRC-8](crc8.md) - SMBus, 1-Wire, ATM and other 8-bit CRCs.
+- [CRC-16](crc16.md) - Modbus, XMODEM, X.25, USB and other 16-bit CRCs.
+- [CRC-32](crc32.md) - ZIP, gzip, PNG, Ethernet; CRC-32C and the other 32-bit CRCs.
+- [CRC-64](crc64.md) - ECMA-182, XZ and the other 64-bit CRCs.
+
+## Hashes
+
+- [SHA-2](sha2.md) - SHA-224, SHA-256, SHA-384, SHA-512 and SHA-512/224, /256 of FIPS 180-4.

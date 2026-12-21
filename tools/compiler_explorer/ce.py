@@ -46,8 +46,9 @@ OPTIONS = "-std=c++20 -O2"
 LIBRARIES = {}
 
 MARK_RE = re.compile(r"^\s*//\s*--8<--\s*\[(start|end):([\w-]+)\]\s*$")
-DF_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"(dataforge/[^"]+)"\s*$')
-INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"\s*$')
+# an include may end with a comment: #include "../utility/data_ops.hpp" // reverse_bytes
+DF_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"(dataforge/[^"]+)"\s*(?://.*)?$')
+INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"\s*(?://.*)?$')
 ONCE_RE = re.compile(r"^\s*#\s*pragma\s+once\s*$")
 TEST_RE = re.compile(r"^TEST\(")
 
@@ -236,13 +237,18 @@ class Example:
         }
 
     def expected_output(self):
-        """what show() prints for the integer EXPECT_EQs (None: an expectation of another kind, not compared)"""
+        """what show() prints for the EXPECT_EQs of an integer (("int", value)) or a text literal (("text", the quoted
+        text: a hash in hex, "ba78..."sv); None: an expectation of another kind, not compared"""
         lines = []
         for _, e in self.checks:
             m = re.fullmatch(r"(0[xX][0-9a-fA-F]+|\d+)[uUlL]*", e.strip())
-            if not m:
+            t = re.fullmatch(r'("[^"\\]*")(?:sv|s)?', e.strip())
+            if m:
+                lines.append(("int", int(m.group(1), 0)))
+            elif t:
+                lines.append(("text", t.group(1)))
+            else:
                 return None
-            lines.append(int(m.group(1), 0))
         return lines
 
 
@@ -347,7 +353,8 @@ def main():
                 out = run(ex)
                 want = ex.expected_output()
                 if want is not None:
-                    got = [int(x, 16) for x in out if re.fullmatch(r"0x[0-9A-F]+", x)]
+                    got = [("int", int(x, 16)) if re.fullmatch(r"0x[0-9A-F]+", x) else ("text", x)
+                           for x in out if re.fullmatch(r'0x[0-9A-F]+|"[^"]*"', x)]
                     if got != want:
                         raise Error(f"{key}: Compiler Explorer printed {out}, the test expects {ex.checks}")
                 links[key] = {"code": ex.code_hash(), "url": shorten(ex)}
