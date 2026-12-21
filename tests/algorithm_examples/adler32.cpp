@@ -10,7 +10,7 @@
 // examples (apps.otok-dev.com/hex/algorithms/en/adler32.html), the sections are named by their ids.
 #include <gtest/gtest.h>
 
-#include "test_common.hpp"
+#include "../test_common.hpp"
 
 #if DATAFORGE_TEST_FULL_SUITE
 
