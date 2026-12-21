@@ -63,6 +63,9 @@
     <ClCompile Include="..\tests\algorithm_examples\sm3.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\streebog.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\tiger.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>

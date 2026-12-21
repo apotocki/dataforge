@@ -291,6 +291,26 @@
     "code": "6543ece0ec26c400",
     "url": "https://godbolt.org/z/TfYhWbqYn"
   },
+  "streebog/empty": {
+    "code": "1e1b87c703ffcb40",
+    "url": "https://godbolt.org/z/YxGcf7K1q"
+  },
+  "streebog/m1": {
+    "code": "8eee1d84c5e05922",
+    "url": "https://godbolt.org/z/9nzKT5EvT"
+  },
+  "streebog/m1bits512": {
+    "code": "df6b0db00a08d690",
+    "url": "https://godbolt.org/z/GveP8d9hM"
+  },
+  "streebog/m2": {
+    "code": "787d542981c7b49b",
+    "url": "https://godbolt.org/z/a6Yax3oo4"
+  },
+  "streebog/part": {
+    "code": "4e5674c294cb53d9",
+    "url": "https://godbolt.org/z/TMzs8jPe6"
+  },
   "tiger/abc": {
     "code": "26a0976216c81d27",
     "url": "https://godbolt.org/z/zTjoz7E9j"
