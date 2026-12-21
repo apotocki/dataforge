@@ -250,6 +250,13 @@ jobs:
           - { target: android, os: ubuntu-24.04 }
     runs-on: ${{ matrix.os }}
     steps:
+      # the Windows runner checks out with core.autocrlf=true: the recipes (LF in git) would then differ from their
+      # commit to otok publish, which refuses a recipe directory with changes that are not committed
+      - name: Checkout without CRLF conversion
+        if: runner.os == 'Windows'
+        shell: bash
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.bump.outputs.commit || needs.plan.outputs.head }}
