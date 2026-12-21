@@ -275,6 +275,22 @@
     "code": "8cf938ac4de06d6c",
     "url": "https://godbolt.org/z/PG9sdTr4v"
   },
+  "sm3/abc": {
+    "code": "2a7cc425d000c2cb",
+    "url": "https://godbolt.org/z/Yxd3GYe67"
+  },
+  "sm3/block": {
+    "code": "8788b844325dc351",
+    "url": "https://godbolt.org/z/1G14z7GrW"
+  },
+  "sm3/empty": {
+    "code": "2e445588ff9d6ae6",
+    "url": "https://godbolt.org/z/j9dc87Prb"
+  },
+  "sm3/part": {
+    "code": "6543ece0ec26c400",
+    "url": "https://godbolt.org/z/TfYhWbqYn"
+  },
   "tiger/abc": {
     "code": "26a0976216c81d27",
     "url": "https://godbolt.org/z/zTjoz7E9j"
