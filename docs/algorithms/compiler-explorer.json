@@ -147,6 +147,34 @@
     "code": "4b3e36c48cc3bfac",
     "url": "https://godbolt.org/z/96v331KfY"
   },
+  "md6/abc": {
+    "code": "ea339b144fd1dbda",
+    "url": "https://godbolt.org/z/9938r8cjh"
+  },
+  "md6/bits512": {
+    "code": "c220c08ff3abb95e",
+    "url": "https://godbolt.org/z/PbsvPPdq9"
+  },
+  "md6/empty": {
+    "code": "23c18ff6d3273ac2",
+    "url": "https://godbolt.org/z/dn9E7nann"
+  },
+  "md6/keyed": {
+    "code": "bf2df3fd63a85a62",
+    "url": "https://godbolt.org/z/Tcvq88orn"
+  },
+  "md6/part": {
+    "code": "755fad3520c62fbe",
+    "url": "https://godbolt.org/z/GjT78cnPa"
+  },
+  "md6/rounds": {
+    "code": "e67cda5f68c0920a",
+    "url": "https://godbolt.org/z/93s17bh4Y"
+  },
+  "md6/sequential": {
+    "code": "db7d2187bfdd82fa",
+    "url": "https://godbolt.org/z/TjzxWMoGe"
+  },
   "ripemd/abc": {
     "code": "6d9414c1ff2d319a",
     "url": "https://godbolt.org/z/nE37Eodcj"
