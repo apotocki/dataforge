@@ -11,6 +11,54 @@
     "code": "1cc76346210716a5",
     "url": "https://godbolt.org/z/Mc58xoen1"
   },
+  "blake/abc": {
+    "code": "940e54d347e7da58",
+    "url": "https://godbolt.org/z/s5bz7EqqP"
+  },
+  "blake/blake": {
+    "code": "4e9886d4578c1538",
+    "url": "https://godbolt.org/z/W6WT3e57b"
+  },
+  "blake/blake2b": {
+    "code": "9884f46707c6e477",
+    "url": "https://godbolt.org/z/j6GYhzvYf"
+  },
+  "blake/empty": {
+    "code": "d2e60d79fb400cfa",
+    "url": "https://godbolt.org/z/GM17rox8E"
+  },
+  "blake/keyed": {
+    "code": "e2d712e317e11bc8",
+    "url": "https://godbolt.org/z/96M661hcj"
+  },
+  "blake/part": {
+    "code": "854fbe3a1675c67a",
+    "url": "https://godbolt.org/z/3KoYqr7EY"
+  },
+  "blake3/abc": {
+    "code": "4946074a0aac9dea",
+    "url": "https://godbolt.org/z/dhPxoGs4z"
+  },
+  "blake3/derive": {
+    "code": "0147f5f2feecb78e",
+    "url": "https://godbolt.org/z/sxz4hrrxY"
+  },
+  "blake3/empty": {
+    "code": "4d85d76cd0a850ea",
+    "url": "https://godbolt.org/z/8EaYa7Wa1"
+  },
+  "blake3/keyed": {
+    "code": "40bfd6d41a14a80c",
+    "url": "https://godbolt.org/z/bddaqfPvE"
+  },
+  "blake3/long": {
+    "code": "d796d29aaa60802f",
+    "url": "https://godbolt.org/z/Y6Wj7vhMT"
+  },
+  "blake3/part": {
+    "code": "7cfaff354062ed49",
+    "url": "https://godbolt.org/z/3zr71snTE"
+  },
   "bsd/empty": {
     "code": "accaf9e4dd579f04",
     "url": "https://godbolt.org/z/58q3McGWv"
@@ -99,6 +147,26 @@
     "code": "4b3e36c48cc3bfac",
     "url": "https://godbolt.org/z/96v331KfY"
   },
+  "ripemd/abc": {
+    "code": "6d9414c1ff2d319a",
+    "url": "https://godbolt.org/z/nE37Eodcj"
+  },
+  "ripemd/empty": {
+    "code": "ee38181867a7ac42",
+    "url": "https://godbolt.org/z/zdncbE91v"
+  },
+  "ripemd/part": {
+    "code": "903bc1f49f27dd5a",
+    "url": "https://godbolt.org/z/EbhGPazfs"
+  },
+  "ripemd/ripemd128": {
+    "code": "92f0493c83761f4c",
+    "url": "https://godbolt.org/z/TYexnqqE7"
+  },
+  "ripemd/ripemd320": {
+    "code": "51c987ce74868cb1",
+    "url": "https://godbolt.org/z/PGb1WTqM4"
+  },
   "sha1/abc": {
     "code": "5b9d4ef47e3a6531",
     "url": "https://godbolt.org/z/hW8hqK7EK"
@@ -146,5 +214,49 @@
   "sha3/sha3512": {
     "code": "1195b7aadc0860db",
     "url": "https://godbolt.org/z/WxzYvqEj5"
+  },
+  "tiger/abc": {
+    "code": "26a0976216c81d27",
+    "url": "https://godbolt.org/z/zTjoz7E9j"
+  },
+  "tiger/empty": {
+    "code": "0e2eda6db78df642",
+    "url": "https://godbolt.org/z/cbqqcdxqz"
+  },
+  "tiger/fox": {
+    "code": "457be24e3eaa5577",
+    "url": "https://godbolt.org/z/j8MjfGb33"
+  },
+  "tiger/part": {
+    "code": "cd6b149926b1c146",
+    "url": "https://godbolt.org/z/95rf78dTG"
+  },
+  "tiger/passes4": {
+    "code": "16d79240bab21ddc",
+    "url": "https://godbolt.org/z/Yhn5fGfaf"
+  },
+  "tiger/tiger128": {
+    "code": "3a4b99f622bd15a8",
+    "url": "https://godbolt.org/z/4ccaEhv3W"
+  },
+  "tiger/tiger2": {
+    "code": "c3094ab4b42b566f",
+    "url": "https://godbolt.org/z/s65re3e46"
+  },
+  "whirlpool/abc": {
+    "code": "65bf2073e875c970",
+    "url": "https://godbolt.org/z/a75jsvz7r"
+  },
+  "whirlpool/empty": {
+    "code": "55452988f65ff235",
+    "url": "https://godbolt.org/z/T5odcPboj"
+  },
+  "whirlpool/fox": {
+    "code": "b7430dec73e887d7",
+    "url": "https://godbolt.org/z/frvvKxE1j"
+  },
+  "whirlpool/part": {
+    "code": "48aff5134550d264",
+    "url": "https://godbolt.org/z/YxEoG733G"
   }
 }

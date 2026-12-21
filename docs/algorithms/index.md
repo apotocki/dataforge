@@ -25,7 +25,12 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 ## Hashes
 
+- [BLAKE, BLAKE2](blake.md) - the SHA-3 finalist and its successor of RFC 7693 (BLAKE2s, BLAKE2b; keyed: a MAC).
+- [BLAKE3](blake3.md) - the parallel hash of any length, keyed hash and key derivation.
 - [MD2, MD4, MD5](md.md) - the 16-byte hashes of RFC 1319-1321, broken; MD5 still checks downloads.
+- [RIPEMD](ripemd.md) - RIPEMD-160 of ISO/IEC 10118-3 (Bitcoin addresses), RIPEMD-128, -256 and -320.
 - [SHA-1](sha1.md) - the 20-byte hash of FIPS 180, broken; for comparing with published hashes.
 - [SHA-2](sha2.md) - SHA-224, SHA-256, SHA-384, SHA-512 and SHA-512/224, /256 of FIPS 180-4.
 - [SHA-3](sha3.md) - SHA3-224, SHA3-256, SHA3-384 and SHA3-512 of FIPS 202 (Keccak).
+- [Tiger](tiger.md) - Tiger/192 of Anderson and Biham (Tiger Tree Hash), its shorter sizes, 4 passes, Tiger2.
+- [Whirlpool](whirlpool.md) - the 64-byte hash of ISO/IEC 10118-3, built on an AES-like cipher.

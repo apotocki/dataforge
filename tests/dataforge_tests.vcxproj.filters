@@ -18,6 +18,12 @@
     <ClCompile Include="..\tests\algorithm_examples\adler32.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\blake.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\blake3.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\bsd.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
@@ -36,6 +42,9 @@
     <ClCompile Include="..\tests\algorithm_examples\md.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\ripemd.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\sha1.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
@@ -43,6 +52,12 @@
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\sha3.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\tiger.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\whirlpool.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\test_baseN.cpp">

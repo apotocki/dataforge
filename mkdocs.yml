@@ -79,10 +79,15 @@ nav:
       - CRC-16: algorithms/crc16.md
       - CRC-32: algorithms/crc32.md
       - CRC-64: algorithms/crc64.md
+      - BLAKE, BLAKE2: algorithms/blake.md
+      - BLAKE3: algorithms/blake3.md
       - MD2, MD4, MD5: algorithms/md.md
+      - RIPEMD: algorithms/ripemd.md
       - SHA-1: algorithms/sha1.md
       - SHA-2: algorithms/sha2.md
       - SHA-3: algorithms/sha3.md
+      - Tiger: algorithms/tiger.md
+      - Whirlpool: algorithms/whirlpool.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:
