@@ -87,6 +87,7 @@ nav:
       - SHA-1: algorithms/sha1.md
       - SHA-2: algorithms/sha2.md
       - SHA-3: algorithms/sha3.md
+      - Skein: algorithms/skein.md
       - Tiger: algorithms/tiger.md
       - Whirlpool: algorithms/whirlpool.md
   - Features:

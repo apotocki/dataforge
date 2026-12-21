@@ -243,6 +243,38 @@
     "code": "1195b7aadc0860db",
     "url": "https://godbolt.org/z/WxzYvqEj5"
   },
+  "skein/abc": {
+    "code": "3f4784a50a92389d",
+    "url": "https://godbolt.org/z/3qq9nqs8j"
+  },
+  "skein/bits256": {
+    "code": "d4900a856fa1527b",
+    "url": "https://godbolt.org/z/1Tf8qf39K"
+  },
+  "skein/empty": {
+    "code": "6f6c763be0360612",
+    "url": "https://godbolt.org/z/5a5Y6r1d4"
+  },
+  "skein/keyed": {
+    "code": "1b6bff5e058585e6",
+    "url": "https://godbolt.org/z/1G1z8xYTa"
+  },
+  "skein/paper": {
+    "code": "3e5694d447181b99",
+    "url": "https://godbolt.org/z/8GGajo6jY"
+  },
+  "skein/part": {
+    "code": "d8be8055d2ddef0a",
+    "url": "https://godbolt.org/z/E9755Pbv9"
+  },
+  "skein/skein1024": {
+    "code": "d40aa4d116c53988",
+    "url": "https://godbolt.org/z/x36Karo9E"
+  },
+  "skein/skein256": {
+    "code": "8cf938ac4de06d6c",
+    "url": "https://godbolt.org/z/PG9sdTr4v"
+  },
   "tiger/abc": {
     "code": "26a0976216c81d27",
     "url": "https://godbolt.org/z/zTjoz7E9j"
