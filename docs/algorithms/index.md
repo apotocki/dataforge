@@ -17,3 +17,4 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 ## Checksums & CRCs
 
 - [Adler-32](adler32.md) - a 32-bit checksum, zlib streams and PNG images.
+- [BSD checksum](bsd.md) - the 16-bit checksum of the Unix `sum` command.

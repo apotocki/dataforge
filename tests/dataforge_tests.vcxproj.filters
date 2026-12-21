@@ -18,6 +18,9 @@
     <ClCompile Include="..\tests\algorithm_examples\adler32.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\bsd.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\test_baseN.cpp">
       <Filter>test</Filter>
     </ClCompile>

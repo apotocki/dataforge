@@ -10,5 +10,21 @@
   "adler32/text": {
     "code": "1cc76346210716a5",
     "url": "https://godbolt.org/z/Mc58xoen1"
+  },
+  "bsd/empty": {
+    "code": "accaf9e4dd579f04",
+    "url": "https://godbolt.org/z/58q3McGWv"
+  },
+  "bsd/order": {
+    "code": "4f170a4fe9dcdff1",
+    "url": "https://godbolt.org/z/EoK45xTM9"
+  },
+  "bsd/part": {
+    "code": "fd5796a785a81208",
+    "url": "https://godbolt.org/z/15ef8ee5x"
+  },
+  "bsd/text": {
+    "code": "4fc03abf11fb66a8",
+    "url": "https://godbolt.org/z/6Mav9Yeav"
   }
 }

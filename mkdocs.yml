@@ -74,6 +74,7 @@ nav:
   - Algorithms:
       - Overview: algorithms/index.md
       - Adler-32: algorithms/adler32.md
+      - BSD checksum: algorithms/bsd.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

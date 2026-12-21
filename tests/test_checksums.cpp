@@ -21,6 +21,10 @@ void bsd_checksum_test()
     std::string example0 = "The quick brown fox jumps over the lazy dog.";
     DATAFORGE_PUSH_TEST(int8 | bsd_checksum, example0, (std::array<uint16_t, 1>{ 0x62E5 }));
     DATAFORGE_PUSH_TEST(int8 | bsd_checksum / int16 | le, example0, (std::array<unsigned char, 2>{ 0xe5, 0x62 }));
+
+    // bytes above 0x7F in a char string (negative where char is signed) are added as bytes
+    std::string high = "\xff\x80\x41";
+    DATAFORGE_PUSH_TEST(int8 | bsd_checksum, high, (std::array<uint16_t, 1>{ 0xC0C0 }));
 }
 
 void adler32_test()
