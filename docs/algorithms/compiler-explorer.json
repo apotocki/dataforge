@@ -127,6 +127,34 @@
     "code": "fb2d8e6fdca5ffd4",
     "url": "https://godbolt.org/z/5bjzGc98o"
   },
+  "hmac/empty": {
+    "code": "00e778cc5eb9bbb0",
+    "url": "https://godbolt.org/z/P66z5Y33Y"
+  },
+  "hmac/hithere": {
+    "code": "c65a4d6898fca471",
+    "url": "https://godbolt.org/z/1hhbMPc8r"
+  },
+  "hmac/jefe": {
+    "code": "3e3f77e5a9e906c0",
+    "url": "https://godbolt.org/z/zfGnEb3Wh"
+  },
+  "hmac/longkey": {
+    "code": "4347c17858a8c92f",
+    "url": "https://godbolt.org/z/oqv3cEY3q"
+  },
+  "hmac/md5": {
+    "code": "25ff47a98d956199",
+    "url": "https://godbolt.org/z/qThza4nWe"
+  },
+  "hmac/part": {
+    "code": "59b049c1776f755d",
+    "url": "https://godbolt.org/z/EaWvvdb8c"
+  },
+  "hmac/sha512": {
+    "code": "61f0f35e76170233",
+    "url": "https://godbolt.org/z/ErPY95nad"
+  },
   "kupyna/empty": {
     "code": "0465ffee47fe0e26",
     "url": "https://godbolt.org/z/hP3d96soo"
