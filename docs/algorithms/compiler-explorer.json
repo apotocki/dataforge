@@ -267,6 +267,26 @@
     "code": "1195b7aadc0860db",
     "url": "https://godbolt.org/z/WxzYvqEj5"
   },
+  "shake/abc": {
+    "code": "043c34dcd65859f3",
+    "url": "https://godbolt.org/z/6ncjWP9a1"
+  },
+  "shake/empty": {
+    "code": "9895d0fb6652d554",
+    "url": "https://godbolt.org/z/n6bzc1EjK"
+  },
+  "shake/part": {
+    "code": "9fc13a2c639f0be9",
+    "url": "https://godbolt.org/z/s8b7Eae8Y"
+  },
+  "shake/shake256": {
+    "code": "c5a3d731806016c1",
+    "url": "https://godbolt.org/z/PevbP1Eaq"
+  },
+  "shake/shorter": {
+    "code": "9f93d12333cf40b5",
+    "url": "https://godbolt.org/z/YYnvr4E61"
+  },
   "skein/abc": {
     "code": "3f4784a50a92389d",
     "url": "https://godbolt.org/z/3qq9nqs8j"
