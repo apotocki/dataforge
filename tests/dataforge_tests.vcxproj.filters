@@ -33,7 +33,16 @@
     <ClCompile Include="..\tests\algorithm_examples\crc64.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\md.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\sha1.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\sha2.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\sha3.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\test_baseN.cpp">

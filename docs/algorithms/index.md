@@ -25,4 +25,7 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 ## Hashes
 
+- [MD2, MD4, MD5](md.md) - the 16-byte hashes of RFC 1319-1321, broken; MD5 still checks downloads.
+- [SHA-1](sha1.md) - the 20-byte hash of FIPS 180, broken; for comparing with published hashes.
 - [SHA-2](sha2.md) - SHA-224, SHA-256, SHA-384, SHA-512 and SHA-512/224, /256 of FIPS 180-4.
+- [SHA-3](sha3.md) - SHA3-224, SHA3-256, SHA3-384 and SHA3-512 of FIPS 202 (Keccak).
