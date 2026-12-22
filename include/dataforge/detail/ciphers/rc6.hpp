@@ -33,7 +33,7 @@ template <> struct rc6_defs<32>
 template <> struct rc6_defs<64>
 {
     using word_type = uint_least64_t;
-    static constexpr word_type P = 0xb7e151638aed2a6b;
+    static constexpr word_type P = 0xb7e151628aed2a6b;
     static constexpr word_type Q = 0x9e3779b97f4a7c15;
     static constexpr unsigned int lgw = 6;
 };

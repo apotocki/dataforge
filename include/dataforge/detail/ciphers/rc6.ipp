@@ -24,7 +24,7 @@ void rc6_cipher<DerivedT, W>::expand_key(std::span<const unsigned char> key)
     assert(key.size() < 256);
     const uint_least8_t u = W / 8;
     uint_least16_t t = 2 * r_ + 4;
-    uint_least8_t c = static_cast<uint_least8_t>((key.size() + u - 1) / u);
+    uint_least8_t c = key.empty() ? 1 : static_cast<uint_least8_t>((key.size() + u - 1) / u); // an empty key is one zero word
 
     // init S-table
     s()[0] = defs_t::P;
@@ -33,28 +33,18 @@ void rc6_cipher<DerivedT, W>::expand_key(std::span<const unsigned char> key)
         s()[i] = s()[i - 1] + defs_t::Q;
     }
 
-    if (key.empty()) {
-        word_type A = 0, B = 0;
-        for (uint_least16_t i = 0, n = 3 * t; n > 0; --n, i = (1 + i) % t)
-        {
-            s()[i] = A = left_rotate<W, word_type>((s()[i] + A + B), 3);
-            B += A;
-            B = left_rotate<W, word_type>(B, B);
-        }
-    } else {
-        // init L-table
-        word_type L[32]; // 32 is max possible c
-        std::fill(L, L + c, 0);
-        le_copy<8, W>(key.data(), key.size(), L);
+    // init L-table
+    word_type L[(255 + W / 8 - 1) / (W / 8)]; // the words of the longest key, 255 bytes
+    std::fill(L, L + c, 0);
+    if (!key.empty()) le_copy<8, W>(key.data(), key.size(), L);
 
-        // mixing S
-        word_type A = 0, B = 0;
-        for (uint_least16_t i = 0, j = 0, n = 3 * (t > c ? t : c); n > 0; --n, i = (1 + i) % t, j = (1 + j) % c)
-        {
-            s()[i] = A = left_rotate<W, word_type>((s()[i] + A + B), 3);
-            B += A;
-            L[j] = B = left_rotate<W, word_type>(L[j] + B, B);
-        }
+    // mixing S
+    word_type A = 0, B = 0;
+    for (uint_least16_t i = 0, j = 0, n = 3 * (t > c ? t : c); n > 0; --n, i = (1 + i) % t, j = (1 + j) % c)
+    {
+        s()[i] = A = left_rotate<W, word_type>((s()[i] + A + B), 3);
+        B += A;
+        L[j] = B = left_rotate<W, word_type>(L[j] + B, B);
     }
 }
 

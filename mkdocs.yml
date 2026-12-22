@@ -139,6 +139,20 @@ nav:
       - 3DES: algorithms/tripledes.md
       - DESX: algorithms/desx.md
       - IDEA: algorithms/idea.md
+      - RC2: algorithms/rc2.md
+      - RC4: algorithms/rc4.md
+      - RC5: algorithms/rc5.md
+      - RC6: algorithms/rc6.md
+      - TEA and XTEA: algorithms/tea.md
+      - SKIPJACK: algorithms/skipjack.md
+      - HIGHT: algorithms/hight.md
+      - NOEKEON: algorithms/noekeon.md
+      - MARS: algorithms/mars.md
+      - SAFER: algorithms/safer.md
+      - SHACAL-2: algorithms/shacal2.md
+      - SIMON: algorithms/simon.md
+      - SPECK: algorithms/speck.md
+      - THREEFISH: algorithms/threefish.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

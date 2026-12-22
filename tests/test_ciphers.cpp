@@ -362,7 +362,7 @@ void rc5_test()
 
     ////
     unsigned char iv_16[] = { 0x79, 0xce, 0xd5, 0xd5, 0x50, 0x75, 0xea, 0xfc, 0x79, 0xce, 0xd5, 0xd5, 0x50, 0x75, 0xea, 0xfc };
-    auto result64 = "93871C5C66E18BFE4F3B86CC2D0975C1D67866F403EAB84C9DD55CC42D47C6D31D9B787E6F9FB93574612203B720CF0F771B779F6DB0EFB430F70DFCC37D1ECF"sv;
+    auto result64 = "E62A4E34DB09C8B3E3ABE5BC2518BA779B66ED6C6DEF27880D5CBD26A6B9CC1270135A4A3F7FB257A6356D5A1149723534D9F470FD77F5D9CD22168488DD3AF8"sv;
     DATAFORGE_TEST(int8 | rc5_qrk<64>(18, key64b, cipher_mode_type::CBC, iv_16, padding_type::pkcs) / int8 | base16u, example8b, result64);
     DATAFORGE_TEST(base16u | int8 / rc5_qrk<64>(18, key64b, cipher_mode_type::CBC, iv_16, padding_type::pkcs) | int8, result64, example8b);
 
@@ -373,6 +373,29 @@ void rc5_test()
     auto result16 = "7EDEE5506CC0938449E20B90414F5F853CEDE45F753F0985E55858F79E392DC7C5E685487419250684D5650ADE59AB8A8BD7F321E2BA4FC3A6687532"sv;
     DATAFORGE_TEST(int8 | rc5_qrk<16>(18, key64b, cipher_mode_type::CBC, iv_4, padding_type::pkcs) / int8 | base16u, example8b, result16);
     DATAFORGE_TEST(base16u | int8 / rc5_qrk<16>(18, key64b, cipher_mode_type::CBC, iv_4, padding_type::pkcs) | int8, result16, example8b);
+
+    // keys of up to 255 bytes: the longest have more than 32 words (checked with an implementation of the paper)
+    std::vector<uint8_t> long_key(255), long_block(16);
+    for (size_t i = 0; i < long_key.size(); ++i) long_key[i] = static_cast<uint8_t>(i * 7 + 1);
+    for (size_t i = 0; i < long_block.size(); ++i) long_block[i] = static_cast<uint8_t>(i);
+    DATAFORGE_TEST(int8 | rc5_qrk<32>(12, std::span{ long_key }.first(200)) / int8 | base16l, std::span{ long_block }.first(8), "0f5e8c06734decd4"sv);
+    DATAFORGE_TEST(base16l | int8 / rc5_qrk<32>(12, std::span{ long_key }.first(200)) | int8, "0f5e8c06734decd4"sv, std::span{ long_block }.first(8));
+    DATAFORGE_TEST(int8 | rc5_qrk<32>(12, std::span{ long_key }.first(255)) / int8 | base16l, std::span{ long_block }.first(8), "c241ed16d83d6b2e"sv);
+    DATAFORGE_TEST(base16l | int8 / rc5_qrk<32>(12, std::span{ long_key }.first(255)) | int8, "c241ed16d83d6b2e"sv, std::span{ long_block }.first(8));
+    DATAFORGE_TEST(int8 | rc5_qrk<16>(12, std::span{ long_key }.first(255)) / int8 | base16l, std::span{ long_block }.first(4), "c919805d"sv);
+    DATAFORGE_TEST(base16l | int8 / rc5_qrk<16>(12, std::span{ long_key }.first(255)) | int8, "c919805d"sv, std::span{ long_block }.first(4));
+
+    // words of 64 bits: draft-krovetz-rc6-rc5-vectors-00
+    std::vector<uint8_t> seq(32);
+    for (size_t i = 0; i < seq.size(); ++i) seq[i] = static_cast<uint8_t>(i);
+    DATAFORGE_TEST(int8 | rc5_qrk<64>(24, std::span{ seq }.first(24)) / int8 | base16l, std::span{ seq }.first(16), "a46772820edbce0235abea32ae7178da"sv);
+    DATAFORGE_TEST(base16l | int8 / rc5_qrk<64>(24, std::span{ seq }.first(24)) | int8, "a46772820edbce0235abea32ae7178da"sv, std::span{ seq }.first(16));
+    DATAFORGE_TEST(int8 | rc5_qrk<64>(12, std::span{ long_key }) / int8 | base16l, std::span{ seq }.first(16), "832253bb378495f4ce05e4d462074370"sv);
+    DATAFORGE_TEST(base16l | int8 / rc5_qrk<64>(12, std::span{ long_key }) | int8, "832253bb378495f4ce05e4d462074370"sv, std::span{ seq }.first(16));
+
+    // an empty key is one zero word
+    DATAFORGE_TEST(int8 | rc5_qrk<32>(12, std::span{ seq }.first(0)) / int8 | base16l, std::span{ seq }.first(8), "d786e226db66278e"sv);
+    DATAFORGE_TEST(base16l | int8 / rc5_qrk<32>(12, std::span{ seq }.first(0)) | int8, "d786e226db66278e"sv, std::span{ seq }.first(8));
 }
 
 void rc6_test()
@@ -414,9 +437,32 @@ void rc6_test()
     DATAFORGE_TEST(int8 | rc6_qrk<16>(20, key6, cipher_mode_type::CBC, iv6, padding_type::pkcs) / int8 | base16u, example6, r6);
     DATAFORGE_TEST(base16u | int8 / rc6_qrk<16>(20, key6, cipher_mode_type::CBC, iv6, padding_type::pkcs) | int8, r6, example6);
 
-    auto r7 = "9C542D60F1F52EE61964BD93A9ACDEC5243E5F07FB1242298F5638A20BC862E7B1A56BCA2C3E7086264D7ACAD908E8584F642A1A6F87C6BF65BD63B746410791"sv;
+    auto r7 = "8C72796F0E8FB7805B5E6D0240E1377F69B88625712DBB8C889AA0B772A6085D4374373ED63D34338C9DD17C48094CFF9005336B01A1EA63598730481F99D0BF"sv;
     DATAFORGE_TEST(int8 | rc6_qrk<64>(20, key6, cipher_mode_type::CBC, iv6, padding_type::pkcs) / int8 | base16u, example6, r7);
     DATAFORGE_TEST(base16u | int8 / rc6_qrk<64>(20, key6, cipher_mode_type::CBC, iv6, padding_type::pkcs) | int8, r7, example6);
+
+    // keys of up to 255 bytes: the longest have more than 32 words (checked with an implementation of the paper)
+    std::vector<uint8_t> long_key(255), long_block(16);
+    for (size_t i = 0; i < long_key.size(); ++i) long_key[i] = static_cast<uint8_t>(i * 7 + 1);
+    for (size_t i = 0; i < long_block.size(); ++i) long_block[i] = static_cast<uint8_t>(i);
+    DATAFORGE_TEST(int8 | rc6_qrk<32>(20, std::span{ long_key }.first(200)) / int8 | base16l, std::span{ long_block }.first(16), "fcec61e0c82e9f29cb0d51dda413d0d8"sv);
+    DATAFORGE_TEST(base16l | int8 / rc6_qrk<32>(20, std::span{ long_key }.first(200)) | int8, "fcec61e0c82e9f29cb0d51dda413d0d8"sv, std::span{ long_block }.first(16));
+    DATAFORGE_TEST(int8 | rc6_qrk<32>(20, std::span{ long_key }.first(255)) / int8 | base16l, std::span{ long_block }.first(16), "ca038372090d54d8e8aae472fc59d7b0"sv);
+    DATAFORGE_TEST(base16l | int8 / rc6_qrk<32>(20, std::span{ long_key }.first(255)) | int8, "ca038372090d54d8e8aae472fc59d7b0"sv, std::span{ long_block }.first(16));
+    DATAFORGE_TEST(int8 | rc6_qrk<16>(20, std::span{ long_key }.first(255)) / int8 | base16l, std::span{ long_block }.first(8), "52ce5bfaf57614c3"sv);
+    DATAFORGE_TEST(base16l | int8 / rc6_qrk<16>(20, std::span{ long_key }.first(255)) | int8, "52ce5bfaf57614c3"sv, std::span{ long_block }.first(8));
+
+    // words of 64 bits: draft-krovetz-rc6-rc5-vectors-00
+    std::vector<uint8_t> seq(32);
+    for (size_t i = 0; i < seq.size(); ++i) seq[i] = static_cast<uint8_t>(i);
+    DATAFORGE_TEST(int8 | rc6_qrk<64>(24, std::span{ seq }.first(24)) / int8 | base16l, std::span{ seq }.first(32), "c002de050bd55e5d36864ab9853338e6dc4a1326c6bdaaeb1bc9e4fd67886617"sv);
+    DATAFORGE_TEST(base16l | int8 / rc6_qrk<64>(24, std::span{ seq }.first(24)) | int8, "c002de050bd55e5d36864ab9853338e6dc4a1326c6bdaaeb1bc9e4fd67886617"sv, std::span{ seq }.first(32));
+    DATAFORGE_TEST(int8 | rc6_qrk<64>(20, std::span{ long_key }) / int8 | base16l, std::span{ seq }.first(32), "534c75cf1db67e62a87927e149dc7ae38b9eda908641c8d89d46636f81645461"sv);
+    DATAFORGE_TEST(base16l | int8 / rc6_qrk<64>(20, std::span{ long_key }) | int8, "534c75cf1db67e62a87927e149dc7ae38b9eda908641c8d89d46636f81645461"sv, std::span{ seq }.first(32));
+
+    // an empty key is one zero word
+    DATAFORGE_TEST(int8 | rc6_qrk<32>(20, std::span{ seq }.first(0)) / int8 | base16l, std::span{ seq }.first(16), "9dc2e7c5cb625eec6ab730f7fb827584"sv);
+    DATAFORGE_TEST(base16l | int8 / rc6_qrk<32>(20, std::span{ seq }.first(0)) | int8, "9dc2e7c5cb625eec6ab730f7fb827584"sv, std::span{ seq }.first(16));
 }
 
 void des_test()

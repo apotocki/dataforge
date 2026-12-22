@@ -100,3 +100,17 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [3DES](tripledes.md) - Triple DES (NIST SP 800-67), 24-byte keys, EDE and EEE.
 - [DESX](desx.md) - DES with two more keys XORed in, 24-byte keys as OpenSSL's `desx-cbc`.
 - [IDEA](idea.md) - the cipher of the first PGP versions (1991), 16-byte keys.
+- [RC2](rc2.md) - RFC 2268, the cipher of old S/MIME mail and PKCS #12 files, keys up to 128 bytes.
+- [RC4](rc4.md) - the old stream cipher, dropping of the first bytes too, only for old data.
+- [RC5](rc5.md) - Ron Rivest's cipher of 1994, words of 16, 32 or 64 bits, any number of rounds.
+- [RC6](rc6.md) - the AES finalist made from RC5, words of 16, 32 or 64 bits.
+- [TEA and XTEA](tea.md) - the tiny ciphers of Wheeler and Needham, 16-byte keys, any number of cycles.
+- [SKIPJACK](skipjack.md) - the cipher of the NSA's Clipper chip, 10-byte keys.
+- [HIGHT](hight.md) - the Korean light block cipher, for Korean devices' data.
+- [NOEKEON](noekeon.md) - a very small block cipher, with the indirect key as in Botan.
+- [MARS](mars.md) - IBM's finalist of the AES competition.
+- [SAFER](safer.md) - the byte-wise block ciphers of James Massey, only for old data.
+- [SHACAL-2](shacal2.md) - the inner part of SHA-256 as a block cipher.
+- [SIMON](simon.md) - the light block ciphers of the NSA for hardware.
+- [SPECK](speck.md) - the light block ciphers of the NSA for software.
+- [THREEFISH](threefish.md) - the tweakable block cipher inside Skein.
