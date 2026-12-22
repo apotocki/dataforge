@@ -311,6 +311,26 @@
     "code": "db7d2187bfdd82fa",
     "url": "https://godbolt.org/z/TjzxWMoGe"
   },
+  "poly1305/clamp": {
+    "code": "f44e28980a020a36",
+    "url": "https://godbolt.org/z/nqj1jME1G"
+  },
+  "poly1305/empty": {
+    "code": "47fc8cc661bc9c84",
+    "url": "https://godbolt.org/z/b91zToGKE"
+  },
+  "poly1305/part": {
+    "code": "68bd2439c241e0e4",
+    "url": "https://godbolt.org/z/ae9YcdY7b"
+  },
+  "poly1305/rfc8439": {
+    "code": "7f2dcde8ef732b74",
+    "url": "https://godbolt.org/z/K78ezMs7e"
+  },
+  "poly1305/rzero": {
+    "code": "b5ed9831879b1531",
+    "url": "https://godbolt.org/z/WWdaYnfc1"
+  },
   "ripemd/abc": {
     "code": "6d9414c1ff2d319a",
     "url": "https://godbolt.org/z/nE37Eodcj"

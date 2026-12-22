@@ -34,6 +34,7 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [Kupyna](kupyna.md) - the hash of DSTU 7564:2014, Ukraine's standard: 256, 384, 512 bits and any size between.
 - [MD2, MD4, MD5](md.md) - the 16-byte hashes of RFC 1319-1321, broken; MD5 still checks downloads.
 - [MD6](md6.md) - the tree hash of Rivest's team, a SHA-3 candidate: 1 to 512 bits, keyed (a MAC), rounds, the sequential mode.
+- [Poly1305](poly1305.md) - the one-time authenticator of RFC 8439: the MAC of ChaCha20-Poly1305, NaCl and libsodium.
 - [RIPEMD](ripemd.md) - RIPEMD-160 of ISO/IEC 10118-3 (Bitcoin addresses), RIPEMD-128, -256 and -320.
 - [SHA-1](sha1.md) - the 20-byte hash of FIPS 180, broken; for comparing with published hashes.
 - [SHA-2](sha2.md) - SHA-224, SHA-256, SHA-384, SHA-512 and SHA-512/224, /256 of FIPS 180-4.

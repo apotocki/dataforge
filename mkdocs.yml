@@ -88,6 +88,7 @@ nav:
       - Kupyna: algorithms/kupyna.md
       - MD2, MD4, MD5: algorithms/md.md
       - MD6: algorithms/md6.md
+      - Poly1305: algorithms/poly1305.md
       - RIPEMD: algorithms/ripemd.md
       - SHA-1: algorithms/sha1.md
       - SHA-2: algorithms/sha2.md
