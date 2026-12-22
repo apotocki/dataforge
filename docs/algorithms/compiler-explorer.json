@@ -75,6 +75,34 @@
     "code": "4fc03abf11fb66a8",
     "url": "https://godbolt.org/z/6Mav9Yeav"
   },
+  "cmac/aes256": {
+    "code": "8468e41308b270a0",
+    "url": "https://godbolt.org/z/c4Mxeh87q"
+  },
+  "cmac/empty": {
+    "code": "963fed5aaea134c6",
+    "url": "https://godbolt.org/z/PP9z7Yds1"
+  },
+  "cmac/gost": {
+    "code": "ca2ca5826be937aa",
+    "url": "https://godbolt.org/z/eP13Yhq9G"
+  },
+  "cmac/part": {
+    "code": "2e382acf4f201796",
+    "url": "https://godbolt.org/z/bE5WhKGja"
+  },
+  "cmac/rfc4493": {
+    "code": "051742a60911c9ee",
+    "url": "https://godbolt.org/z/zh84vGY1r"
+  },
+  "cmac/shortkey": {
+    "code": "68745d3126ebf09c",
+    "url": "https://godbolt.org/z/73nPPvazr"
+  },
+  "cmac/tdea": {
+    "code": "e768cee8193e3495",
+    "url": "https://godbolt.org/z/G8KxvW9Pa"
+  },
   "crc16/check": {
     "code": "bda257e2a96029df",
     "url": "https://godbolt.org/z/q977vqbWE"

@@ -27,6 +27,9 @@
     <ClCompile Include="..\tests\algorithm_examples\bsd.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\cmac.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\crc8.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
