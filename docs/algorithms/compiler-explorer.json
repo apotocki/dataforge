@@ -59,6 +59,30 @@
     "code": "5e376ff9d2ab89c4",
     "url": "https://godbolt.org/z/dnf9vaPz9"
   },
+  "ascii85/decode": {
+    "code": "d134cf0c98d45ac2",
+    "url": "https://godbolt.org/z/bMce53P3v"
+  },
+  "ascii85/pdf": {
+    "code": "24cb2191825330a9",
+    "url": "https://godbolt.org/z/YqPPnPnde"
+  },
+  "ascii85/spaces": {
+    "code": "cca7ad1ae8b8aa81",
+    "url": "https://godbolt.org/z/81hs1Y7jd"
+  },
+  "ascii85/tail": {
+    "code": "d4f05b1d4211c94a",
+    "url": "https://godbolt.org/z/T5hKr6eo3"
+  },
+  "ascii85/text": {
+    "code": "c14b690c2a1efd7b",
+    "url": "https://godbolt.org/z/sP5W4MMsb"
+  },
+  "ascii85/zeros": {
+    "code": "dfac74810a97ef37",
+    "url": "https://godbolt.org/z/rxaoG75v4"
+  },
   "ascon/abc": {
     "code": "f56497069c97bc26",
     "url": "https://godbolt.org/z/WMea8fbeq"
@@ -139,6 +163,58 @@
     "code": "64e8f99123d1cfe7",
     "url": "https://godbolt.org/z/qes9K9hn9"
   },
+  "base58/address": {
+    "code": "e982df0ad1f26133",
+    "url": "https://godbolt.org/z/MYKj8vsd3"
+  },
+  "base58/check": {
+    "code": "bb0fbd41054e8f93",
+    "url": "https://godbolt.org/z/EPh3vYGz9"
+  },
+  "base58/flickr": {
+    "code": "8200b5b30ed385be",
+    "url": "https://godbolt.org/z/TqTGKGbdb"
+  },
+  "base58/ipfs": {
+    "code": "6425a9aaf275786e",
+    "url": "https://godbolt.org/z/Tzh31dMaY"
+  },
+  "base58/ripple": {
+    "code": "222541ad12e54895",
+    "url": "https://godbolt.org/z/nMsb99o49"
+  },
+  "base58/text": {
+    "code": "2c7bf14f18d0463a",
+    "url": "https://godbolt.org/z/xWTzr6s83"
+  },
+  "base58/zeros": {
+    "code": "a347f4656ff3d0bc",
+    "url": "https://godbolt.org/z/Wevn6fKE8"
+  },
+  "base64/auth": {
+    "code": "f5e00cd957a8b692",
+    "url": "https://godbolt.org/z/cEc7Gd58x"
+  },
+  "base64/dataurl": {
+    "code": "a218230ee32381ee",
+    "url": "https://godbolt.org/z/jd8YcW75E"
+  },
+  "base64/decode": {
+    "code": "3ddec63e2a0cdeb1",
+    "url": "https://godbolt.org/z/h4KabzTEG"
+  },
+  "base64/jwt": {
+    "code": "5a14aa69842e5853",
+    "url": "https://godbolt.org/z/5MW3MYq8d"
+  },
+  "base64/padding": {
+    "code": "d6ddeb063a627f1c",
+    "url": "https://godbolt.org/z/Pr97h5577"
+  },
+  "base64/text": {
+    "code": "5c567bb4860b3fbf",
+    "url": "https://godbolt.org/z/TzTdYjzK6"
+  },
   "bcrypt/empty": {
     "code": "401d29f3d0328fbb",
     "url": "https://godbolt.org/z/n9KeeMarW"
@@ -206,6 +282,30 @@
   "beltmac/stb": {
     "code": "ec00b592e5451f4b",
     "url": "https://godbolt.org/z/41xb3KEP3"
+  },
+  "bitwise/invert": {
+    "code": "f9dbd5a42968b83c",
+    "url": "https://godbolt.org/z/Tz8v14s1M"
+  },
+  "bitwise/lower": {
+    "code": "8cd3f0821bb0ad6b",
+    "url": "https://godbolt.org/z/E33c948MM"
+  },
+  "bitwise/parity": {
+    "code": "52cea7a821330853",
+    "url": "https://godbolt.org/z/f8cEKPjGz"
+  },
+  "bitwise/rotate": {
+    "code": "4e90812564c07097",
+    "url": "https://godbolt.org/z/v7exEM8js"
+  },
+  "bitwise/stream": {
+    "code": "a2f2f08ee28d40c5",
+    "url": "https://godbolt.org/z/oEhhrn19z"
+  },
+  "bitwise/sub": {
+    "code": "900bf7f3f95dc072",
+    "url": "https://godbolt.org/z/PdKbhPKh8"
   },
   "blake/abc": {
     "code": "940e54d347e7da58",
@@ -350,6 +450,26 @@
   "crc8/onewire": {
     "code": "fb2d8e6fdca5ffd4",
     "url": "https://godbolt.org/z/5bjzGc98o"
+  },
+  "deflate/deflate": {
+    "code": "b33de9885612ac66",
+    "url": "https://godbolt.org/z/1Wzo43sYx"
+  },
+  "deflate/gzip": {
+    "code": "525a3a86a1539328",
+    "url": "https://godbolt.org/z/cqs9W7sTG"
+  },
+  "deflate/inflate": {
+    "code": "97b98a6ce8d0a053",
+    "url": "https://godbolt.org/z/or1dYcGoa"
+  },
+  "deflate/zip": {
+    "code": "1a3428b829cbd3b2",
+    "url": "https://godbolt.org/z/fTfPaooT4"
+  },
+  "deflate/zlib": {
+    "code": "f118e3a975e00c68",
+    "url": "https://godbolt.org/z/36rPn937a"
   },
   "evpbytestokey/des3": {
     "code": "2ef0923b26f88463",
@@ -831,6 +951,22 @@
     "code": "4e5674c294cb53d9",
     "url": "https://godbolt.org/z/TMzs8jPe6"
   },
+  "textencoding/legacy": {
+    "code": "c73fdb7f47831959",
+    "url": "https://godbolt.org/z/Tva9r84xf"
+  },
+  "textencoding/missing": {
+    "code": "6669384a67f715ab",
+    "url": "https://godbolt.org/z/5s89YzdTG"
+  },
+  "textencoding/utf16": {
+    "code": "aaa868a48f790e81",
+    "url": "https://godbolt.org/z/v4jP95r6s"
+  },
+  "textencoding/wrong": {
+    "code": "c0b75fa9c9987876",
+    "url": "https://godbolt.org/z/hro9fd7vM"
+  },
   "tiger/abc": {
     "code": "26a0976216c81d27",
     "url": "https://godbolt.org/z/zTjoz7E9j"
@@ -874,6 +1010,22 @@
   "whirlpool/part": {
     "code": "48aff5134550d264",
     "url": "https://godbolt.org/z/YxEoG733G"
+  },
+  "z85/bytes": {
+    "code": "f32755fffe9574d4",
+    "url": "https://godbolt.org/z/Gj7fxhdsj"
+  },
+  "z85/key": {
+    "code": "17882e936b05e8d0",
+    "url": "https://godbolt.org/z/oY4vjcvK7"
+  },
+  "z85/tail": {
+    "code": "8e253e8edb41ce63",
+    "url": "https://godbolt.org/z/jx5rhrx83"
+  },
+  "z85/text": {
+    "code": "3624967f81960ba5",
+    "url": "https://godbolt.org/z/W1v14ha9j"
   },
   "zucmac/eia3": {
     "code": "348df0c32f0b49e4",

@@ -11,6 +11,8 @@
 
 namespace dataforge {
 
+// Any number of frames, one after another, skippable ones among them: their contents follow one another. An input that
+// stops inside a frame is an error (on finish, pull: at the end of the input).
 template <typename ErrorHandlerT>
 class lz4_extractor : public generic_pusher<ErrorHandlerT>
 {
@@ -60,14 +62,14 @@ public:
     void push(SpanT ivals, ConsumerT cons)
     {
         auto indata = span_cast<const unsigned char>(ivals);
-        do {
+        while (!indata.empty()) {
             size_t ret = state_->extract(indata);
             if (LZ4F_isError(ret)) {
                 on_error("lz4 extraction failed", ret, *this);
-            } else {
-                cons(state_->detach_out_span());
+                return;
             }
-        } while (!indata.empty());
+            if (state_->avail_out) cons(state_->detach_out_span());
+        }
     }
 
     template <std::integral LEIT, typename ConsumerT>
@@ -80,10 +82,22 @@ public:
     template <typename ConsumerT>
     inline void finish(ConsumerT cons)
     {
-        if (state_->avail_out) {
-            cons(state_->out_span());
+        // what liblz4 still holds of a block larger than the buffer; nothing is left when the frame is complete
+        while (state_->in_frame_) {
+            std::span<const unsigned char> none;
+            size_t ret = state_->extract(none);
+            if (LZ4F_isError(ret) || !state_->avail_out) {
+                state_->avail_out = 0;
+                state_->in_frame_ = 1;
+                break;
+            }
+            cons(state_->detach_out_span());
         }
+        bool truncated = state_->in_frame_;
         reset();
+        if (truncated) {
+            on_error("lz4 extraction failed, the input ends inside a frame", *this);
+        }
     }
 
     inline void reset() noexcept
@@ -98,17 +112,27 @@ public:
     std::span<const unsigned char> pull(std::span<const unsigned char>& input, ProviderT p)
     {
         for (;;) {
-            if (input.empty()) {
-                if (state_->processing_finished_) return {};
+            if (state_->processing_finished_) return {};
+            if (input.empty() && !state_->eof_) {
                 input = span_cast<const unsigned char>(p());
+                state_->eof_ = input.empty();
             }
-            
+            if (input.empty() && !state_->in_frame_) {
+                state_->processing_finished_ = 1;
+                return {};
+            }
+
             size_t ret = state_->extract(input);
             if (LZ4F_isError(ret)) {
+                state_->processing_finished_ = 1;
                 on_error("lz4 extraction failed", ret, *this);
-            } else {
-                if (!ret) state_->processing_finished_ = 1;
                 return state_->detach_out_span();
+            }
+            if (state_->avail_out) return state_->detach_out_span();
+            if (state_->eof_) {
+                state_->processing_finished_ = 1;
+                on_error("lz4 extraction failed, the input ends inside a frame", *this);
+                return {};
             }
         }
     }

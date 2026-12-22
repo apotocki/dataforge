@@ -9,13 +9,14 @@
 
 namespace dataforge {
 
+// Skips spaces and line breaks. A group above 2^32 - 1 and a digit alone at the end are errors.
 template <typename ErrorHandlerT>
 class z85_to_bytes_pusher : public generic_pusher<ErrorHandlerT>
 {
     using base_t = generic_pusher<ErrorHandlerT>;
     using base_t::on_error;
 
-    uint_least32_t tuple;
+    uint_least64_t tuple;
     int_least32_t count;
 
     std::span<const unsigned char, 256> matrix;
@@ -51,16 +52,15 @@ public:
             return;
         }
 
-        tuple += cv * powers[count++];
+        tuple += uint_least64_t{ cv } * powers[count++];
 
         if (count < 5) return;
 
-        if constexpr (std::endian::native == std::endian::big && sizeof(uint_least8_t) * 4 == sizeof(uint_least32_t)) {
-            cons(std::span<const unsigned char, 4>{ reinterpret_cast<const unsigned char*>(&tuple), 4 });
-        } else {
-            for (int i = 0; i < 4; ++i) {
-                cons(static_cast<unsigned char>(tuple >> ((3 - i) * 8)));
-            }
+        if (tuple > 0xFFFFFFFFu) {
+            on_error("Z85 group is out of range", *this);
+        }
+        for (int i = 0; i < 4; ++i) {
+            cons(static_cast<unsigned char>(tuple >> ((3 - i) * 8)));
         }
         reset();
     }
@@ -68,8 +68,14 @@ public:
     template <typename ConsumerT>
     void finish(ConsumerT cons)
     {
+        if (count == 1) {
+            on_error("EOF, but one more Z85 character is expected", *this);
+        }
         if (count) {
-            tuple += powers[count - 1];
+            tuple += powers[count - 1] - 1; // as if filled up with the last digit, '#'
+            if (tuple > 0xFFFFFFFFu) {
+                on_error("Z85 group is out of range", *this);
+            }
         }
         for (int i = 1; i < count; ++i) {
             cons(static_cast<unsigned char>(tuple >> ((4 - i) * 8)));

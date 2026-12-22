@@ -11,6 +11,9 @@
 
 namespace dataforge {
 
+// Any number of streams, one after another, as pbzip2 writes a large file and `cat a.bz2 b.bz2` makes one: their contents
+// follow one another. Bytes after the last stream that aren't a stream are an error, and so is an input that stops before
+// the end of a stream (on finish, pull: at the end of the input).
 template <typename ErrorHandlerT>
 class bzip2_extractor : public generic_pusher<ErrorHandlerT>
 {
@@ -34,7 +37,7 @@ public:
 
         int ret = BZ2_bzDecompressInit(&state_->strm_, 0, 0);
 
-        if (ret != Z_OK) {
+        if (ret != BZ_OK) {
             on_error("bzip2 extractor initialization error", ret, *this);
         }
     }
@@ -65,26 +68,14 @@ public:
     template <CompatibleSpan<char> SpanT, typename ConsumerT>
     void push(SpanT ivals, ConsumerT cons)
     {
-        state_->strm_.avail_in = static_cast<unsigned int>(ivals.size());
-        state_->strm_.next_in = const_cast<char*>(reinterpret_cast<char const*>(ivals.data()));
-
-        do {
-            int ret = state_->decompress();
-            if (ret < 0 && ret != BZ_OUTBUFF_FULL) {
-                if (ret == BZ_DATA_ERROR) {
-                    on_error("bzip2 extractor data error", ret, *this);
-                } else {
-                    on_error("bzip2 extractor error", ret, *this);
-                }
-            }
-            if (!state_->strm_.avail_out || ret == BZ_STREAM_END) {
-                cons(state_->used_span());
+        set_input(span_cast<const unsigned char>(ivals));
+        while (state_->strm_.avail_in) {
+            if (!decompress_some()) return;
+            if (!state_->strm_.avail_out) {
+                cons(state_->span());
                 state_->reset_buffer();
             }
-            if (ret == BZ_STREAM_END && state_->strm_.avail_in) {
-                on_error("bzip2 unexpected data error", *this);
-            }
-        } while (state_->strm_.avail_in);
+        }
     }
 
     template <std::integral LEIT, typename ConsumerT>
@@ -97,27 +88,29 @@ public:
     template <typename ConsumerT>
     inline void finish(ConsumerT cons)
     {
-        int& ret = state_->ret;
-        while (ret != BZ_STREAM_END) {
-            state_->decompress();
+        if (!state_->started_) return; // an empty input is an empty output
+        for (;;) {
+            bool ok = state_->ended_ || flush();
             auto us = state_->used_span();
             if (!us.empty()) {
                 cons(us);
                 state_->reset_buffer();
             }
-            if (ret < 0 && ret != BZ_OUTBUFF_FULL) {
-                on_error("bzip extructor can't flush", ret, *this);
-            }
-            if (ret == BZ_STREAM_END && state_->strm_.avail_in) {
-                on_error("bzip2 unexpected data error", *this);
-            }
+            if (state_->ended_ || !ok) break;
             if (us.empty()) {
                 on_error("bzip2 unexpected end of input data", *this);
+                break;
             }
         }
     }
 
-    inline void reset() noexcept { state_->ret = BZ_OK; }
+    inline void reset() noexcept
+    {
+        state_->restart_extractor();
+        state_->strm_.avail_in = 0;
+        state_->reset_buffer();
+        state_->started_ = state_->eof_ = false;
+    }
 
     using input_element_type = unsigned char;
     using output_element_type = unsigned char;
@@ -126,38 +119,74 @@ public:
     std::span<const unsigned char> pull(std::span<const unsigned char>& input, ProviderT p)
     {
         for (;;) {
-            if (input.empty()) {
-                if (state_->ret != BZ_STREAM_END) {
-                    input = span_cast<const unsigned char>(p());
-                }
-                if (input.empty()) {
-                    if (state_->ret != BZ_STREAM_END) {
-                        state_->decompress();
-                    }
-                    auto us = state_->used_span();
-                    state_->reset_buffer();
-                    return us;
-                }
-                state_->strm_.avail_in = static_cast<unsigned int>(input.size());
-                state_->strm_.next_in = const_cast<char*>(reinterpret_cast<char const*>(input.data()));
+            if (input.empty() && !state_->eof_) {
+                input = span_cast<const unsigned char>(p());
+                state_->eof_ = input.empty();
             }
-            
-            int ret = state_->decompress();
-            input = std::span<const unsigned char>{ (unsigned char*)state_->strm_.next_in, state_->strm_.avail_in };
+            if (!input.empty()) {
+                set_input(input);
+                bool ok = decompress_some();
+                input = input.last(state_->strm_.avail_in);
+                if (ok && state_->strm_.avail_out) continue;
+                return detach_used_span();
+            }
+            if (state_->ended_ || !state_->started_) return detach_used_span();
 
-            if (ret < 0 && ret != BZ_OUTBUFF_FULL) {
-                if (ret == BZ_DATA_ERROR) {
-                    on_error("bzip2 extractor data error", ret, *this);
-                } else {
-                    on_error("bzip2 extractor error", ret, *this);
-                }
-            }
-            if (!state_->strm_.avail_out || ret == BZ_OUTBUFF_FULL || ret == BZ_STREAM_END) {
-                auto us = state_->used_span();
-                state_->reset_buffer();
-                return us;
+            // the input is over: what libbzip2 still holds
+            bool ok = flush();
+            auto us = detach_used_span();
+            if (!us.empty() || !ok) return us;
+            if (!state_->ended_) {
+                on_error("bzip2 unexpected end of input data", *this);
+                return {};
             }
         }
+    }
+
+private:
+    void set_input(std::span<const unsigned char> in)
+    {
+        state_->strm_.avail_in = static_cast<unsigned int>(in.size());
+        state_->strm_.next_in = const_cast<char*>(reinterpret_cast<char const*>(in.data()));
+        if (!in.empty()) state_->started_ = true;
+    }
+
+    // one decompress() of the input, which isn't empty; false after an error
+    bool decompress_some()
+    {
+        if (state_->ended_) {
+            int ret = state_->restart_extractor(); // the next stream
+            if (ret != BZ_OK) {
+                on_error("bzip2 extractor initialization error", ret, *this);
+                return false;
+            }
+        }
+        return check(state_->decompress());
+    }
+
+    // without input: what libbzip2 still holds
+    bool flush()
+    {
+        state_->strm_.avail_in = 0;
+        return check(state_->decompress());
+    }
+
+    bool check(int ret)
+    {
+        if (ret == BZ_STREAM_END) {
+            state_->ended_ = true;
+        } else if (ret < 0) {
+            on_error(ret == BZ_DATA_ERROR ? "bzip2 extractor data error" : "bzip2 extractor error", ret, *this);
+            return false;
+        }
+        return true;
+    }
+
+    std::span<const unsigned char> detach_used_span()
+    {
+        auto us = state_->used_span();
+        state_->reset_buffer();
+        return us;
     }
 };
 

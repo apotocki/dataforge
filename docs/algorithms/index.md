@@ -63,3 +63,23 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 - [Base16](base16.md) - hex, two digits a byte (RFC 4648), upper or lower case.
 - [Base32](base32.md) - RFC 4648's two alphabets, Crockford's and z-base-32: 5 bytes as 8 digits.
+- [Base58](base58.md) - Bitcoin's, Flickr's, GMP's and Ripple's alphabets, with a checksum (Base58Check) or without.
+- [Base64](base64.md) - RFC 4648, 3 bytes as 4 digits, padded.
+- [Ascii85](ascii85.md) - Adobe's, 4 bytes as 5 digits, `z` for zeros, with btoa's `y` or without.
+- [Z85](z85.md) - ZeroMQ's, 4 bytes as 5 digits without quotes and backslashes.
+
+## Converters
+
+- [Text Encoding Converter](textencoding.md) - a text from one encoding to another with ICU, what can't be converted escaped.
+
+## Bitwise Operations
+
+- [Bitwise Operations](bitwise.md) - AND, OR, ADD, SUB with a repeated key, NOT, shifts and rotations of each byte or of the whole data.
+
+## Compression
+
+- [Deflate](deflate.md) - DEFLATE (RFC 1951) and gzip (RFC 1952), the data of ZIP, PNG and PDF too.
+- [BZIP2](bzip2.md) - the `.bz2` format, the Burrows-Wheeler transform.
+- [LZMA](lzma.md) - the `.xz` format (LZMA2) and the older `.lzma`.
+- [LZ4](lz4.md) - the `.lz4` files, LZ4 Frame: compression made for speed.
+- [Zstandard](zstd.md) - RFC 8878, the `.zst` files: levels up to 22, checksums, dictionaries.

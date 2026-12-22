@@ -114,6 +114,17 @@ nav:
       - ZUC MAC: algorithms/zucmac.md
       - Base16: algorithms/base16.md
       - Base32: algorithms/base32.md
+      - Base58: algorithms/base58.md
+      - Base64: algorithms/base64.md
+      - Ascii85: algorithms/ascii85.md
+      - Z85: algorithms/z85.md
+      - Text Encoding Converter: algorithms/textencoding.md
+      - Bitwise Operations: algorithms/bitwise.md
+      - Deflate: algorithms/deflate.md
+      - BZIP2: algorithms/bzip2.md
+      - LZMA: algorithms/lzma.md
+      - LZ4: algorithms/lz4.md
+      - Zstandard: algorithms/zstd.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

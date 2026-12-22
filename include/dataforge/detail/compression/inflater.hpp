@@ -11,6 +11,9 @@
 
 namespace dataforge {
 
+// Bare deflate data are one stream: bytes after its end are an error. A gzip file is any number of members, one after
+// another (RFC 1952, 2.2): their contents follow one another, and bytes after the last one that aren't a member are an
+// error. An input that stops before the end is an error on finish (pull: at the end of the input).
 template <typename ErrorHandlerT>
 class inflater : public generic_pusher<ErrorHandlerT>
 {
@@ -38,6 +41,7 @@ public:
     void initialize(QuarkT const& t)
     {
         state_ = deflate_detail::state::create(static_cast<uInt>(t.buffer_size));
+        state_->gzip_ = t.gzip;
 
         int ret = inflateInit2(&state_->strm_, t.gzip ? 16 + MAX_WBITS : -15);
 
@@ -72,23 +76,14 @@ public:
     template <SpanOfIntegrals<8> SpanT, typename ConsumerT>
     void push(SpanT ivals, ConsumerT cons)
     {
-        state_->strm_.avail_in = static_cast<uInt>(ivals.size());
-        state_->strm_.next_in = const_cast<Bytef*>(reinterpret_cast<Bytef const*>(ivals.data()));
-
-        do {
-            int ret = ::inflate(&state_->strm_, Z_NO_FLUSH);
-            if (ret < 0 && ret != Z_BUF_ERROR) {
-                if (ret == Z_DATA_ERROR) {
-                    on_error("inflate data error", ret, *this);
-                } else {
-                    on_error("inflate error", ret, *this);
-                }
-            }
+        set_input(span_cast<const unsigned char>(ivals));
+        while (state_->strm_.avail_in) {
+            if (!inflate_some()) return;
             if (!state_->strm_.avail_out) {
                 cons(state_->span());
                 state_->reset_buffer();
             }
-        } while (state_->strm_.avail_in);
+        }
     }
 
     template <std::integral LEIT, typename ConsumerT>
@@ -102,19 +97,27 @@ public:
     inline void finish(ConsumerT cons)
     {
         for (;;) {
-            state_->ret = ::inflate(&state_->strm_, Z_FINISH);
+            if (!state_->ended_) flush();
             auto us = state_->used_span();
             if (!us.empty()) {
                 cons(us);
                 state_->reset_buffer();
             }
-            if (state_->ret == Z_STREAM_END) break;
+            if (state_->ended_) break;
             if (!us.empty() && (state_->ret == Z_OK || state_->ret == Z_BUF_ERROR)) continue;
             on_error("inflate can't flush", state_->ret, *this);
+            break;
         }
     }
 
-    inline void reset() noexcept { state_->ret = Z_OK; }
+    inline void reset() noexcept
+    {
+        ::inflateReset(&state_->strm_);
+        state_->strm_.avail_in = 0;
+        state_->reset_buffer();
+        state_->ret = Z_OK;
+        state_->started_ = state_->ended_ = state_->eof_ = false;
+    }
 
     using input_element_type = unsigned char;
     using output_element_type = unsigned char;
@@ -123,38 +126,72 @@ public:
     std::span<const unsigned char> pull(std::span<const unsigned char>& input, ProviderT p)
     {
         for (;;) {
-            if (input.empty()) {
-                if (state_->ret != Z_STREAM_END) {
-                    input = span_cast<const unsigned char>(p());
-                }
-                if (input.empty()) {
-                    if (state_->ret != Z_STREAM_END) {
-                        state_->ret = ::inflate(&state_->strm_, Z_FINISH);
-                    }
-                    auto us = state_->used_span();
-                    state_->reset_buffer();
-                    return us;
-                }
-                state_->strm_.avail_in = static_cast<uInt>(input.size());
-                state_->strm_.next_in = const_cast<Bytef*>(reinterpret_cast<Bytef const*>(input.data()));
+            if (input.empty() && !state_->eof_) {
+                input = span_cast<const unsigned char>(p());
+                state_->eof_ = input.empty();
             }
-            
-            state_->ret = ::inflate(&state_->strm_, Z_NO_FLUSH);
-            input = std::span<const unsigned char>{ (unsigned char*)state_->strm_.next_in, state_->strm_.avail_in };
+            if (!input.empty()) {
+                set_input(input);
+                bool ok = inflate_some();
+                input = input.last(state_->strm_.avail_in);
+                if (ok && state_->strm_.avail_out) continue;
+                return detach_used_span();
+            }
+            if (state_->ended_ || !state_->started_) return detach_used_span();
 
-            if (state_->ret < 0 && state_->ret != Z_BUF_ERROR) {
-                if (state_->ret == Z_DATA_ERROR) {
-                    on_error("inflate data error", state_->ret, *this);
-                } else {
-                    on_error("inflate error", state_->ret, *this);
-                }
-            }
-            if (!state_->strm_.avail_out || state_->ret == Z_BUF_ERROR || state_->ret == Z_STREAM_END) {
-                auto us = state_->used_span();
-                state_->reset_buffer();
-                return us;
+            // the input is over: what zlib still holds
+            flush();
+            auto us = detach_used_span();
+            if (!us.empty()) return us;
+            if (!state_->ended_) {
+                on_error("inflate can't flush", state_->ret, *this);
+                return {};
             }
         }
+    }
+
+private:
+    void set_input(std::span<const unsigned char> in)
+    {
+        state_->strm_.avail_in = static_cast<uInt>(in.size());
+        state_->strm_.next_in = const_cast<Bytef*>(reinterpret_cast<Bytef const*>(in.data()));
+        if (!in.empty()) state_->started_ = true;
+    }
+
+    // one inflate() of the input, which isn't empty; false after an error
+    bool inflate_some()
+    {
+        if (state_->ended_) {
+            if (!state_->gzip_) {
+                on_error("inflate error, there are data after the end of the stream", *this);
+                return false;
+            }
+            state_->ended_ = false;
+            ::inflateReset(&state_->strm_); // the next member; the input and the output stay as they are
+        }
+        state_->ret = ::inflate(&state_->strm_, Z_NO_FLUSH);
+        if (state_->ret == Z_STREAM_END) {
+            state_->ended_ = true;
+        } else if (state_->ret != Z_OK && state_->ret != Z_BUF_ERROR) {
+            on_error(state_->ret == Z_DATA_ERROR ? "inflate data error" : "inflate error", state_->ret, *this);
+            return false;
+        }
+        return true;
+    }
+
+    // without input: what zlib still holds
+    void flush()
+    {
+        state_->strm_.avail_in = 0;
+        state_->ret = ::inflate(&state_->strm_, Z_FINISH);
+        if (state_->ret == Z_STREAM_END) state_->ended_ = true;
+    }
+
+    std::span<const unsigned char> detach_used_span()
+    {
+        auto us = state_->used_span();
+        state_->reset_buffer();
+        return us;
     }
 };
 

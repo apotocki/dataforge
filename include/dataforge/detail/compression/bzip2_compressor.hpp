@@ -28,7 +28,7 @@ public:
 
         int ret = BZ2_bzCompressInit(&state_->strm_, dt.block_size100k, 0, dt.work_factor);
 
-        if (ret != Z_OK) {
+        if (ret != BZ_OK) {
             on_error("bzip2 compressor initialization error", ret, *this);
         }
     }
@@ -92,7 +92,7 @@ public:
                 state_->reset_buffer();
             }
             if (ret == BZ_STREAM_END) break;
-            if (!us.empty() && (ret == Z_OK || ret == BZ_OUTBUFF_FULL || ret == BZ_FINISH_OK)) continue;
+            if (!us.empty() && (ret == BZ_OK || ret == BZ_OUTBUFF_FULL || ret == BZ_FINISH_OK)) continue;
             on_error("bzip2 compressor can't flush", ret, *this);
         }
     }
@@ -109,9 +109,12 @@ public:
             if (input.empty()) {
                 input = span_cast<const unsigned char>(p());
                 if (input.empty()) {
-                    if (int ret = BZ2_bzCompress(&state_->strm_, BZ_FINISH); ret < 0) {
+                    if (state_->ended_) return {}; // nothing after the end of the stream
+                    int ret = BZ2_bzCompress(&state_->strm_, BZ_FINISH);
+                    if (ret < 0) {
                         on_error("bzip2 compressor error", ret, *this);
                     }
+                    state_->ended_ = ret == BZ_STREAM_END;
                     auto us = state_->used_span();
                     state_->reset_buffer();
                     return us;

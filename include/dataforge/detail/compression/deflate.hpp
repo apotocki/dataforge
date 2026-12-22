@@ -10,7 +10,7 @@
 #include <new>
 #include <span>
 
-#include "zlib.h"
+#include <zlib.h>
 
 namespace dataforge::deflate_detail {
 
@@ -19,6 +19,12 @@ struct state
     z_stream strm_;
     uInt buffer_size;
     int ret = Z_OK;
+
+    // inflate
+    bool gzip_ = false;    // gzip members may follow one another; nothing may follow bare deflate data
+    bool started_ = false; // there was some input
+    bool ended_ = false;   // the stream's (the member's) end is reached
+    bool eof_ = false;     // pull: the input is over
 
     Bytef* buffer() { return reinterpret_cast<uint_least8_t*>(this) + sizeof(state); }
     

@@ -9,15 +9,20 @@
 
 namespace dataforge {
 
+// Skips spaces and line breaks. The text may stand between the marks "<~" and "~>" (Adobe), or only end with "~>" (PDF,
+// PostScript); after "~>" nothing but spaces is expected. A group above 2^32 - 1 and a digit alone at the end are errors.
 template <typename ErrorHandlerT>
 class ascii85_to_bytes_pusher : public generic_pusher<ErrorHandlerT>
 {
     using base_t = generic_pusher<ErrorHandlerT>;
     using base_t::on_error;
 
-    uint_least32_t tuple;
-    int_least32_t count : 16;
-    int_least32_t y_abbr : 1;
+    enum class state_type : uint_least8_t { begin, body, tilde, closed }; // tilde: the '~' of "~>" is read
+
+    uint_least64_t tuple;
+    uint_least8_t count;
+    bool y_abbr;
+    state_type state;
 
     constexpr static uint_least32_t powers[5] = { 85 * 85 * 85 * 85, 85 * 85 * 85, 85 * 85, 85, 1 };
 
@@ -28,7 +33,7 @@ public:
     template <IntegralBasedQuark<8> DestT>
     ascii85_to_bytes_pusher(ascii85_qrk<ErrorHandlerT> const& srctag, DestT const&)
         : base_t{ srctag }
-        , tuple{0}, count{0}, y_abbr{static_cast<int_least32_t>(srctag.y_abbr ? 1 : 0)}
+        , tuple{0}, count{0}, y_abbr{srctag.y_abbr}, state{state_type::begin}
     {}
 
     template <CompatibleSpan<char> SpanT, typename ConsumerT>
@@ -44,33 +49,44 @@ public:
     {
         if (c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r') return;
         
-        if (!count) {
-            if (c == 'z') {
-                unsigned char buff[4] = { 0, 0, 0, 0 };
-                cons(std::span{ buff });
-                return;
-            }
-            if (c == 'y' && y_abbr) {
-                unsigned char buff[4] = { 0x20, 0x20, 0x20, 0x20 };
-                cons(std::span{ buff });
-                return;
-            }
-        }
-        if (c < '!' || c > 0x75) {
+        if (state == state_type::closed || (state == state_type::tilde && c != '>')) {
             on_error("Unexpected character", c, *this);
             return;
         }
-
-        tuple += (c - '!') * powers[count++];
-
-        if (count < 5) return;
-
-        if constexpr (std::endian::native == std::endian::big && sizeof(uint_least8_t) * 4 == sizeof(uint_least32_t)) {
-            cons(std::span<const unsigned char, 4>{ reinterpret_cast<const unsigned char*>(&tuple), 4 });
-        } else {
-            for (int i = 0; i < 4; ++i) {
-                cons(static_cast<unsigned char>(tuple >> ((3 - i) * 8)));
+        if (state == state_type::tilde) {
+            state = state_type::closed;
+            return;
+        }
+        if (c == '~') {
+            if (state == state_type::begin && count == 1 && tuple == uint_least64_t{ '<' - '!' } * powers[0]) { // "<~"
+                reset();
+                state = state_type::body;
+            } else {
+                state = state_type::tilde;
             }
+            return;
+        }
+        if (count) {
+            state = state_type::body;
+        } else if (c == 'z' || (c == 'y' && y_abbr)) {
+            const unsigned char v = c == 'z' ? 0 : 0x20;
+            const unsigned char buff[4] = { v, v, v, v };
+            state = state_type::body;
+            cons(std::span{ buff });
+            return;
+        }
+
+        if (c < '!' || c > 'u') {
+            on_error("Unexpected character", c, *this);
+            return;
+        }
+        tuple += uint_least64_t(c - '!') * powers[count++];
+        if (count < 5) return;
+        if (tuple > 0xFFFFFFFFu) {
+            on_error("Ascii85 group is out of range", *this);
+        }
+        for (int i = 0; i < 4; ++i) {
+            cons(static_cast<unsigned char>(tuple >> ((3 - i) * 8)));
         }
         reset();
     }
@@ -78,8 +94,17 @@ public:
     template <typename ConsumerT>
     void finish(ConsumerT cons)
     {
+        if (state == state_type::tilde) {
+            on_error("EOF, but '>' is expected after '~'", *this);
+        }
+        if (count == 1) {
+            on_error("EOF, but one more Ascii85 character is expected", *this);
+        }
         if (count) {
-            tuple += powers[count - 1];
+            tuple += powers[count - 1] - 1; // as if filled up with 'u'
+            if (tuple > 0xFFFFFFFFu) {
+                on_error("Ascii85 group is out of range", *this);
+            }
         }
         for (int i = 1; i < count; ++i) {
             cons(static_cast<unsigned char>(tuple >> ((4 - i) * 8)));

@@ -18,7 +18,13 @@ struct state
 {
     bz_stream strm_;
     unsigned int buffer_size;
-    int ret;
+    int ret = BZ_OK;
+
+    bool ended_ = false;   // the end of a stream is reached (decompression: another one may follow)
+
+    // decompression
+    bool started_ = false; // there was some input
+    bool eof_ = false;     // pull: the input is over
 
     unsigned char* buffer() { return reinterpret_cast<unsigned char *>(this) + sizeof(state); }
     
@@ -39,6 +45,14 @@ struct state
     {
         strm_.avail_out = buffer_size;
         strm_.next_out = reinterpret_cast<char*>(buffer());
+    }
+
+    // a new decompression; the input and the output stay as they are
+    int restart_extractor()
+    {
+        BZ2_bzDecompressEnd(&strm_);
+        ended_ = false;
+        return ret = BZ2_bzDecompressInit(&strm_, 0, 0);
     }
 
     int decompress()

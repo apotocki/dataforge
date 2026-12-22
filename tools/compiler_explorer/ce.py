@@ -42,8 +42,9 @@ USER_AGENT = "dataforge-docs (https://github.com/apotocki/dataforge)"
 # the compiler the links open with (Compiler Explorer keeps its old compilers: a link stays as made)
 COMPILER = "g162"   # x86-64 gcc 16.2
 OPTIONS = "-std=c++20 -O2"
-# a dataforge header -> the Compiler Explorer libraries it needs ({"id": ..., "version": ...}); none yet
-LIBRARIES = {}
+# a dataforge header -> the Compiler Explorer libraries it needs ({"id": ..., "version": ...})
+LIBRARIES = {"dataforge/unicode/icu.hpp": [{"id": "icu", "version": "782"}],
+             "dataforge/compression/deflate.hpp": [{"id": "zlib", "version": "131"}]}
 
 MARK_RE = re.compile(r"^\s*//\s*--8<--\s*\[(start|end):([\w-]+)\]\s*$")
 # an include may end with a comment: #include "../utility/data_ops.hpp" // reverse_bytes

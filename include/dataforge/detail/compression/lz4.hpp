@@ -7,6 +7,7 @@
 ==============================================================================*/
 #pragma once
 
+#include <limits>
 #include <new>
 #include <span>
 #include <cassert>
@@ -28,6 +29,8 @@ struct state
     uint8_t compressing_ : 1;
     uint8_t processing_finished_ : 1;
     uint8_t context_ready_ : 1;
+    uint8_t in_frame_ : 1; // decompression: inside a frame
+    uint8_t eof_ : 1;      // pull: the input is over
 
     //unsigned char* in() { return reinterpret_cast<unsigned char*>(this) + sizeof(state); }
     //unsigned char* next_in() { return in() + in_size - free_in; }
@@ -58,6 +61,7 @@ struct state
         size_t src_size = data.size();
         size_t r = LZ4F_decompress(ectx_, next_out(), &dst_size, data.data(), &src_size, nullptr);
         avail_out = dst_size;
+        in_frame_ = !LZ4F_isError(r) && r != 0; // 0: the frame is complete and all of its data are out
         data = data.subspan(src_size);
         return r;
     }
@@ -81,6 +85,8 @@ struct state
         if (!compressing_) {
             LZ4F_resetDecompressionContext(ectx_);
             processing_finished_ = 0;
+            in_frame_ = 0;
+            eof_ = 0;
         } else {
             if (!context_ready_) {
                 if (ctx_) LZ4F_freeCompressionContext(ctx_);
@@ -96,7 +102,7 @@ struct state
 private:
     explicit state(size_t bsz, LZ4F_preferences_t const& prefs, bool compressing)
         : prefs_{ prefs }, buffer_size{ bsz }, compressing_{ compressing }
-        , processing_finished_{0}, context_ready_{0}
+        , processing_finished_{0}, context_ready_{0}, in_frame_{0}, eof_{0}
     {
         if (compressing) { ctx_ = nullptr; } else { ectx_ = nullptr; }
     }

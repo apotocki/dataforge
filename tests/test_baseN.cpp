@@ -278,7 +278,72 @@ void base_xx_pull_test()
     EXPECT_EQ(pull_all(int8 | base32, data), push_all(int8 | base32, data));
     EXPECT_EQ(pull_all(int8 | base58(base58_type::BITCOIN), data), push_all(int8 | base58(base58_type::BITCOIN), data));
 
+    // base64 as mail, PEM files and URLs have it: spaces and line breaks, the URL-safe digits, no padding
+    const std::string foobar = "foobar", foob = "foob";
+    for (char const* text : { "Zm9vYmFy", "Zm9v\r\nYmFy\r\n", " Z m\t9vY\nmFy", "Zm9v\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nYmFy" }) {
+        DATAFORGE_TEST(base64 | int8, std::string(text), foobar);
+    }
+    for (char const* text : { "Zm9vYg==", "Zm9vYg", "Zm9vYg=\n=\n", "Zm9vYg\n" }) {
+        DATAFORGE_TEST(base64 | int8, std::string(text), foob);
+    }
+    DATAFORGE_TEST(base64 | int8, std::string("Zg==Zg=="), std::string("ff")); // two texts joined
+    DATAFORGE_TEST(base64 | int8, std::string("+/+/-_-_"), std::string("\xfb\xff\xbf\xfb\xff\xbf"));
+    DATAFORGE_TEST(base64f('*') | int8, std::string("Zg**"), std::string("f"));
+
+    // ascii85 in its marks, the largest group and the largest last ones
+    const std::string hello = "Hello World!";
+    for (char const* text : { "87cURD]i,\"Ebo80", "<~87cURD]i,\"Ebo80~>", "87cURD]i,\"Ebo80~>", "<~87cURD]i,\"Ebo80", " < ~87cUR\r\nD]i,\"Ebo80~\n> \n" }) {
+        DATAFORGE_TEST(ascii85 | int8, std::string(text), hello);
+    }
+    EXPECT_TRUE(push_all(ascii85 | int8, std::string("<~~>")).empty());
+    EXPECT_EQ(push_all(ascii85 | int8, std::string("<~z~>")), std::vector<unsigned char>(4));
+    for (size_t n = 1; n <= 8; ++n) {
+        const std::vector<unsigned char> ff(n, 0xff);
+        EXPECT_EQ(push_all(ascii85 | int8, push_all(int8 | ascii85, ff)), ff) << n;
+        EXPECT_EQ(push_all(z85 | int8, push_all(int8 | z85, ff)), ff) << n;
+    }
+    // every first digit, '<' too, starts a text without the marks
+    for (int i = 0; i < 256; ++i) {
+        const std::vector<unsigned char> d{ static_cast<unsigned char>(i), 1, 2, 3, 4 };
+        EXPECT_EQ(push_all(ascii85 | int8, push_all(int8 | ascii85, d)), d) << i;
+    }
+
     // errors, in both models
+    // (the pull reads to the end: base64 gives a byte at a time, so the first portion may precede the error)
+    auto expect_error = [&pull_all](auto const& chain, std::string const& text, char const* message) {
+        CONV_PUSH_EXCEPTION_TEST(chain, text, message);
+        try {
+            pull_all(chain, text);
+            ADD_FAILURE() << "pull of \"" << text << "\": an error was expected";
+        } catch (std::exception const& e) {
+            EXPECT_STREQ(e.what(), message) << text;
+        }
+    };
+    expect_error(base64 | int8, "Zm9v!", "unexpected character");
+    expect_error(base64 | int8, "=Zg=", "unexpected character");
+    expect_error(base64 | int8, "A===", "unexpected character");
+    expect_error(base64 | int8, "Zg=v", "unexpected character");
+    expect_error(base64 | int8, "Zg===", "unexpected character");
+    expect_error(base64 | int8, "Zg=", "EOF, but the padding character is expected.");
+    expect_error(base64 | int8, "Zm9vY", "EOF, but one more base64 character is expected.");
+    expect_error(ascii85 | int8, "87cURD~", "EOF, but '>' is expected after '~'");
+    expect_error(ascii85 | int8, "87cUR~D", "Unexpected character");
+    expect_error(ascii85 | int8, "87cUR~>D", "Unexpected character");
+    expect_error(ascii85 | int8, "87cUR<~D]i", "Unexpected character");
+    expect_error(ascii85 | int8, "<~<~87cUR", "Unexpected character");
+    expect_error(ascii85 | int8, "87cURv", "Unexpected character");
+    expect_error(ascii85 | int8, "87z", "Unexpected character");
+    expect_error(ascii85 | int8, "y", "Unexpected character");
+    expect_error(ascii85 | int8, "uuuuu", "Ascii85 group is out of range");
+    expect_error(ascii85 | int8, "s8W-\"", "Ascii85 group is out of range");
+    expect_error(ascii85 | int8, "uu", "Ascii85 group is out of range");
+    expect_error(ascii85 | int8, "87cURD", "EOF, but one more Ascii85 character is expected");
+    expect_error(ascii85 | int8, "<~87cURD~>", "EOF, but one more Ascii85 character is expected");
+    expect_error(z85 | int8, "Hello~", "Unexpected character");
+    expect_error(z85 | int8, "#####", "Z85 group is out of range");
+    expect_error(z85 | int8, "%nSc1", "Z85 group is out of range");
+    expect_error(z85 | int8, "##", "Z85 group is out of range");
+    expect_error(z85 | int8, "HelloW", "EOF, but one more Z85 character is expected");
     CONV_EXCEPTION_TEST(base32 | int8, std::string("MZXW6!=="), "unexpected character");
     CONV_EXCEPTION_TEST(zbase32 | int8, std::string("yb!"), "unexpected character");
     // Crockford's look-alikes: O o are 0, I i L l are 1; U is no digit
@@ -288,7 +353,6 @@ void base_xx_pull_test()
     CONV_PUSH_EXCEPTION_TEST(base16u | int8, std::string("012"), "unfinished base16 sequence");
     static const char alphabet3[] = { 'a', 'b', 'c' };
     CONV_EXCEPTION_TEST(base(std::span{ alphabet3, 3 }) | int8, std::string("abd"), "wrong character");
-    CONV_EXCEPTION_TEST(ascii85 | int8, std::string("87cURD~"), "Unexpected character");
     CONV_EXCEPTION_TEST(z85 | int8, std::string("HelloWorld~"), "Unexpected character");
     CONV_EXCEPTION_TEST(base58(base58_type::BITCOIN) | int8, std::string("3mJr0"), "wrong character");
     std::string bad = "3vQB7B6MrGQZaxCuFg4oh"; // base58check of "hello world" with the last character changed
