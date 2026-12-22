@@ -155,6 +155,34 @@
     "code": "fb2d8e6fdca5ffd4",
     "url": "https://godbolt.org/z/5bjzGc98o"
   },
+  "gmac/aes256": {
+    "code": "0a05f4e0e2ae1c13",
+    "url": "https://godbolt.org/z/qanc3zsaK"
+  },
+  "gmac/empty": {
+    "code": "80125b4e5b1b59ab",
+    "url": "https://godbolt.org/z/hx7evh3ob"
+  },
+  "gmac/fox": {
+    "code": "c8ae8237eea38a8c",
+    "url": "https://godbolt.org/z/bxzxP651E"
+  },
+  "gmac/otheriv": {
+    "code": "dbda93178d1b4acd",
+    "url": "https://godbolt.org/z/YfP7bvTvY"
+  },
+  "gmac/part": {
+    "code": "cd72e23c25ea1daa",
+    "url": "https://godbolt.org/z/o64hEr738"
+  },
+  "gmac/sm4": {
+    "code": "5d5f21b8b11010a9",
+    "url": "https://godbolt.org/z/GfPs8n5bo"
+  },
+  "gmac/tag12": {
+    "code": "43ef122d4e75170e",
+    "url": "https://godbolt.org/z/W7P44T9G1"
+  },
   "hmac/empty": {
     "code": "00e778cc5eb9bbb0",
     "url": "https://godbolt.org/z/P66z5Y33Y"

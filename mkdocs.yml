@@ -82,6 +82,7 @@ nav:
       - BLAKE, BLAKE2: algorithms/blake.md
       - BLAKE3: algorithms/blake3.md
       - CMAC: algorithms/cmac.md
+      - GMAC: algorithms/gmac.md
       - HMAC: algorithms/hmac.md
       - Kupyna: algorithms/kupyna.md
       - MD2, MD4, MD5: algorithms/md.md
