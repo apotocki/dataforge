@@ -183,6 +183,30 @@
     "code": "43ef122d4e75170e",
     "url": "https://godbolt.org/z/W7P44T9G1"
   },
+  "gost89mac/empty": {
+    "code": "437a44b80c386429",
+    "url": "https://godbolt.org/z/KsM886oWx"
+  },
+  "gost89mac/engine": {
+    "code": "f8e54b9949b26151",
+    "url": "https://godbolt.org/z/v8qoe5arh"
+  },
+  "gost89mac/iv": {
+    "code": "4dc581b2af2043e9",
+    "url": "https://godbolt.org/z/nnETj5s8Y"
+  },
+  "gost89mac/part": {
+    "code": "1e5032a2a4fd65a5",
+    "url": "https://godbolt.org/z/Y1xMGM584"
+  },
+  "gost89mac/tag8": {
+    "code": "b37c4c048ab02181",
+    "url": "https://godbolt.org/z/o3zb574j6"
+  },
+  "gost89mac/tc26z": {
+    "code": "f30a26b23dcb7455",
+    "url": "https://godbolt.org/z/YW3hY96xc"
+  },
   "hmac/empty": {
     "code": "00e778cc5eb9bbb0",
     "url": "https://godbolt.org/z/P66z5Y33Y"

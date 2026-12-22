@@ -29,6 +29,7 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [BLAKE3](blake3.md) - the parallel hash of any length, keyed hash and key derivation.
 - [CMAC](cmac.md) - the MAC of a block cipher (RFC 4493, NIST SP 800-38B): AES-CMAC of LTE, 5G, Bluetooth; the MAC of GOST R 34.13-2015.
 - [GMAC](gmac.md) - the GCM tag of data that is not encrypted (NIST SP 800-38D): AES-GMAC of IPsec, MACsec.
+- [GOST 28147-89 MAC](gost89mac.md) - the MAC of GOST 28147-89 (имитовставка), as gost-engine's gost-mac.
 - [HMAC](hmac.md) - the MAC of RFC 2104 over any hash: HMAC-SHA256 of JWT, API signatures, TLS 1.2.
 - [KMAC](kmac.md) - the MAC of SHA-3 (NIST SP 800-185): KMAC128, KMAC256 and their XOFs, a customization string.
 - [Kupyna](kupyna.md) - the hash of DSTU 7564:2014, Ukraine's standard: 256, 384, 512 bits and any size between.

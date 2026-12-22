@@ -83,6 +83,7 @@ nav:
       - BLAKE3: algorithms/blake3.md
       - CMAC: algorithms/cmac.md
       - GMAC: algorithms/gmac.md
+      - GOST 28147-89 MAC: algorithms/gost89mac.md
       - HMAC: algorithms/hmac.md
       - KMAC: algorithms/kmac.md
       - Kupyna: algorithms/kupyna.md
