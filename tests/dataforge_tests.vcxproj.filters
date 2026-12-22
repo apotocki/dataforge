@@ -18,6 +18,9 @@
     <ClCompile Include="..\tests\algorithm_examples\adler32.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\beltmac.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\blake.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
@@ -97,6 +100,9 @@
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\whirlpool.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\zucmac.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\test_baseN.cpp">

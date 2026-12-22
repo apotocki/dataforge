@@ -25,6 +25,7 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 ## Hashes
 
+- [BELT-MAC](beltmac.md) - the MAC of belt, Belarus's block cipher (STB 34.101.31-2020): an 8-byte tag.
 - [BLAKE, BLAKE2](blake.md) - the SHA-3 finalist and its successor of RFC 7693 (BLAKE2s, BLAKE2b; keyed: a MAC).
 - [BLAKE3](blake3.md) - the parallel hash of any length, keyed hash and key derivation.
 - [CMAC](cmac.md) - the MAC of a block cipher (RFC 4493, NIST SP 800-38B): AES-CMAC of LTE, 5G, Bluetooth; the MAC of GOST R 34.13-2015.
@@ -47,3 +48,4 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [Streebog](streebog.md) - the 32- and 64-byte hashes of GOST R 34.11-2012 (RFC 6986), Russia's standard.
 - [Tiger](tiger.md) - Tiger/192 of Anderson and Biham (Tiger Tree Hash), its shorter sizes, 4 passes, Tiger2.
 - [Whirlpool](whirlpool.md) - the 64-byte hash of ISO/IEC 10118-3, built on an AES-like cipher.
+- [ZUC MAC](zucmac.md) - the MAC of ZUC, China's stream cipher: 128-EIA3 of LTE and 5G, ZUC-256's tags.

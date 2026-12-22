@@ -79,6 +79,7 @@ nav:
       - CRC-16: algorithms/crc16.md
       - CRC-32: algorithms/crc32.md
       - CRC-64: algorithms/crc64.md
+      - BELT-MAC: algorithms/beltmac.md
       - BLAKE, BLAKE2: algorithms/blake.md
       - BLAKE3: algorithms/blake3.md
       - CMAC: algorithms/cmac.md
@@ -101,6 +102,7 @@ nav:
       - Streebog: algorithms/streebog.md
       - Tiger: algorithms/tiger.md
       - Whirlpool: algorithms/whirlpool.md
+      - ZUC MAC: algorithms/zucmac.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:
