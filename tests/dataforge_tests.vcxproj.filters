@@ -30,6 +30,15 @@
     <ClCompile Include="..\tests\algorithm_examples\sm4.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\twofish.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\serpent.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\lea.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\adler32.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>

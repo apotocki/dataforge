@@ -92,8 +92,23 @@ void crc_test()
     DATAFORGE_PUSH_TEST(int8 | crc(crc64_type::XZ), example0, (std::array<uint64_t, 1>{ 0x995DC9BBDF1939FA }));
 }
 
-// the named CRC-32s (slicing-by-8) against the same parameters as a custom CRC (byte by byte)
-void crc32_slicing_test()
+}
+
+#endif // DATAFORGE_TEST_FULL_SUITE
+
+namespace dataforge {
+
+// Every profile: the forced ones have a CRC-32 of their own.
+
+// the folding constants of CRC-32 as published (Gopal et al., the reflected ones)
+static_assert(crc_detail::crc32_constants_v<0x04C11DB7, true>.fold64[0] == 0x154442bd4);
+static_assert(crc_detail::crc32_constants_v<0x04C11DB7, true>.fold64[1] == 0x1c6e41596);
+static_assert(crc_detail::crc32_constants_v<0x04C11DB7, true>.fold16[0] == 0x1751997d0);
+static_assert(crc_detail::crc32_constants_v<0x04C11DB7, true>.fold16[1] == 0x0ccaa009e);
+
+// the named CRC-32s (by hardware where the profile and the CPU have it, and slicing-by-8) against the same parameters
+// as a custom CRC (byte by byte)
+void crc32_backends_test()
 {
     struct variant { crc32_type type; uint32_t polynomial, init, out; bool reflected; };
     static constexpr variant variants[] = {
@@ -113,7 +128,7 @@ void crc32_slicing_test()
     for (auto& b : data) b = static_cast<unsigned char>(rnd());
 
     std::vector<size_t> sizes;
-    for (size_t n = 0; n <= 40; ++n) sizes.push_back(n);
+    for (size_t n = 0; n <= 210; ++n) sizes.push_back(n);
     for (size_t n : { 1000, 4095, 4096 }) sizes.push_back(n);
 
     auto expected_of = [](variant const& v, std::span<const unsigned char> s) {
@@ -125,6 +140,7 @@ void crc32_slicing_test()
     };
 
     for (auto const& v : variants) {
+        crc_detail::crc32_constants const constants{ v.polynomial, v.reflected };
         // one iterator for all: finish() starts the next CRC anew
         std::vector<uint32_t> whole;
         auto whole_it = quark_push_iterator(int8 | crc(v.type), std::back_inserter(whole));
@@ -137,12 +153,18 @@ void crc32_slicing_test()
                 whole_it.finish();
                 ASSERT_EQ(whole.back(), expected) << "type " << static_cast<int>(v.type) << ", offset " << offset << ", size " << n;
 
-                // in parts of 1 - 13 bytes
+                // the portable code, whatever the profile
+                uint32_t const portable = v.out ^ (v.reflected
+                    ? crc_detail::crc32_slice8<true>(constants, v.init, s.data(), n)
+                    : crc_detail::crc32_slice8<false>(constants, v.init, s.data(), n));
+                ASSERT_EQ(portable, expected) << "type " << static_cast<int>(v.type) << ", offset " << offset << ", size " << n;
+
+                // in parts of 1 - 150 bytes
                 uint32_t parts = 0;
                 auto parts_it = quark_push_iterator(int8 | crc(v.type), &parts);
                 uint32_t updated = 0;
                 for (auto rest = s; !rest.empty();) {
-                    auto const part = rest.first(std::min<size_t>(rest.size(), 1 + rnd() % 13));
+                    auto const part = rest.first(std::min<size_t>(rest.size(), 1 + rnd() % 150));
                     *parts_it = part;
                     updated = crc32_update(updated, part);
                     rest = rest.subspan(part.size());
@@ -159,5 +181,3 @@ void crc32_slicing_test()
 }
 
 }
-
-#endif // DATAFORGE_TEST_FULL_SUITE

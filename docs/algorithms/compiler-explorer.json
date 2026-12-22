@@ -711,6 +711,18 @@
     "code": "15fbc454c2e68a39",
     "url": "https://godbolt.org/z/c6MGvvavf"
   },
+  "lea/block": {
+    "code": "c6336a857f0ddca9",
+    "url": "https://godbolt.org/z/PPMe7brEo"
+  },
+  "lea/decrypt": {
+    "code": "1c30d4eaa0221109",
+    "url": "https://godbolt.org/z/YaYn4GG4x"
+  },
+  "lea/encrypt": {
+    "code": "d3045357407c2c83",
+    "url": "https://godbolt.org/z/jPf11xzKc"
+  },
   "md/abc": {
     "code": "f3a9124dbd216754",
     "url": "https://godbolt.org/z/aWxT7nhMY"
@@ -854,6 +866,18 @@
   "seed/encrypt": {
     "code": "fe53ba231f763eda",
     "url": "https://godbolt.org/z/3c6dKE7fv"
+  },
+  "serpent/block": {
+    "code": "91fae16dde311500",
+    "url": "https://godbolt.org/z/KbfzhPxWE"
+  },
+  "serpent/decrypt": {
+    "code": "5a66f2437c6246fb",
+    "url": "https://godbolt.org/z/K3xoKeGqT"
+  },
+  "serpent/encrypt": {
+    "code": "fe7627ca2e29e8c1",
+    "url": "https://godbolt.org/z/j1x348srn"
   },
   "sha1/abc": {
     "code": "5b9d4ef47e3a6531",
@@ -1074,6 +1098,18 @@
   "tiger/tiger2": {
     "code": "c3094ab4b42b566f",
     "url": "https://godbolt.org/z/s65re3e46"
+  },
+  "twofish/block": {
+    "code": "e60ab8e61fdb01d5",
+    "url": "https://godbolt.org/z/GjzKK4T5K"
+  },
+  "twofish/decrypt": {
+    "code": "6df93ebf494524e7",
+    "url": "https://godbolt.org/z/81aq74bWs"
+  },
+  "twofish/encrypt": {
+    "code": "3f3cf8da6dda7474",
+    "url": "https://godbolt.org/z/Y3szeM1Mn"
   },
   "whirlpool/abc": {
     "code": "65bf2073e875c970",

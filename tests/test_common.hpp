@@ -245,7 +245,7 @@ void icu_test();
 void bsd_checksum_test();
 void adler32_test();
 void crc_test();
-void crc32_slicing_test();
+void crc32_backends_test();
 
 void md2_test();
 void md4_test();

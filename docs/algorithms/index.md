@@ -91,3 +91,6 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [Camellia](camellia.md) - the block cipher of NTT and Mitsubishi Electric (RFC 3713), 16, 24 or 32-byte keys.
 - [SEED](seed.md) - a Korean block cipher of 1998 (RFC 4269), 16-byte keys.
 - [SM4](sm4.md) - China's standard block cipher (GB/T 32907-2016), 16-byte keys; SM4-GCM of TLS 1.3.
+- [Twofish](twofish.md) - Bruce Schneier's block cipher, a finalist of the AES competition, keys up to 32 bytes.
+- [Serpent](serpent.md) - the block cipher that came second in the AES competition, keys up to 32 bytes.
+- [LEA](lea.md) - a light Korean block cipher (ISO/IEC 29192-2), 16, 24 or 32-byte keys.

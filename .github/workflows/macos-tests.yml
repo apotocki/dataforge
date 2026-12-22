@@ -8,12 +8,26 @@ on:
   workflow_call:
 
 jobs:
+  # without numetron: the library as C++20, the tests of RSA, DSA and DH are skipped; with it: C++23, all the tests
   build-macos:
+    name: ${{ matrix.numetron && 'C++23 with numetron' || 'C++20' }}
     runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        numetron: ['', v0.1.3] # a tag of apotocki/numetron
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
+
+    - name: Checkout numetron
+      if: matrix.numetron
+      uses: actions/checkout@v7
+      with:
+        repository: apotocki/numetron
+        ref: ${{ matrix.numetron }}
+        path: numetron
 
     - name: Install dependencies
       run: |
@@ -21,7 +35,8 @@ jobs:
         brew install cmake icu4c bzip2 lz4 xz zstd zlib googletest
 
     - name: Configure
-      run: cmake -S tests -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix icu4c);$(brew --prefix)"
+      # an empty DATAFORGE_NUMETRON_DIR: without numetron
+      run: cmake -S tests -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix icu4c);$(brew --prefix)" -DDATAFORGE_NUMETRON_DIR="${{ matrix.numetron && format('{0}/numetron', github.workspace) || '' }}"
 
     - name: Build
       run: cmake --build build --config Release

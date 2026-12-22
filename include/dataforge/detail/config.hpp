@@ -31,7 +31,8 @@
 //                                       Always compiles and runs everywhere.
 //
 //   DATAFORGE_PROFILE_X86_SHA_NI  (1)  x86: SHA-NI + SSE4.1 (forced, no
-//                                       runtime check). Requires CPU support.
+//                                       runtime check), PCLMULQDQ for CRC-32
+//                                       (as X86_AVX512). Requires CPU support.
 //
 //   DATAFORGE_PROFILE_X86_AVX512  (2)  x86: SHA-NI + AVX-512F/VL (forced).
 //                                       Enables AVX-512 message schedule for
@@ -44,7 +45,8 @@
 //                                       Runs on any AArch64 CPU.
 //
 //   DATAFORGE_PROFILE_ARM_SHA     (4)  AArch64: SHA2 crypto extension for
-//                                       SHA-1/224/256; NEON for SHA-384/512.
+//                                       SHA-1/224/256; NEON for SHA-384/512;
+//                                       PMULL for CRC-32 (as ARM_CRYPTO).
 //                                       Requires ARMv8+SHA2 (e.g. Cortex-A53
 //                                       with crypto option, Cortex-A55/A57…).
 //

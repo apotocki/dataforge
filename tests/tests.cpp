@@ -18,6 +18,9 @@ TEST(DataforgeTest, sha1) { sha1_test(); }
 TEST(DataforgeTest, sha2) { sha2_test(); }
 #endif
 
+// CRC-32: by carry-less multiplication, the CRC32 instructions or slicing-by-8, as the profile says
+TEST(DataforgeTest, crc32_backends) { crc32_backends_test(); }
+
 // ---------------------------------------------------------------------------
 // Everything below has only scalar implementations today.
 // Compiled only for the full suite (AUTO and SCALAR profiles) to avoid
@@ -43,7 +46,6 @@ TEST(DataforgeTest, icu) { icu_test(); }
 TEST(DataforgeTest, bsd_checksum) { bsd_checksum_test(); }
 TEST(DataforgeTest, adler32) { adler32_test(); }
 TEST(DataforgeTest, crc) { crc_test(); }
-TEST(DataforgeTest, crc32_slicing) { crc32_slicing_test(); }
 
 TEST(DataforgeTest, md2) { md2_test(); }
 TEST(DataforgeTest, md4) { md4_test(); }

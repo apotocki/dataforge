@@ -130,6 +130,9 @@ nav:
       - Camellia: algorithms/camellia.md
       - SEED: algorithms/seed.md
       - SM4: algorithms/sm4.md
+      - Twofish: algorithms/twofish.md
+      - Serpent: algorithms/serpent.md
+      - LEA: algorithms/lea.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

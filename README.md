@@ -210,10 +210,12 @@ The libraries are static: no DLLs need to be on the `PATH`.
 
 The CMake build (`build.sh`) uses the system's packages: `zlib1g-dev libicu-dev libbz2-dev liblz4-dev liblzma-dev libzstd-dev libgtest-dev` on Ubuntu, `icu4c lz4 xz zstd googletest` from Homebrew on macOS.
 
+The tests of RSA, DSA and DH need C++23 and numetron and are skipped by default; `-DDATAFORGE_NUMETRON_DIR=<a checkout of numetron>` builds the tests with them.
+
 ## Hardware Acceleration
 
-The **SHA-1** and **SHA-2** families support compile-time selectable
-hardware-accelerated block processing. All variants always have a portable scalar
+The **SHA-1** and **SHA-2** families and **CRC-32** support compile-time selectable
+hardware-accelerated processing. All variants always have a portable scalar
 fallback, so acceleration never changes results — only throughput.
 
 ### Acceleration profile
@@ -273,6 +275,19 @@ accelerated algorithms. Set it via `-DDATAFORGE_ACCEL_PROFILE=<value>`:
   and later). Used by `ARM_NEON`, `ARM_CRYPTO` (as fallback when SHA-512
   extension is absent), and `AUTO` (when SHA-512 extension is absent).
 
+#### CRC-32
+
+All named variants (`crc32_type`) and `crc32_update`; a `crc_custom_qrk<32>` is computed byte by byte.
+
+- **x86 PCLMULQDQ** — folding by carry-less multiplication, 64 bytes a step.
+  Used by `X86_SHA_NI`, `X86_AVX512`, and `AUTO` (when CPUID detects PCLMULQDQ).
+- **ARM PMULL** — the same folding. Used by `ARM_SHA`, `ARM_CRYPTO`, and `AUTO`
+  (when `HWCAP_PMULL` is set).
+- **ARM CRC32** — the CRC32 instructions, for the polynomials of ZIP and CRC-32C: data
+  shorter than 64 bytes, the rest after the folding, and CPUs without PMULL. Used by
+  `ARM_CRYPTO` and `AUTO` (when `HWCAP_CRC32` is set).
+- **Portable** — slicing-by-8. MSVC's ARM64 compiler and `ARM_NEON` always take it.
+
 On GCC/Clang the intrinsics for each backend are enabled per-function via
 `__attribute__((target(...)))`, so no global `-msha` / `-mavx512*` /
 `-march=armv8-a+sha2` / `-march=armv8.2-a+sha3` flags are needed to *build*
@@ -285,6 +300,7 @@ them; on MSVC they are always available.
 | SHA-1 | SHA-NI → scalar | SHA1 crypto ext → scalar |
 | SHA-224/256 | SHA-NI → scalar | SHA2 crypto ext → scalar |
 | SHA-384/512/… | AVX-512 → SSE4.1 → scalar | SHA-512 ext → NEON → scalar |
+| CRC-32 | PCLMULQDQ → slicing-by-8 | PMULL → CRC32 instructions → slicing-by-8 |
 
 ### CMake / compiler examples
 

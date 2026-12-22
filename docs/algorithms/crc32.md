@@ -2,7 +2,7 @@
 
 32-bit cyclic redundancy checks. A named variant is the parameter set of a standard: `crc32_type::DEFAULT` (CRC-32/ISO-HDLC: ZIP, gzip, PNG, Ethernet, zlib's `crc32()`), `C` (CRC-32C, Castagnoli: iSCSI, ext4, Btrfs), `BZIP2`, `MPEG2`, `POSIX` (`cksum`), `D`, `Q`, `JAMCRC`, `XFER`.
 
-The quark `crc(crc32_type::...)` takes bytes (`int8`) and gives one 32-bit value when the iterator is finished; `crc_custom_qrk<32>(polynomial, init, xor_out, reflect_in, reflect_out)` any other CRC of the width. The named variants take 8 bytes a step (slicing-by-8), a custom one goes byte by byte.
+The quark `crc(crc32_type::...)` takes bytes (`int8`) and gives one 32-bit value when the iterator is finished; `crc_custom_qrk<32>(polynomial, init, xor_out, reflect_in, reflect_out)` any other CRC of the width. The named variants are computed by hardware where the CPU has the instructions (carry-less multiplication on x86 and AArch64, the CRC32 instructions of AArch64), else 8 bytes a step (slicing-by-8); a custom one goes byte by byte.
 
 `crc32_update(crc, bytes)` is the default variant without an iterator, for data that come in parts: it takes the CRC of the data before (0 at the start) and returns that of all of them, as zlib's `crc32()`.
 

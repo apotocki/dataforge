@@ -8,12 +8,26 @@ on:
   workflow_call:
 
 jobs:
+  # without numetron: the library as C++20, the tests of RSA, DSA and DH are skipped; with it: C++23, all the tests
   build-linux:
+    name: ${{ matrix.numetron && 'C++23 with numetron' || 'C++20' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        numetron: ['', v0.1.3] # a tag of apotocki/numetron
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
+
+    - name: Checkout numetron
+      if: matrix.numetron
+      uses: actions/checkout@v7
+      with:
+        repository: apotocki/numetron
+        ref: ${{ matrix.numetron }}
+        path: numetron
 
     - name: Install dependencies
       run: |
@@ -29,7 +43,8 @@ jobs:
         sudo cmake --build /usr/src/googletest/build --target install
 
     - name: Configure
-      run: cmake -S tests -B build -DCMAKE_BUILD_TYPE=Release
+      # an empty DATAFORGE_NUMETRON_DIR: without numetron
+      run: cmake -S tests -B build -DCMAKE_BUILD_TYPE=Release -DDATAFORGE_NUMETRON_DIR="${{ matrix.numetron && format('{0}/numetron', github.workspace) || '' }}"
 
     - name: Build
       run: |

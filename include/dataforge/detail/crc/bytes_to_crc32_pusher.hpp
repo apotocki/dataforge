@@ -12,18 +12,18 @@
 
 namespace dataforge {
 
-// The named variants: slicing-by-8 with the tables built at compile time. Each reflects both the input and the
+// The named variants (crc32.hpp: by hardware or slicing-by-8). Each reflects both the input and the
 // result or neither, so the register is kept in the result's bit order.
 class bytes_to_crc32_pusher : public generic_pusher<void>
 {
-    crc_detail::crc32_tables const* tables_;
+    crc_detail::crc32_constants const* constants_;
     uint32_t crc_, init_, xorout_;
     bool reflected_;
 
     template <uint32_t PolynomialV, bool ReflectedV>
     void setup(uint32_t init, uint32_t xorout) noexcept
     {
-        tables_ = &crc_detail::crc32_tables_v<PolynomialV, ReflectedV>;
+        constants_ = &crc_detail::crc32_constants_v<PolynomialV, ReflectedV>;
         crc_ = init_ = init; // 0 or all ones: the same reflected
         xorout_ = xorout;
         reflected_ = ReflectedV;
@@ -32,8 +32,8 @@ class bytes_to_crc32_pusher : public generic_pusher<void>
     void input(const void* data, size_t len) noexcept
     {
         auto const* p = static_cast<const unsigned char*>(data);
-        crc_ = reflected_ ? crc_detail::crc32_slice8<true>(*tables_, crc_, p, len)
-                          : crc_detail::crc32_slice8<false>(*tables_, crc_, p, len);
+        crc_ = reflected_ ? crc_detail::crc32_input<true>(*constants_, crc_, p, len)
+                          : crc_detail::crc32_input<false>(*constants_, crc_, p, len);
     }
 
 public:
