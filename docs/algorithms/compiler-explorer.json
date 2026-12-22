@@ -87,6 +87,58 @@
     "code": "22f989e53e6ae328",
     "url": "https://godbolt.org/z/9rafo85r4"
   },
+  "base16/binary": {
+    "code": "6fc68a600d56c3d9",
+    "url": "https://godbolt.org/z/1jsrrEe6s"
+  },
+  "base16/decode": {
+    "code": "daeb8528acdb2998",
+    "url": "https://godbolt.org/z/e6zToTvdj"
+  },
+  "base16/digest": {
+    "code": "d336a89a52b27df7",
+    "url": "https://godbolt.org/z/WjMKeMbrz"
+  },
+  "base16/lower": {
+    "code": "1ec2b098500249d0",
+    "url": "https://godbolt.org/z/6o14nGKKP"
+  },
+  "base16/part": {
+    "code": "c7b0a1e86317e966",
+    "url": "https://godbolt.org/z/jsME33asG"
+  },
+  "base16/text": {
+    "code": "9971bc21340e8216",
+    "url": "https://godbolt.org/z/7Tejrcsrd"
+  },
+  "base32/crockford": {
+    "code": "29cab24687ac7530",
+    "url": "https://godbolt.org/z/Y184r4qsq"
+  },
+  "base32/decode": {
+    "code": "c93d943c3143feaa",
+    "url": "https://godbolt.org/z/ov93Tz85h"
+  },
+  "base32/hex": {
+    "code": "fbaca1a55977e53f",
+    "url": "https://godbolt.org/z/ab77hGocb"
+  },
+  "base32/secret": {
+    "code": "4096a94de26166f7",
+    "url": "https://godbolt.org/z/n9q71Wo1G"
+  },
+  "base32/text": {
+    "code": "f9e6185b75332adf",
+    "url": "https://godbolt.org/z/KqbKPxjhx"
+  },
+  "base32/typed": {
+    "code": "06c0109c50957a69",
+    "url": "https://godbolt.org/z/fqz8z5nns"
+  },
+  "base32/zbase32": {
+    "code": "64e8f99123d1cfe7",
+    "url": "https://godbolt.org/z/qes9K9hn9"
+  },
   "bcrypt/empty": {
     "code": "401d29f3d0328fbb",
     "url": "https://godbolt.org/z/n9KeeMarW"

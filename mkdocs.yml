@@ -112,6 +112,8 @@ nav:
       - Tiger: algorithms/tiger.md
       - Whirlpool: algorithms/whirlpool.md
       - ZUC MAC: algorithms/zucmac.md
+      - Base16: algorithms/base16.md
+      - Base32: algorithms/base32.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

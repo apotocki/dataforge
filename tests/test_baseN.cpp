@@ -281,6 +281,9 @@ void base_xx_pull_test()
     // errors, in both models
     CONV_EXCEPTION_TEST(base32 | int8, std::string("MZXW6!=="), "unexpected character");
     CONV_EXCEPTION_TEST(zbase32 | int8, std::string("yb!"), "unexpected character");
+    // Crockford's look-alikes: O o are 0, I i L l are 1; U is no digit
+    EXPECT_EQ(push_all(base32cf | int8, std::string("0O1IL0o1il")), push_all(base32cf | int8, std::string("0011100111")));
+    CONV_EXCEPTION_TEST(base32cf | int8, std::string("CU"), "unexpected character");
     CONV_EXCEPTION_TEST(base16u | int8, std::string("0G"), "unexpected character");
     CONV_PUSH_EXCEPTION_TEST(base16u | int8, std::string("012"), "unfinished base16 sequence");
     static const char alphabet3[] = { 'a', 'b', 'c' };

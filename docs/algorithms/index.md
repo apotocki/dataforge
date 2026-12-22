@@ -58,3 +58,8 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [Tiger](tiger.md) - Tiger/192 of Anderson and Biham (Tiger Tree Hash), its shorter sizes, 4 passes, Tiger2.
 - [Whirlpool](whirlpool.md) - the 64-byte hash of ISO/IEC 10118-3, built on an AES-like cipher.
 - [ZUC MAC](zucmac.md) - the MAC of ZUC, China's stream cipher: 128-EIA3 of LTE and 5G, ZUC-256's tags.
+
+## Encoders
+
+- [Base16](base16.md) - hex, two digits a byte (RFC 4648), upper or lower case.
+- [Base32](base32.md) - RFC 4648's two alphabets, Crockford's and z-base-32: 5 bytes as 8 digits.
