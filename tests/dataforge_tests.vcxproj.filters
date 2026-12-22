@@ -48,6 +48,9 @@
     <ClCompile Include="..\tests\algorithm_examples\hmac.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\kmac.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\kupyna.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>

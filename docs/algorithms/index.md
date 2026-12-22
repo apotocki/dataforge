@@ -30,6 +30,7 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [CMAC](cmac.md) - the MAC of a block cipher (RFC 4493, NIST SP 800-38B): AES-CMAC of LTE, 5G, Bluetooth; the MAC of GOST R 34.13-2015.
 - [GMAC](gmac.md) - the GCM tag of data that is not encrypted (NIST SP 800-38D): AES-GMAC of IPsec, MACsec.
 - [HMAC](hmac.md) - the MAC of RFC 2104 over any hash: HMAC-SHA256 of JWT, API signatures, TLS 1.2.
+- [KMAC](kmac.md) - the MAC of SHA-3 (NIST SP 800-185): KMAC128, KMAC256 and their XOFs, a customization string.
 - [Kupyna](kupyna.md) - the hash of DSTU 7564:2014, Ukraine's standard: 256, 384, 512 bits and any size between.
 - [MD2, MD4, MD5](md.md) - the 16-byte hashes of RFC 1319-1321, broken; MD5 still checks downloads.
 - [MD6](md6.md) - the tree hash of Rivest's team, a SHA-3 candidate: 1 to 512 bits, keyed (a MAC), rounds, the sequential mode.

@@ -211,6 +211,34 @@
     "code": "61f0f35e76170233",
     "url": "https://godbolt.org/z/ErPY95nad"
   },
+  "kmac/custom": {
+    "code": "9790aa209ef4d04d",
+    "url": "https://godbolt.org/z/7543qjMWM"
+  },
+  "kmac/empty": {
+    "code": "330e290df1a8c794",
+    "url": "https://godbolt.org/z/WWT7fEf3G"
+  },
+  "kmac/kmac256": {
+    "code": "2194f26f4d796ee9",
+    "url": "https://godbolt.org/z/vYrnv1sxe"
+  },
+  "kmac/nist": {
+    "code": "edfd7483738779f1",
+    "url": "https://godbolt.org/z/qno73ocoK"
+  },
+  "kmac/part": {
+    "code": "841e2c2373a08258",
+    "url": "https://godbolt.org/z/3j9x9nnoa"
+  },
+  "kmac/shorter": {
+    "code": "596654f14d0f9780",
+    "url": "https://godbolt.org/z/jToT4PT3f"
+  },
+  "kmac/xof": {
+    "code": "9115927302ceb0f4",
+    "url": "https://godbolt.org/z/Wo43zWbqM"
+  },
   "kupyna/empty": {
     "code": "0465ffee47fe0e26",
     "url": "https://godbolt.org/z/hP3d96soo"
