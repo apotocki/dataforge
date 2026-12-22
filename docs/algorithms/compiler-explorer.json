@@ -847,6 +847,22 @@
     "code": "2a934ad2e95d56f5",
     "url": "https://godbolt.org/z/E1ve59nq6"
   },
+  "kem/mlkem": {
+    "code": "a713c525a28685f9",
+    "url": "https://godbolt.org/z/1r9zvWvod"
+  },
+  "keyagreement/ecdh": {
+    "code": "6fa2879478cb2553",
+    "url": "https://godbolt.org/z/bYvh7KWGe"
+  },
+  "keyagreement/sm2": {
+    "code": "626b0972bcfef286",
+    "url": "https://godbolt.org/z/sq1xYd8dx"
+  },
+  "keyagreement/x25519": {
+    "code": "80978fc5cfd27dc8",
+    "url": "https://godbolt.org/z/1GcfY3YW3"
+  },
   "keys/convert": {
     "code": "891707c5d64a5b8e",
     "url": "https://godbolt.org/z/z4x6Pe46h"
@@ -1070,6 +1086,14 @@
   "poly1305/rzero": {
     "code": "b5ed9831879b1531",
     "url": "https://godbolt.org/z/WWdaYnfc1"
+  },
+  "pubkeyenc/box": {
+    "code": "fc82681b52652237",
+    "url": "https://godbolt.org/z/fzGEaraMd"
+  },
+  "pubkeyenc/sealed": {
+    "code": "ce100e28756ac8e2",
+    "url": "https://godbolt.org/z/796h9617h"
   },
   "rabbit/decrypt": {
     "code": "04a46f1a44b2465a",

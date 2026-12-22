@@ -133,3 +133,6 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 - [Key files (PEM, DER)](keys.md) - PEM and DER files of private and public keys: reading, writing, converting, passwords.
 - [Signatures](signature.md) - signing and checking: Ed25519, ECDSA, ML-DSA, RSA and others.
+- [Public-key encryption](pubkeyenc.md) - X25519 boxes of libsodium, RSA-OAEP, SM2 and SM9.
+- [Key agreement](keyagreement.md) - X25519, ECDH, Diffie-Hellman, GOST VKO, the SM2 and SM9 exchanges.
+- [Key encapsulation (KEM)](kem.md) - ML-KEM, X-Wing, RSA-KEM and others: a secret for the owner of a key.

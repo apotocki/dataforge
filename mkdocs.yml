@@ -169,6 +169,9 @@ nav:
       - Magma and GOST 28147-89: algorithms/magma.md
       - Key files (PEM, DER): algorithms/keys.md
       - Signatures: algorithms/signature.md
+      - Public-key encryption: algorithms/pubkeyenc.md
+      - Key agreement: algorithms/keyagreement.md
+      - Key encapsulation (KEM): algorithms/kem.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:
