@@ -6,7 +6,7 @@
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
 // XSalsa20-Poly1305 (the NaCl / libsodium secretbox), Ascon (NIST SP 800-232), AEGIS-128L and AEGIS-256
-// (draft-irtf-cfrg-aegis-aead)
+// (RFC 10032)
 #include "test_common.hpp"
 #include "test_cipher_utils.hpp"
 
@@ -1035,8 +1035,8 @@ const ascon_cxof_vector ascon_cxof_vectors[] = {
 
 struct aegis_vector { bool l128; bool fail; const char* key; const char* nonce; const char* ad; const char* msg; const char* ct; const char* tag128; const char* tag256; };
 
-// draft-irtf-cfrg-aegis-aead-18 Appendix A.2 (AEGIS-128L) and A.3 (AEGIS-256); fail: the tag must be rejected
-const aegis_vector aegis_draft_vectors[] = {
+// RFC 10032 Appendix A.2 (AEGIS-128L) and A.3 (AEGIS-256); fail: the tag must be rejected
+const aegis_vector aegis_rfc10032_vectors[] = {
     { true, false, "10010000000000000000000000000000", "10000200000000000000000000000000",
       "",
       "00000000000000000000000000000000",
@@ -1344,7 +1344,7 @@ const aegis_sodium_vector aegis_sodium_vectors[] = {
 
 struct aegis_x_vector { bool l128; size_t degree; const char* key; const char* nonce; const char* ad; const char* msg; const char* ct; const char* tag128; const char* tag256; };
 
-// draft-irtf-cfrg-aegis-aead-18 Appendix A.4 to A.7 (AEGIS-128X2, 128X4, 256X2, 256X4)
+// RFC 10032 Appendix A.4 to A.7 (AEGIS-128X2, 128X4, 256X2, 256X4)
 const aegis_x_vector aegis_x_vectors[] = {
     { true, 2, "000102030405060708090a0b0c0d0e0f", "101112131415161718191a1b1c1d1e1f", "", "", "", "63117dc57756e402819a82e13eca8379", "b92c71fdbd358b8a4de70b27631ace90cffd9b9cfba82028412bac41b4f53759" },
     { true, 2, "000102030405060708090a0b0c0d0e0f", "101112131415161718191a1b1c1d1e1f", "0102030401020304", "040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607040506070405060704050607", "5795544301997f93621b278809d6331b3bfa6f18e90db12c4aa35965b5e98c5fc6fb4e54bcb6111842c20637252eff747cb3a8f85b37de80919a589fe0f24872bc926360696739e05520647e390989e1eb5fd42f99678a0276a498f8c454761c9d6aacb647ad56be62b29c22cd4b5761b38f43d5a5ee062f", "1aebc200804f405cab637f2adebb6d77", "c471876f9b4978c44f2ae1ce770cdb11a094ee3feca64e7afcd48bfe52c60eca" },
@@ -1358,7 +1358,7 @@ const aegis_x_vector aegis_x_vectors[] = {
 
 struct aegis_mac_vector { bool l128; size_t degree; const char* key; const char* nonce; const char* data; const char* tag128; const char* tag256; };
 
-// draft-irtf-cfrg-aegis-aead-18 Appendix A.8 (AEGISMAC-128L, 128X2, 128X4, 256, 256X2, 256X4)
+// RFC 10032 Appendix A.8 (AEGISMAC-128L, 128X2, 128X4, 256, 256X2, 256X4)
 const aegis_mac_vector aegis_mac_vectors[] = {
     { true, 1, "10010000000000000000000000000000", "10000200000000000000000000000000", "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122", "d3f09b2842ad301687d6902c921d7818", "9490e7c89d420c9f37417fa625eb38e8cad53c5cbec55285e8499ea48377f2a3" },
     { true, 2, "10010000000000000000000000000000", "10000200000000000000000000000000", "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122", "6873ee34e6b5c59143b6d35c5e4f2c6e", "afcba3fc2d63c8d6c7f2d63f3ec8fbbbaf022e15ac120e78ffa7755abccd959c" },
@@ -1602,7 +1602,7 @@ void aegis_test()
         EXPECT_EQ(to_hex(out), "7a7b4e5638782546a8c0477a3b813f43");
     }
 
-    for (auto const& v : aegis_draft_vectors) {
+    for (auto const& v : aegis_rfc10032_vectors) {
         auto key = from_hex(v.key);
         auto nonce = from_hex(v.nonce);
         auto ad = from_hex(v.ad);

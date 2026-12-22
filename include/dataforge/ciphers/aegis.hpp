@@ -7,7 +7,7 @@
 ==============================================================================*/
 #pragma once
 
-// AEGIS-128L and AEGIS-256 (draft-irtf-cfrg-aegis-aead; libsodium crypto_aead_aegis128l /
+// AEGIS-128L and AEGIS-256 (RFC 10032; libsodium crypto_aead_aegis128l /
 // crypto_aead_aegis256): fast authenticated encryption on the AES round function; their parallel
 // modes AEGIS-128X and AEGIS-256X (the degree 2 or 4) and the MACs (AEGISMAC).
 //

@@ -7,7 +7,7 @@
 ==============================================================================*/
 #pragma once
 
-// AEGIS-128L, AEGIS-256 and their parallel modes AEGIS-128X, AEGIS-256X (draft-irtf-cfrg-aegis-aead):
+// AEGIS-128L, AEGIS-256 and their parallel modes AEGIS-128X, AEGIS-256X (RFC 10032):
 // the policy for aead_stream_cipher, and the MACs (AEGISMAC). The state is 8 (128L) or 6 (256) AES
 // blocks updated with the AES round function, D of them for the parallel modes (D = 2 or 4; D = 1
 // is 128L / 256 itself); the input block is 32 D (128L) or 16 D (256) bytes. The last partial block

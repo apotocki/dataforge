@@ -18,6 +18,12 @@
     <ClCompile Include="..\tests\algorithm_examples\adler32.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\aegismac.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\argon2.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\beltmac.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
@@ -51,6 +57,9 @@
     <ClCompile Include="..\tests\algorithm_examples\gost89mac.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\hkdf.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\hmac.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
@@ -66,10 +75,16 @@
     <ClCompile Include="..\tests\algorithm_examples\md6.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\pbkdf2.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\poly1305.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\ripemd.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\scrypt.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\sha1.cpp">

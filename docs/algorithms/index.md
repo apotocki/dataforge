@@ -25,19 +25,24 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 ## Hashes
 
+- [AEGISMAC](aegismac.md) - the MACs of AEGIS, the fast ciphers of AES rounds (RFC 10032): a 32 or 16-byte tag.
+- [Argon2](argon2.md) - a memory-hard key from a password, RFC 9106: Argon2id, Argon2i, Argon2d.
 - [BELT-MAC](beltmac.md) - the MAC of belt, Belarus's block cipher (STB 34.101.31-2020): an 8-byte tag.
 - [BLAKE, BLAKE2](blake.md) - the SHA-3 finalist and its successor of RFC 7693 (BLAKE2s, BLAKE2b; keyed: a MAC).
 - [BLAKE3](blake3.md) - the parallel hash of any length, keyed hash and key derivation.
 - [CMAC](cmac.md) - the MAC of a block cipher (RFC 4493, NIST SP 800-38B): AES-CMAC of LTE, 5G, Bluetooth; the MAC of GOST R 34.13-2015.
 - [GMAC](gmac.md) - the GCM tag of data that is not encrypted (NIST SP 800-38D): AES-GMAC of IPsec, MACsec.
 - [GOST 28147-89 MAC](gost89mac.md) - the MAC of GOST 28147-89 (имитовставка), as gost-engine's gost-mac.
+- [HKDF](hkdf.md) - keys from a strong secret, RFC 5869: extract and expand with HMAC.
 - [HMAC](hmac.md) - the MAC of RFC 2104 over any hash: HMAC-SHA256 of JWT, API signatures, TLS 1.2.
 - [KMAC](kmac.md) - the MAC of SHA-3 (NIST SP 800-185): KMAC128, KMAC256 and their XOFs, a customization string.
 - [Kupyna](kupyna.md) - the hash of DSTU 7564:2014, Ukraine's standard: 256, 384, 512 bits and any size between.
 - [MD2, MD4, MD5](md.md) - the 16-byte hashes of RFC 1319-1321, broken; MD5 still checks downloads.
 - [MD6](md6.md) - the tree hash of Rivest's team, a SHA-3 candidate: 1 to 512 bits, keyed (a MAC), rounds, the sequential mode.
+- [PBKDF2](pbkdf2.md) - a key from a password, RFC 8018: HMAC repeated many thousand times.
 - [Poly1305](poly1305.md) - the one-time authenticator of RFC 8439: the MAC of ChaCha20-Poly1305, NaCl and libsodium.
 - [RIPEMD](ripemd.md) - RIPEMD-160 of ISO/IEC 10118-3 (Bitcoin addresses), RIPEMD-128, -256 and -320.
+- [scrypt](scrypt.md) - a memory-hard key from a password, RFC 7914.
 - [SHA-1](sha1.md) - the 20-byte hash of FIPS 180, broken; for comparing with published hashes.
 - [SHA-2](sha2.md) - SHA-224, SHA-256, SHA-384, SHA-512 and SHA-512/224, /256 of FIPS 180-4.
 - [SHA-3](sha3.md) - SHA3-224, SHA3-256, SHA3-384 and SHA3-512 of FIPS 202 (Keccak).

@@ -79,19 +79,24 @@ nav:
       - CRC-16: algorithms/crc16.md
       - CRC-32: algorithms/crc32.md
       - CRC-64: algorithms/crc64.md
+      - AEGISMAC: algorithms/aegismac.md
+      - Argon2: algorithms/argon2.md
       - BELT-MAC: algorithms/beltmac.md
       - BLAKE, BLAKE2: algorithms/blake.md
       - BLAKE3: algorithms/blake3.md
       - CMAC: algorithms/cmac.md
       - GMAC: algorithms/gmac.md
       - GOST 28147-89 MAC: algorithms/gost89mac.md
+      - HKDF: algorithms/hkdf.md
       - HMAC: algorithms/hmac.md
       - KMAC: algorithms/kmac.md
       - Kupyna: algorithms/kupyna.md
       - MD2, MD4, MD5: algorithms/md.md
       - MD6: algorithms/md6.md
+      - PBKDF2: algorithms/pbkdf2.md
       - Poly1305: algorithms/poly1305.md
       - RIPEMD: algorithms/ripemd.md
+      - scrypt: algorithms/scrypt.md
       - SHA-1: algorithms/sha1.md
       - SHA-2: algorithms/sha2.md
       - SHA-3: algorithms/sha3.md
