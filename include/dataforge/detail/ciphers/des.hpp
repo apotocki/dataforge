@@ -35,6 +35,9 @@ public:
     }
 
 private:
+    // the DES runs of a block: with two keys the third run takes the first key again (K1, K2, K1)
+    inline int runs() const noexcept { return levels_ == 2 ? 3 : levels_; }
+
     void do_expand_key(std::span<const unsigned char> key);
     void process_block(const word_type* in, word_type* out, bool is_decryption) noexcept;
 

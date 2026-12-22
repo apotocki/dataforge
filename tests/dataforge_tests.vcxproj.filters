@@ -39,6 +39,24 @@
     <ClCompile Include="..\tests\algorithm_examples\lea.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\blowfish.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\cast5.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\des.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\tripledes.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\desx.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\idea.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\adler32.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>

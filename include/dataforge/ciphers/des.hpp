@@ -49,7 +49,8 @@ struct des_qrk : cvt_qrk<ErrorHandlerT>
     {}
 };
 
-// des(1, key, cbc(iv, padding_type::pkcs)); levels: 1 - DES, 2 or 3 - Triple DES with 2 or 3 keys;
+// des(1, key, cbc(iv, padding_type::pkcs)); levels: 1 - DES, 2 or 3 - Triple DES with 2 or 3 keys
+// (a key of 8 bytes per level; with 2 the first key is the third one too);
 // des(3, key, eax(nonce, aad)): EAX (a tag of 1 to 8 bytes)
 template <SpanConvertible KT, CipherMode ModeT = block_cipher_mode>
 auto des(int levels, KT&& key, ModeT mode = ecb(), bool ed_mode = true)

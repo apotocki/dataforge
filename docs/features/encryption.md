@@ -141,7 +141,8 @@ Notes:
 - **blowfish**: `cm = false` is the standard (big-endian) Blowfish; `cm = true` reads the
   32-bit halves little-endian (compatibility mode).
 - **des**: `levels` 1 is DES, 2 and 3 are Triple DES with 2 or 3 keys (the key is 8, 16 or 24
-  bytes). `ed = true` (default) is encrypt-decrypt-encrypt, `false` encrypt-encrypt-encrypt.
+  bytes; with 2 keys the first one is used again as the third). `ed = true` (default) is
+  encrypt-decrypt-encrypt, `false` encrypt-encrypt-encrypt.
 - **kalyna**: as `aes`, the first argument is the block size in bits (128, 256 or 512).
 - **simon / speck**: the byte order of the reference implementation and Crypto++ (little-endian
   words, `(y, x)`; the 24 and 48-bit words take 3 and 6 bytes); the paper prints the words most

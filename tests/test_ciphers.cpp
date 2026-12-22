@@ -462,6 +462,28 @@ void des_test()
     result = "160A2DF48C4769DEB288C27270062AC0C1B5CCAC172E5827D9C8A941CFFB82BD760EEC01569D0FF9909398995CB0A1D6"sv;
     DATAFORGE_TEST(int8 | des_qrk(3u, key192) / int8 | base16u, example0, result);
     DATAFORGE_TEST(base16u | int8 / des_qrk(3u, key192) | int8, result, "The quick brown fox jumps over the lazy dog.\x0\x0\x0\x0"sv);
+
+    // two keys: K1, K2, K1 (OpenSSL des-ede-cbc)
+    std::array<unsigned char, 16> key128 = {
+        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f };
+    std::array<unsigned char, 24> key121 = {
+        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07 };
+    std::array<unsigned char, 8> iv2 = { 0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7 };
+
+    result = "EE5D39479C4DD41BD31EF31BCB0219A81722E90484A8BCEE37D8BC08832447E12800E3CFB9442E4A14FC585552B59ECA"sv;
+    DATAFORGE_TEST(int8 | des(2, key128, cbc(iv2, padding_type::pkcs)) / int8 | base16u, example0, result);
+    DATAFORGE_TEST(base16u | int8 / des(2, key128, cbc(iv2, padding_type::pkcs)) | int8, result, example0);
+    DATAFORGE_TEST(int8 | des(3, key121, cbc(iv2, padding_type::pkcs)) / int8 | base16u, example0, result);
+
+    // EEE with two keys: the same as with three, the third the first
+    std::string eee2, eee3, back;
+    (quark_push_iterator{ int8 | des(2, key128, cbc(iv2, padding_type::pkcs), false) / int8 | base16u, std::back_inserter(eee2) } << example0).finish();
+    (quark_push_iterator{ int8 | des(3, key121, cbc(iv2, padding_type::pkcs), false) / int8 | base16u, std::back_inserter(eee3) } << example0).finish();
+    EXPECT_EQ(eee2, eee3);
+    EXPECT_NE(eee2, result);
+    (quark_push_iterator{ base16u | int8 / des(2, key128, cbc(iv2, padding_type::pkcs), false) | int8, std::back_inserter(back) } << std::string_view{ eee2 }).finish();
+    EXPECT_EQ(back, example0);
 }
 
 void aes_test()

@@ -254,20 +254,19 @@ void des_cipher<DerivedT>::do_expand_key(std::span<const unsigned char> key)
 template <typename DerivedT>
 void des_cipher<DerivedT>::encrypt_block(const word_type* in, word_type* out) noexcept
 {
-    level_ = 0;
-    process_block(in, out, false);
-    for (++level_; level_ < (int16_t)levels_; ++level_) {
-        process_block(out, out, ed_mode_ ? !!(level_ & 1) : false);
+    for (int i = 0; i < runs(); ++i) {
+        level_ = static_cast<int_least8_t>(i % levels_);
+        process_block(i ? out : in, out, ed_mode_ && (i & 1));
     }
 }
 
 template <typename DerivedT>
 void des_cipher<DerivedT>::decrypt_block(const word_type* in, word_type* out) noexcept
 {
-    level_ = (int16_t)levels_ - 1;
-    process_block(in, out, true);
-    for (--level_; level_ >= 0; --level_) {
-        process_block(out, out, ed_mode_ ? !(level_ & 1) : true);
+    int const last = runs() - 1;
+    for (int i = last; i >= 0; --i) {
+        level_ = static_cast<int_least8_t>(i % levels_);
+        process_block(i != last ? out : in, out, !(ed_mode_ && (i & 1)));
     }
 }
 

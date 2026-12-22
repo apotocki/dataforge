@@ -133,6 +133,12 @@ nav:
       - Twofish: algorithms/twofish.md
       - Serpent: algorithms/serpent.md
       - LEA: algorithms/lea.md
+      - Blowfish: algorithms/blowfish.md
+      - CAST5: algorithms/cast5.md
+      - DES: algorithms/des.md
+      - 3DES: algorithms/tripledes.md
+      - DESX: algorithms/desx.md
+      - IDEA: algorithms/idea.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

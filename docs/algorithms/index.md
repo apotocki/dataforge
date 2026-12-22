@@ -94,3 +94,9 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [Twofish](twofish.md) - Bruce Schneier's block cipher, a finalist of the AES competition, keys up to 32 bytes.
 - [Serpent](serpent.md) - the block cipher that came second in the AES competition, keys up to 32 bytes.
 - [LEA](lea.md) - a light Korean block cipher (ISO/IEC 29192-2), 16, 24 or 32-byte keys.
+- [Blowfish](blowfish.md) - Bruce Schneier's cipher of 1993, keys up to 56 bytes, mcrypt's `blowfish-compat` too.
+- [CAST5](cast5.md) - CAST-128 (RFC 2144), the cipher of older PGP files, keys of 5 to 16 bytes.
+- [DES](des.md) - the US standard of 1977 (FIPS 46-3), 8-byte keys, only for old data.
+- [3DES](tripledes.md) - Triple DES (NIST SP 800-67), 24-byte keys, EDE and EEE.
+- [DESX](desx.md) - DES with two more keys XORed in, 24-byte keys as OpenSSL's `desx-cbc`.
+- [IDEA](idea.md) - the cipher of the first PGP versions (1991), 16-byte keys.
