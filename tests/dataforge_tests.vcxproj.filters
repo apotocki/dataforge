@@ -78,6 +78,9 @@
     <ClCompile Include="..\tests\algorithm_examples\shake.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\siphash.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\skein.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>

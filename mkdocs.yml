@@ -94,6 +94,7 @@ nav:
       - SHA-2: algorithms/sha2.md
       - SHA-3: algorithms/sha3.md
       - SHAKE: algorithms/shake.md
+      - SipHash: algorithms/siphash.md
       - Skein: algorithms/skein.md
       - SM3: algorithms/sm3.md
       - Streebog: algorithms/streebog.md

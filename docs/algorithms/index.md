@@ -40,6 +40,7 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [SHA-2](sha2.md) - SHA-224, SHA-256, SHA-384, SHA-512 and SHA-512/224, /256 of FIPS 180-4.
 - [SHA-3](sha3.md) - SHA3-224, SHA3-256, SHA3-384 and SHA3-512 of FIPS 202 (Keccak).
 - [SHAKE](shake.md) - SHAKE128 and SHAKE256 of FIPS 202, the outputs of any length (Ed448, ML-KEM, ML-DSA).
+- [SipHash](siphash.md) - the keyed hash of short inputs against hash flooding: the hash tables of Python, Rust, Ruby.
 - [Skein](skein.md) - the SHA-3 finalist built on Threefish: Skein-256, -512, -1024, any output size, Skein-MAC.
 - [SM3](sm3.md) - the 32-byte hash of GB/T 32905-2016 and ISO/IEC 10118-3, China's standard (SM2, TLS, TPM).
 - [Streebog](streebog.md) - the 32- and 64-byte hashes of GOST R 34.11-2012 (RFC 6986), Russia's standard.
