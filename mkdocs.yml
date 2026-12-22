@@ -167,6 +167,8 @@ nav:
       - Kalyna: algorithms/kalyna.md
       - Kuznyechik: algorithms/kuznyechik.md
       - Magma and GOST 28147-89: algorithms/magma.md
+      - Key files (PEM, DER): algorithms/keys.md
+      - Signatures: algorithms/signature.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

@@ -114,6 +114,12 @@
     <ClCompile Include="..\tests\algorithm_examples\sosemanuk.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\keys.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\signature.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\zuc.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>

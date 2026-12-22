@@ -42,6 +42,9 @@ USER_AGENT = "dataforge-docs (https://github.com/apotocki/dataforge)"
 # the compiler the links open with (Compiler Explorer keeps its old compilers: a link stays as made)
 COMPILER = "g162"   # x86-64 gcc 16.2
 OPTIONS = "-std=c++20 -O2"
+# the key files' headers (all key types, 1 MB) take longer than Compiler Explorer's 20 seconds with -O2
+HEAVY = "dataforge/pubkey/"
+HEAVY_OPTIONS = "-std=c++20 -O0"
 # a dataforge header -> the Compiler Explorer libraries it needs ({"id": ..., "version": ...})
 LIBRARIES = {"dataforge/unicode/icu.hpp": [{"id": "icu", "version": "782"}],
              "dataforge/compression/deflate.hpp": [{"id": "zlib", "version": "131"}]}
@@ -201,11 +204,12 @@ class Example:
                        + "\n".join(includes) + "\n\nint main()\n{\n" + "\n".join(body) + "\n\n"
                        + "\n".join(shows) + "\n}\n")
         self.root = root
+        self.options = HEAVY_OPTIONS if any(h.startswith(HEAVY) for h in self.headers) else OPTIONS
         self.libs = [lib for h in self.headers for lib in LIBRARIES.get(h, [])]
 
     def code_hash(self):
         """what the link shows of the page: the example's code and the compiler"""
-        return hashlib.sha256(f"{COMPILER}\n{OPTIONS}\n{self.source}".encode("utf-8")).hexdigest()[:16]
+        return hashlib.sha256(f"{COMPILER}\n{self.options}\n{self.source}".encode("utf-8")).hexdigest()[:16]
 
     def header(self):
         return amalgamate(self.headers, self.root)
@@ -214,7 +218,7 @@ class Example:
         filters = {"binary": False, "binaryObject": False, "commentOnly": True, "demangle": True,
                    "directives": True, "execute": execute, "intel": True, "labels": True, "libraryCode": False,
                    "trim": False, "debugCalls": False}
-        return {"id": COMPILER, "options": OPTIONS, "filters": filters, "libs": self.libs, "specialoutputs": [],
+        return {"id": COMPILER, "options": self.options, "filters": filters, "libs": self.libs, "specialoutputs": [],
                 "tools": [], "overrides": []}
 
     def state(self):
@@ -267,7 +271,7 @@ def run(ex):
     """compiles and runs the example on Compiler Explorer: its stdout lines; Error when it doesn't build or run"""
     r = post(f"compiler/{COMPILER}/compile", {
         "source": ex.source, "files": [{"filename": "dataforge.hpp", "contents": ex.header()}],
-        "options": {"userArguments": OPTIONS, "compilerOptions": {"executorRequest": True},
+        "options": {"userArguments": ex.options, "compilerOptions": {"executorRequest": True},
                     "filters": {"execute": True}, "tools": [], "libraries": ex.libs},
         "lang": "c++", "allowStoreCodeDebug": False})
     build = r.get("buildResult", {})
