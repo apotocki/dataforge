@@ -209,6 +209,13 @@ private:
         return pt == padding_type::pkcs || pt == padding_type::iso7816 || pt == padding_type::ansi_x923 || pt == padding_type::iso10126;
     }
 
+    // the padding decryption ends with: zero bytes are left in the data, so in CFB, OFB and CTR (the first bit of the
+    // mode is set) padding_type::zero is the same as none, and an incomplete last block is decrypted as it is
+    inline padding_type decryption_padding() const noexcept
+    {
+        return pt == padding_type::zero && (cipher_mode_ & 1) ? padding_type::none : pt;
+    }
+
     // psz bytes (1 to the block size) of the padding pt from the byte offset of the input buffer
     void fill_padding(size_t offset, size_t psz);
 

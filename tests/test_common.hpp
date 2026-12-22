@@ -245,6 +245,7 @@ void icu_test();
 void bsd_checksum_test();
 void adler32_test();
 void crc_test();
+void crc32_slicing_test();
 
 void md2_test();
 void md4_test();
@@ -320,6 +321,7 @@ void siv_test();
 void gcm_siv_test();
 void param_lifetime_test();
 void padding_test();
+void stream_zero_padding_test();
 
 void blowfish_test();
 void rc2_test();

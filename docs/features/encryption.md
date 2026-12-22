@@ -199,7 +199,9 @@ output are whole bytes.
 
 Padding (`padding_type`):
 
-- `zero`: the last block is filled with zero bytes; decryption does not remove them.
+- `zero`: the last block is filled with zero bytes; decryption does not remove them. In CFB, OFB and CTR
+  decryption takes data of any length, as with `none`; in the other modes an incomplete last block is an
+  error (`"insufficient input data"`).
 - `pkcs`: PKCS#7 (RFC 5652): n bytes of value n.
 - `iso7816`: ISO/IEC 7816-4, the same as ISO/IEC 9797-1 method 2 and GOST R 34.13-2015
   procedure 2: the byte 0x80, then zeros.

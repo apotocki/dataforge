@@ -495,6 +495,7 @@ template <typename ErrorH, typename ConsumerT>
 void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::finalize_decryption(ErrorH const& errh, ConsumerT&& cons)
 {
     const size_t bsz = block_bsize();
+    const padding_type dpt = decryption_padding();
     size_t offset = 0;
     if (bytes_in_buf >= bsz) {
         if (oblock_ready) {
@@ -509,7 +510,7 @@ void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::finaliz
         }
     }
 
-    if (bytes_in_buf && pt != padding_type::none) {
+    if (bytes_in_buf && dpt != padding_type::none) {
         if (oblock_ready) {
             cons(oblock());
             oblock_ready = 0;
@@ -523,7 +524,7 @@ void basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::finaliz
         if (!bytes_in_buf) return;
     }
 
-    switch (pt) {
+    switch (dpt) {
     case padding_type::none:
         if (bytes_in_buf) {
             switch (cipher_mode())
@@ -584,6 +585,7 @@ template <typename ErrorH>
 std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultiplierV, AllocatorT>::pull_finalized_decryption(ErrorH const& errh)
 {
     const size_t bsz = block_bsize();
+    const padding_type dpt = decryption_padding();
     while (bytes_in_buf >= bsz) {
         if (oblock_ready) {
             oblock_ready = 0;
@@ -595,7 +597,7 @@ std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultipl
         std::memmove(iblock_begin(), iblock_begin() + algo_t::block_wsize(), (bytes_in_buf + bsz - 1) & ~(bsz - 1));
     }
 
-    if (bytes_in_buf && pt != padding_type::none) {
+    if (bytes_in_buf && dpt != padding_type::none) {
         if (oblock_ready) {
             oblock_ready = 0;
             return oblock();
@@ -613,7 +615,7 @@ std::span<const unsigned char> basic_block_cipher<AlgoFactoryT, InQueueSzMultipl
 
     switch (finalization_stage) {
     case 0:
-        switch (pt) {
+        switch (dpt) {
         case padding_type::none:
             if (bytes_in_buf) {
                 switch (cipher_mode())

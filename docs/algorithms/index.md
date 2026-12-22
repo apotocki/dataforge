@@ -83,3 +83,11 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [LZMA](lzma.md) - the `.xz` format (LZMA2) and the older `.lzma`.
 - [LZ4](lz4.md) - the `.lz4` files, LZ4 Frame: compression made for speed.
 - [Zstandard](zstd.md) - RFC 8878, the `.zst` files: levels up to 22, checksums, dictionaries.
+
+## Encryption
+
+- [AES](aes.md) - FIPS 197 with all the usual modes: CBC, CTR, GCM, XTS, key wrap and more.
+- [ARIA](aria.md) - South Korea's standard block cipher (RFC 5794), 16, 24 or 32-byte keys.
+- [Camellia](camellia.md) - the block cipher of NTT and Mitsubishi Electric (RFC 3713), 16, 24 or 32-byte keys.
+- [SEED](seed.md) - a Korean block cipher of 1998 (RFC 4269), 16-byte keys.
+- [SM4](sm4.md) - China's standard block cipher (GB/T 32907-2016), 16-byte keys; SM4-GCM of TLS 1.3.

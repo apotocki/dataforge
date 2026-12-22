@@ -22,6 +22,8 @@
 #include <span>
 #include <vector>
 
+#include "../crc/crc32.hpp"
+
 namespace dataforge::arj_detail {
 
 inline constexpr size_t dicsiz = 26624;    // the window
@@ -35,43 +37,17 @@ inline constexpr unsigned cbit = 9;
 inline constexpr unsigned pbit = 5;
 inline constexpr unsigned tbit = 5;
 
-// CRC-32 of ARJ: the reflected polynomial 0xEDB88320 with the initial value and final xor 0xFFFFFFFF
-// (the CRC of ZIP and PNG).
-struct crc32_table
-{
-    std::array<uint32_t, 256> t{};
-    constexpr crc32_table()
-    {
-        for (uint32_t i = 0; i < 256; ++i) {
-            uint32_t c = i;
-            for (int k = 0; k < 8; ++k) c = (c & 1) ? (c >> 1) ^ 0xEDB88320u : (c >> 1);
-            t[i] = c;
-        }
-    }
-};
-
-inline constexpr crc32_table crc32_tbl{};
-
+// CRC-32 of ARJ: the one of ZIP and PNG
 class crc32
 {
-    uint32_t v_ = 0xFFFFFFFFu;
+    uint32_t v_ = 0;
 public:
-    void update(std::span<const unsigned char> s) noexcept
-    {
-        uint32_t v = v_;
-        for (unsigned char b : s) v = crc32_tbl.t[(v ^ b) & 0xFF] ^ (v >> 8);
-        v_ = v;
-    }
-    uint32_t value() const noexcept { return v_ ^ 0xFFFFFFFFu; }
-    void reset() noexcept { v_ = 0xFFFFFFFFu; }
+    void update(std::span<const unsigned char> s) noexcept { v_ = crc32_update(v_, s); }
+    uint32_t value() const noexcept { return v_; }
+    void reset() noexcept { v_ = 0; }
 };
 
-inline uint32_t crc32_of(std::span<const unsigned char> s) noexcept
-{
-    crc32 c;
-    c.update(s);
-    return c.value();
-}
+inline uint32_t crc32_of(std::span<const unsigned char> s) noexcept { return crc32_update(0, s); }
 
 // Decodes one compressed stream. The input is buffered; a step (a literal, a match, or a block header
 // before it) is decoded only when at least `margin` bytes are buffered, so that a step never runs out

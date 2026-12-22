@@ -35,6 +35,34 @@
     "code": "e46006530f274804",
     "url": "https://godbolt.org/z/rEGxshfcP"
   },
+  "aes/block": {
+    "code": "f5c6b88ab117e6e2",
+    "url": "https://godbolt.org/z/8cebEfb4G"
+  },
+  "aes/ctr": {
+    "code": "35a01c67b00531f4",
+    "url": "https://godbolt.org/z/czGoK5vzn"
+  },
+  "aes/decrypt": {
+    "code": "8053e36e863d5caa",
+    "url": "https://godbolt.org/z/87P68rWhE"
+  },
+  "aes/encrypt": {
+    "code": "310bcb89be2623b2",
+    "url": "https://godbolt.org/z/o5646r3Ks"
+  },
+  "aes/gcm": {
+    "code": "a927b2ba651bbae8",
+    "url": "https://godbolt.org/z/97z18TW11"
+  },
+  "aes/keywrap": {
+    "code": "d991537b31628977",
+    "url": "https://godbolt.org/z/ME93334rK"
+  },
+  "aes/xts": {
+    "code": "5f56d9859f281214",
+    "url": "https://godbolt.org/z/d7c5c5vqG"
+  },
   "argon2/argon2id": {
     "code": "0ac818d667ff33a3",
     "url": "https://godbolt.org/z/9vzq4Tch1"
@@ -58,6 +86,18 @@
   "argon2/stored": {
     "code": "5e376ff9d2ab89c4",
     "url": "https://godbolt.org/z/dnf9vaPz9"
+  },
+  "aria/block": {
+    "code": "f783987fdf17b699",
+    "url": "https://godbolt.org/z/MYnfaoTYW"
+  },
+  "aria/decrypt": {
+    "code": "e3b57ae683ac2257",
+    "url": "https://godbolt.org/z/5sPT8z3c6"
+  },
+  "aria/encrypt": {
+    "code": "dfb60833e9a2a1ce",
+    "url": "https://godbolt.org/z/TfeEsd3zK"
   },
   "ascii85/decode": {
     "code": "d134cf0c98d45ac2",
@@ -370,6 +410,18 @@
   "bsd/text": {
     "code": "4fc03abf11fb66a8",
     "url": "https://godbolt.org/z/6Mav9Yeav"
+  },
+  "camellia/block": {
+    "code": "6d7a5653f8ffe873",
+    "url": "https://godbolt.org/z/PnM8sMY7f"
+  },
+  "camellia/decrypt": {
+    "code": "3e3eb2fafb7a7bf9",
+    "url": "https://godbolt.org/z/W7E1W4nE3"
+  },
+  "camellia/encrypt": {
+    "code": "82f1e96f8c548091",
+    "url": "https://godbolt.org/z/Ma5PKP83M"
   },
   "cmac/aes256": {
     "code": "8468e41308b270a0",
@@ -791,6 +843,18 @@
     "code": "58f21e8ea459bc6f",
     "url": "https://godbolt.org/z/GK8c434v6"
   },
+  "seed/block": {
+    "code": "569f4e836707e7df",
+    "url": "https://godbolt.org/z/zs5a4P53x"
+  },
+  "seed/decrypt": {
+    "code": "4152ca948e6aed27",
+    "url": "https://godbolt.org/z/Ma8exjWfP"
+  },
+  "seed/encrypt": {
+    "code": "fe53ba231f763eda",
+    "url": "https://godbolt.org/z/3c6dKE7fv"
+  },
   "sha1/abc": {
     "code": "5b9d4ef47e3a6531",
     "url": "https://godbolt.org/z/hW8hqK7EK"
@@ -930,6 +994,22 @@
   "sm3/part": {
     "code": "6543ece0ec26c400",
     "url": "https://godbolt.org/z/TfYhWbqYn"
+  },
+  "sm4/block": {
+    "code": "9cd558f90ee2b98c",
+    "url": "https://godbolt.org/z/xc5G5cjrP"
+  },
+  "sm4/decrypt": {
+    "code": "35bcd514e441710f",
+    "url": "https://godbolt.org/z/TYEGcexzs"
+  },
+  "sm4/encrypt": {
+    "code": "50e53d3fea3e3ad0",
+    "url": "https://godbolt.org/z/7ojro4hMq"
+  },
+  "sm4/gcm": {
+    "code": "ea7cc5a9b630fa44",
+    "url": "https://godbolt.org/z/5ME7KW1cE"
   },
   "streebog/empty": {
     "code": "1e1b87c703ffcb40",

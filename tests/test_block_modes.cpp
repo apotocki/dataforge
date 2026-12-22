@@ -437,6 +437,83 @@ void padding_test()
         to_hex(convert(int8 | aes(128, key, cbc(iv, padding_type::iso10126)) / int8, p)));
 }
 
+namespace {
+
+// CFB, OFB, CTR: decryption with padding_type::zero takes data of any length, as other programs write it (no padding),
+// and gives the same as padding_type::none; mk(mode object)
+template <typename MakeT>
+void check_stream_zero_padding(MakeT mk, std::vector<unsigned char> const& iv, const char* name)
+{
+    const size_t bsz = iv.size();
+    for (auto cm : { cipher_mode_type::CFB, cipher_mode_type::OFB, cipher_mode_type::CTR }) {
+        for (size_t n = 0; n <= 4 * bsz + 1; ++n) {
+            SCOPED_TRACE(std::string(name) + ", mode " + std::to_string((int)cm) + ", size " + std::to_string(n));
+            auto p = make_data(n);
+            auto c = convert(int8 | mk({ cm, iv, padding_type::none }) / int8, p);
+            ASSERT_EQ(c.size(), n);
+            EXPECT_EQ(to_hex(convert(int8 / mk({ cm, iv, padding_type::zero }) | int8, c)), to_hex(p));
+            for (size_t chunk : { size_t{ 1 }, size_t{ 5 }, bsz - 1, bsz, bsz + 1, 3 * bsz }) {
+                EXPECT_EQ(push_chunked(int8 / mk({ cm, iv, padding_type::zero }) | int8, c, chunk), to_hex(p)) << "chunk " << chunk;
+            }
+            dataforge_pull_test(int8 / mk({ cm, iv, padding_type::zero }) | int8, c, p, name);
+
+            // encryption still fills the last block, and decryption leaves the zeros there
+            auto padded = p;
+            padded.resize((n + bsz - 1) / bsz * bsz, 0);
+            auto cz = convert(int8 | mk({ cm, iv, padding_type::zero }) / int8, p);
+            ASSERT_EQ(cz.size(), padded.size());
+            EXPECT_EQ(to_hex(std::span{ cz }.first(n)), to_hex(c));
+            EXPECT_EQ(to_hex(convert(int8 / mk({ cm, iv, padding_type::zero }) | int8, cz)), to_hex(padded));
+            dataforge_pull_test(int8 / mk({ cm, iv, padding_type::zero }) | int8, cz, padded, name);
+
+            // the paddings that are removed need whole blocks
+            if (n % bsz) {
+                EXPECT_THROW_PREFIX((void)push_chunked(int8 / mk({ cm, iv, padding_type::pkcs }) | int8, c, 5), "insufficient input data");
+                pull_expect_error(int8 / mk({ cm, iv, padding_type::pkcs }) | int8, c, "insufficient input data");
+            }
+        }
+    }
+    // in the block modes an incomplete block is an error
+    for (auto cm : { cipher_mode_type::ECB, cipher_mode_type::CBC, cipher_mode_type::PCBC }) {
+        for (size_t n : { size_t{ 1 }, bsz - 1, bsz + 1, 3 * bsz - 1 }) {
+            SCOPED_TRACE(std::string(name) + ", mode " + std::to_string((int)cm) + ", size " + std::to_string(n));
+            EXPECT_THROW_PREFIX((void)push_chunked(int8 / mk({ cm, iv, padding_type::zero }) | int8, make_data(n), 5), "insufficient input data");
+            pull_expect_error(int8 / mk({ cm, iv, padding_type::zero }) | int8, make_data(n), "insufficient input data");
+        }
+    }
+}
+
+}
+
+void stream_zero_padding_test()
+{
+    const auto key = from_hex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
+    const auto iv = from_hex("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff");
+    const auto iv8 = from_hex("f0f1f2f3f4f5f6f7");
+    const auto iv32 = make_data(32, 7, 3), key24 = make_data(24, 5, 1);
+
+    // OpenSSL enc -aes-256-ctr, -cfb, -ofb
+    const std::string text = "The quick brown fox jumps over the lazy dog";
+    const std::pair<cipher_mode_type, const char*> vectors[] = {
+        { cipher_mode_type::CTR, "c668a8ad52e3e9a8314984262f450d34ac3003609b5f59b11d873a572f05a6faf109013775628cb81cea47" },
+        { cipher_mode_type::CFB, "c668a8ad52e3e9a8314984262f450d34bde46567508dd25ad3930ca26727c2cefa6fd3972af6f01f3f64a4" },
+        { cipher_mode_type::OFB, "c668a8ad52e3e9a8314984262f450d34ce4bd4ff81bfeb74cc65e5e7713c3faf24c836f72c13cefbcabffd" },
+    };
+    for (auto const& [cm, hex] : vectors) {
+        auto p = convert(int8 / aes(128, key, cm, iv, padding_type::zero) | int8, from_hex(hex));
+        EXPECT_EQ(std::string(p.begin(), p.end()), text) << (int)cm;
+    }
+
+    using bcm = block_cipher_mode;
+    check_stream_zero_padding([&](bcm m) { return aes(128, key, m); }, iv, "aes");
+    check_stream_zero_padding([&](bcm m) { return aes(256, key, m); }, iv32, "rijndael-256");
+    check_stream_zero_padding([&](bcm m) { return des(3, key24, m); }, iv8, "3des");
+    check_stream_zero_padding([&](bcm m) { return blowfish(true, key, m); }, iv8, "blowfish");
+    check_stream_zero_padding([&](bcm m) { return belt(key, m); }, iv, "belt");
+    check_stream_zero_padding([&](bcm m) { return kuznyechik(key, m); }, iv, "kuznyechik");
+    check_stream_zero_padding([&](bcm m) { return magma(key, m); }, iv8, "magma");
+}
+
 }
 
 #endif

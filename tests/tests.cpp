@@ -43,6 +43,7 @@ TEST(DataforgeTest, icu) { icu_test(); }
 TEST(DataforgeTest, bsd_checksum) { bsd_checksum_test(); }
 TEST(DataforgeTest, adler32) { adler32_test(); }
 TEST(DataforgeTest, crc) { crc_test(); }
+TEST(DataforgeTest, crc32_slicing) { crc32_slicing_test(); }
 
 TEST(DataforgeTest, md2) { md2_test(); }
 TEST(DataforgeTest, md4) { md4_test(); }
@@ -110,6 +111,7 @@ TEST(DataforgeTest, gost_kdf) { gost_kdf_test(); }
 TEST(DataforgeTest, cts) { cts_test(); }
 TEST(DataforgeTest, cfb_segment) { cfb_segment_test(); }
 TEST(DataforgeTest, padding) { padding_test(); }
+TEST(DataforgeTest, stream_zero_padding) { stream_zero_padding_test(); }
 TEST(DataforgeTest, ocb) { ocb_test(); }
 TEST(DataforgeTest, eax) { eax_test(); }
 TEST(DataforgeTest, siv) { siv_test(); }

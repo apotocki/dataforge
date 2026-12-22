@@ -125,6 +125,11 @@ nav:
       - LZMA: algorithms/lzma.md
       - LZ4: algorithms/lz4.md
       - Zstandard: algorithms/zstd.md
+      - AES: algorithms/aes.md
+      - ARIA: algorithms/aria.md
+      - Camellia: algorithms/camellia.md
+      - SEED: algorithms/seed.md
+      - SM4: algorithms/sm4.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:

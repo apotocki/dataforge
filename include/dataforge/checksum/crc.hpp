@@ -68,5 +68,6 @@ inline auto crc(crc64_type t) { return crc_qrk<crc64_type>{ t }; }
 
 #include "../detail/crc/bytes_to_crc8_pusher.hpp"
 #include "../detail/crc/bytes_to_crc16_pusher.hpp"
+#include "../detail/crc/crc32.hpp" // crc32_update
 #include "../detail/crc/bytes_to_crc32_pusher.hpp"
 #include "../detail/crc/bytes_to_crc64_pusher.hpp"

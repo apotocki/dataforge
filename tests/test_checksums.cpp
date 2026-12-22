@@ -5,7 +5,12 @@
     License, Version 1.0. (See accompanying file LICENSE_1_0.txt or copy at
     http://www.boost.org/LICENSE_1_0.txt)
 ==============================================================================*/
+#include <algorithm>
 #include <array>
+#include <iterator>
+#include <random>
+#include <span>
+#include <vector>
 
 #include "test_common.hpp"
 #include "dataforge/checksum/bsd.hpp"
@@ -85,6 +90,72 @@ void crc_test()
     DATAFORGE_PUSH_TEST(int8 | crc(crc64_type::DEFAULT), example0, (std::array<uint64_t, 1>{ 0x6C40DF5F0B497347 }));
     DATAFORGE_PUSH_TEST(int8 | crc(crc64_type::WE), example0, (std::array<uint64_t, 1>{ 0x62EC59E3F1A4F00A }));
     DATAFORGE_PUSH_TEST(int8 | crc(crc64_type::XZ), example0, (std::array<uint64_t, 1>{ 0x995DC9BBDF1939FA }));
+}
+
+// the named CRC-32s (slicing-by-8) against the same parameters as a custom CRC (byte by byte)
+void crc32_slicing_test()
+{
+    struct variant { crc32_type type; uint32_t polynomial, init, out; bool reflected; };
+    static constexpr variant variants[] = {
+        { crc32_type::DEFAULT, 0x04C11DB7, 0xFFFFFFFF, 0xFFFFFFFF, true },
+        { crc32_type::BZIP2, 0x04C11DB7, 0xFFFFFFFF, 0xFFFFFFFF, false },
+        { crc32_type::C, 0x1EDC6F41, 0xFFFFFFFF, 0xFFFFFFFF, true },
+        { crc32_type::D, 0xA833982B, 0xFFFFFFFF, 0xFFFFFFFF, true },
+        { crc32_type::MPEG2, 0x04C11DB7, 0xFFFFFFFF, 0, false },
+        { crc32_type::POSIX, 0x04C11DB7, 0, 0xFFFFFFFF, false },
+        { crc32_type::Q, 0x814141AB, 0, 0, false },
+        { crc32_type::JAMCRC, 0x04C11DB7, 0xFFFFFFFF, 0, true },
+        { crc32_type::XFER, 0x000000AF, 0, 0, false }
+    };
+
+    std::mt19937 rnd{ 32 };
+    std::vector<unsigned char> data(4096 + 8);
+    for (auto& b : data) b = static_cast<unsigned char>(rnd());
+
+    std::vector<size_t> sizes;
+    for (size_t n = 0; n <= 40; ++n) sizes.push_back(n);
+    for (size_t n : { 1000, 4095, 4096 }) sizes.push_back(n);
+
+    auto expected_of = [](variant const& v, std::span<const unsigned char> s) {
+        uint32_t r = 0;
+        auto it = quark_push_iterator(int8 | crc_custom_qrk<32>(v.polynomial, v.init, v.out, v.reflected, v.reflected), &r);
+        *it = s;
+        it.finish();
+        return r;
+    };
+
+    for (auto const& v : variants) {
+        // one iterator for all: finish() starts the next CRC anew
+        std::vector<uint32_t> whole;
+        auto whole_it = quark_push_iterator(int8 | crc(v.type), std::back_inserter(whole));
+        for (size_t offset = 0; offset < 8; ++offset) {
+            for (size_t n : sizes) {
+                auto const s = std::span<const unsigned char>{ data }.subspan(offset, n);
+                uint32_t const expected = expected_of(v, s);
+
+                *whole_it = s;
+                whole_it.finish();
+                ASSERT_EQ(whole.back(), expected) << "type " << static_cast<int>(v.type) << ", offset " << offset << ", size " << n;
+
+                // in parts of 1 - 13 bytes
+                uint32_t parts = 0;
+                auto parts_it = quark_push_iterator(int8 | crc(v.type), &parts);
+                uint32_t updated = 0;
+                for (auto rest = s; !rest.empty();) {
+                    auto const part = rest.first(std::min<size_t>(rest.size(), 1 + rnd() % 13));
+                    *parts_it = part;
+                    updated = crc32_update(updated, part);
+                    rest = rest.subspan(part.size());
+                }
+                parts_it.finish();
+                ASSERT_EQ(parts, expected) << "type " << static_cast<int>(v.type) << ", offset " << offset << ", size " << n;
+                if (v.type == crc32_type::DEFAULT) {
+                    ASSERT_EQ(updated, expected) << "offset " << offset << ", size " << n;
+                    ASSERT_EQ(crc32_update(0, s), expected) << "offset " << offset << ", size " << n;
+                }
+            }
+        }
+    }
 }
 
 }

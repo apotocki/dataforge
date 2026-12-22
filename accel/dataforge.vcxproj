@@ -203,6 +203,7 @@
     <ClInclude Include="..\include\dataforge\detail\crc\bytes_to_crc64_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\crc\bytes_to_crc8_pusher.hpp" />
     <ClInclude Include="..\include\dataforge\detail\crc\crc.hpp" />
+    <ClInclude Include="..\include\dataforge\detail\crc\crc32.hpp" />
     <ClInclude Include="..\include\dataforge\detail\error_handler.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\belt.hpp" />
     <ClInclude Include="..\include\dataforge\detail\hashes\belt.ipp" />

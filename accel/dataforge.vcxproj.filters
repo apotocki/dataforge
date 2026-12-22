@@ -438,6 +438,9 @@
     <ClInclude Include="..\include\dataforge\detail\crc\crc.hpp">
       <Filter>dataforge\detail\crc</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\dataforge\detail\crc\crc32.hpp">
+      <Filter>dataforge\detail\crc</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\dataforge\detail\adler32\bytes_to_adler32_pusher.hpp">
       <Filter>dataforge\detail\adler32</Filter>
     </ClInclude>
