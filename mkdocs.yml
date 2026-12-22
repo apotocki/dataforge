@@ -81,10 +81,14 @@ nav:
       - CRC-64: algorithms/crc64.md
       - AEGISMAC: algorithms/aegismac.md
       - Argon2: algorithms/argon2.md
+      - Ascon: algorithms/ascon.md
+      - bcrypt: algorithms/bcrypt.md
       - BELT-MAC: algorithms/beltmac.md
+      - BELT-KRP: algorithms/beltkrp.md
       - BLAKE, BLAKE2: algorithms/blake.md
       - BLAKE3: algorithms/blake3.md
       - CMAC: algorithms/cmac.md
+      - EVP_BytesToKey: algorithms/evpbytestokey.md
       - GMAC: algorithms/gmac.md
       - GOST 28147-89 MAC: algorithms/gost89mac.md
       - HKDF: algorithms/hkdf.md

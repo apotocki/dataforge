@@ -27,10 +27,14 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 
 - [AEGISMAC](aegismac.md) - the MACs of AEGIS, the fast ciphers of AES rounds (RFC 10032): a 32 or 16-byte tag.
 - [Argon2](argon2.md) - a memory-hard key from a password, RFC 9106: Argon2id, Argon2i, Argon2d.
+- [Ascon](ascon.md) - Ascon-Hash256, Ascon-XOF128 and Ascon-CXOF128 of NIST SP 800-232, for small devices.
+- [bcrypt](bcrypt.md) - the password hash of OpenBSD, `$2b$...`: hash, verify, parse.
 - [BELT-MAC](beltmac.md) - the MAC of belt, Belarus's block cipher (STB 34.101.31-2020): an 8-byte tag.
+- [BELT-KRP](beltkrp.md) - a new key from a strong one with belt (belt-keyrep of STB 34.101.31-2020).
 - [BLAKE, BLAKE2](blake.md) - the SHA-3 finalist and its successor of RFC 7693 (BLAKE2s, BLAKE2b; keyed: a MAC).
 - [BLAKE3](blake3.md) - the parallel hash of any length, keyed hash and key derivation.
 - [CMAC](cmac.md) - the MAC of a block cipher (RFC 4493, NIST SP 800-38B): AES-CMAC of LTE, 5G, Bluetooth; the MAC of GOST R 34.13-2015.
+- [EVP_BytesToKey](evpbytestokey.md) - the key and IV of `openssl enc` without `-pbkdf2`: files that begin with `Salted__`.
 - [GMAC](gmac.md) - the GCM tag of data that is not encrypted (NIST SP 800-38D): AES-GMAC of IPsec, MACsec.
 - [GOST 28147-89 MAC](gost89mac.md) - the MAC of GOST 28147-89 (имитовставка), as gost-engine's gost-mac.
 - [HKDF](hkdf.md) - keys from a strong secret, RFC 5869: extract and expand with HMAC.

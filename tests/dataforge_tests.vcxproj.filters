@@ -24,7 +24,16 @@
     <ClCompile Include="..\tests\algorithm_examples\argon2.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\ascon.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\bcrypt.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\beltmac.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\beltkrp.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\blake.cpp">
@@ -49,6 +58,9 @@
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\crc64.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\evpbytestokey.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\gmac.cpp">
