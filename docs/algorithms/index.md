@@ -114,3 +114,17 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [SIMON](simon.md) - the light block ciphers of the NSA for hardware.
 - [SPECK](speck.md) - the light block ciphers of the NSA for software.
 - [THREEFISH](threefish.md) - the tweakable block cipher inside Skein.
+- [ChaCha20](chacha20.md) - the stream cipher of TLS 1.3, SSH and WireGuard (RFC 8439), with Poly1305 and as XChaCha20 too.
+- [Salsa20](salsa20.md) - Daniel J. Bernstein's stream cipher of KeePass and NaCl, with XSalsa20.
+- [HC-128 and HC-256](hc.md) - Hongjun Wu's stream ciphers, HC-128 of eSTREAM and HC-256.
+- [Rabbit](rabbit.md) - the fast stream cipher of RFC 4503, with or without an IV.
+- [SOSEMANUK](sosemanuk.md) - a stream cipher of eSTREAM made of parts of Serpent and SNOW 2.0.
+- [ZUC](zuc.md) - China's stream cipher, ZUC-256 and the 128-EEA3 of LTE and 5G too.
+- [XOR](xor.md) - XOR with a repeated key, with the schemes of CyberChef; no protection.
+- [AEGIS](aegis.md) - very fast authenticated encryption made of the rounds of AES (RFC 10032).
+- [Ascon-AEAD128](asconaead.md) - NIST's authenticated encryption for small devices (SP 800-232).
+- [Belt](belt.md) - the block cipher of Belarus (STB 34.101.31-2020), with DWP, CHE, WBL, KWP, SDE, BDE and FMT.
+- [Fernet](fernet.md) - the encrypted text tokens of Python's library cryptography.
+- [Kalyna](kalyna.md) - the block cipher of Ukraine (DSTU 7624:2014), with blocks up to 512 bits.
+- [Kuznyechik](kuznyechik.md) - the block cipher of Russia (GOST 34.12-2018, RFC 7801), with MGM and CTR-ACPKM.
+- [Magma and GOST 28147-89](magma.md) - the Soviet block cipher GOST 28147-89, now Magma (RFC 8891), in both forms.

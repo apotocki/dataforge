@@ -113,7 +113,8 @@ inline void le_copy(SrcT const* vsrc, size_t n, T* buffer, size_t soffset = 0)
         sizeof(src_t) * CHAR_BIT == SrcBitC &&
         sizeof(T) * CHAR_BIT == DestBitC)
     {
-        std::memcpy(reinterpret_cast<src_t*>(buffer) + soffset, vsrc, n * sizeof(src_t));
+        // no data may come as a null pointer: memcpy does not take one, even for 0 bytes
+        if (n) std::memcpy(reinterpret_cast<src_t*>(buffer) + soffset, vsrc, n * sizeof(src_t));
     } else if constexpr (SrcBitC < DestBitC) {
         T mask = (T(1) << SrcBitC) - 1;
         const auto* src = static_cast<const src_t*>(vsrc);
@@ -197,7 +198,8 @@ inline void be_copy(SrcT const* vsrc, size_t n, T* buffer, size_t soffset = 0)
         sizeof(src_t) * CHAR_BIT == SrcBitC &&
         sizeof(T) * CHAR_BIT == DestBitC)
     {
-        std::memcpy(reinterpret_cast<src_t*>(buffer) + soffset, vsrc, n * sizeof(src_t));
+        // no data may come as a null pointer: memcpy does not take one, even for 0 bytes
+        if (n) std::memcpy(reinterpret_cast<src_t*>(buffer) + soffset, vsrc, n * sizeof(src_t));
     } else if constexpr (SrcBitC < DestBitC) {
         T mask = (T(1) << SrcBitC) - 1;
         const auto* src = static_cast<const src_t*>(vsrc);
@@ -249,7 +251,8 @@ inline T* be_to_T(T* buffer, SrcT* vsrc, size_t n)
 #if 0
     if constexpr (std::endian::native == std::endian::big) {
         T* pldest = std::launder(pdest);
-        std::memcpy(pldest, vsrc, n);
+        // no data may come as a null pointer: memcpy does not take one, even for 0 bytes
+        if (n) std::memcpy(pldest, vsrc, n);
         return pldest;
     } else {
         const unsigned char* src = reinterpret_cast<const unsigned char*>(vsrc);

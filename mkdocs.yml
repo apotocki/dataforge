@@ -153,6 +153,20 @@ nav:
       - SIMON: algorithms/simon.md
       - SPECK: algorithms/speck.md
       - THREEFISH: algorithms/threefish.md
+      - ChaCha20: algorithms/chacha20.md
+      - Salsa20: algorithms/salsa20.md
+      - HC-128 and HC-256: algorithms/hc.md
+      - Rabbit: algorithms/rabbit.md
+      - SOSEMANUK: algorithms/sosemanuk.md
+      - ZUC: algorithms/zuc.md
+      - XOR: algorithms/xor.md
+      - AEGIS: algorithms/aegis.md
+      - Ascon-AEAD128: algorithms/asconaead.md
+      - Belt: algorithms/belt.md
+      - Fernet: algorithms/fernet.md
+      - Kalyna: algorithms/kalyna.md
+      - Kuznyechik: algorithms/kuznyechik.md
+      - Magma and GOST 28147-89: algorithms/magma.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:
