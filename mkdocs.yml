@@ -7,7 +7,6 @@ repo_name: apotocki/dataforge
 theme:
   name: material
   features:
-    - navigation.sections
     - navigation.top
     - content.code.copy
     - content.code.annotate
@@ -73,108 +72,114 @@ nav:
       - Iterators: iterators.md
   - Algorithms:
       - Overview: algorithms/index.md
-      - Adler-32: algorithms/adler32.md
-      - BSD checksum: algorithms/bsd.md
-      - CRC-8: algorithms/crc8.md
-      - CRC-16: algorithms/crc16.md
-      - CRC-32: algorithms/crc32.md
-      - CRC-64: algorithms/crc64.md
-      - AEGISMAC: algorithms/aegismac.md
-      - Argon2: algorithms/argon2.md
-      - Ascon: algorithms/ascon.md
-      - bcrypt: algorithms/bcrypt.md
-      - BELT-MAC: algorithms/beltmac.md
-      - BELT-KRP: algorithms/beltkrp.md
-      - BLAKE, BLAKE2: algorithms/blake.md
-      - BLAKE3: algorithms/blake3.md
-      - CMAC: algorithms/cmac.md
-      - EVP_BytesToKey: algorithms/evpbytestokey.md
-      - GMAC: algorithms/gmac.md
-      - GOST 28147-89 MAC: algorithms/gost89mac.md
-      - HKDF: algorithms/hkdf.md
-      - HMAC: algorithms/hmac.md
-      - KMAC: algorithms/kmac.md
-      - Kupyna: algorithms/kupyna.md
-      - MD2, MD4, MD5: algorithms/md.md
-      - MD6: algorithms/md6.md
-      - PBKDF2: algorithms/pbkdf2.md
-      - Poly1305: algorithms/poly1305.md
-      - RIPEMD: algorithms/ripemd.md
-      - scrypt: algorithms/scrypt.md
-      - SHA-1: algorithms/sha1.md
-      - SHA-2: algorithms/sha2.md
-      - SHA-3: algorithms/sha3.md
-      - SHAKE: algorithms/shake.md
-      - SipHash: algorithms/siphash.md
-      - Skein: algorithms/skein.md
-      - SM3: algorithms/sm3.md
-      - Streebog: algorithms/streebog.md
-      - Tiger: algorithms/tiger.md
-      - Whirlpool: algorithms/whirlpool.md
-      - ZUC MAC: algorithms/zucmac.md
-      - Base16: algorithms/base16.md
-      - Base32: algorithms/base32.md
-      - Base58: algorithms/base58.md
-      - Base64: algorithms/base64.md
-      - Ascii85: algorithms/ascii85.md
-      - Z85: algorithms/z85.md
-      - Text Encoding Converter: algorithms/textencoding.md
-      - Bitwise Operations: algorithms/bitwise.md
-      - Deflate: algorithms/deflate.md
-      - BZIP2: algorithms/bzip2.md
-      - LZMA: algorithms/lzma.md
-      - LZ4: algorithms/lz4.md
-      - Zstandard: algorithms/zstd.md
-      - AES: algorithms/aes.md
-      - ARIA: algorithms/aria.md
-      - Camellia: algorithms/camellia.md
-      - SEED: algorithms/seed.md
-      - SM4: algorithms/sm4.md
-      - Twofish: algorithms/twofish.md
-      - Serpent: algorithms/serpent.md
-      - LEA: algorithms/lea.md
-      - Blowfish: algorithms/blowfish.md
-      - CAST5: algorithms/cast5.md
-      - DES: algorithms/des.md
-      - 3DES: algorithms/tripledes.md
-      - DESX: algorithms/desx.md
-      - IDEA: algorithms/idea.md
-      - RC2: algorithms/rc2.md
-      - RC4: algorithms/rc4.md
-      - RC5: algorithms/rc5.md
-      - RC6: algorithms/rc6.md
-      - TEA and XTEA: algorithms/tea.md
-      - SKIPJACK: algorithms/skipjack.md
-      - HIGHT: algorithms/hight.md
-      - NOEKEON: algorithms/noekeon.md
-      - MARS: algorithms/mars.md
-      - SAFER: algorithms/safer.md
-      - SHACAL-2: algorithms/shacal2.md
-      - SIMON: algorithms/simon.md
-      - SPECK: algorithms/speck.md
-      - THREEFISH: algorithms/threefish.md
-      - ChaCha20: algorithms/chacha20.md
-      - Salsa20: algorithms/salsa20.md
-      - HC-128 and HC-256: algorithms/hc.md
-      - Rabbit: algorithms/rabbit.md
-      - SOSEMANUK: algorithms/sosemanuk.md
-      - ZUC: algorithms/zuc.md
-      - XOR: algorithms/xor.md
-      - AEGIS: algorithms/aegis.md
-      - Ascon-AEAD128: algorithms/asconaead.md
-      - Belt: algorithms/belt.md
-      - Fernet: algorithms/fernet.md
-      - Kalyna: algorithms/kalyna.md
-      - Kuznyechik: algorithms/kuznyechik.md
-      - Magma and GOST 28147-89: algorithms/magma.md
-      - Key files (PEM, DER): algorithms/keys.md
-      - Signatures: algorithms/signature.md
-      - Public-key encryption: algorithms/pubkeyenc.md
-      - Key agreement: algorithms/keyagreement.md
-      - Key encapsulation (KEM): algorithms/kem.md
+      - Checksums & CRCs:
+          - Adler-32: algorithms/adler32.md
+          - BSD checksum: algorithms/bsd.md
+          - CRC-8: algorithms/crc8.md
+          - CRC-16: algorithms/crc16.md
+          - CRC-32: algorithms/crc32.md
+          - CRC-64: algorithms/crc64.md
+      - Hashes:
+          - AEGISMAC: algorithms/aegismac.md
+          - Argon2: algorithms/argon2.md
+          - Ascon: algorithms/ascon.md
+          - bcrypt: algorithms/bcrypt.md
+          - BELT-MAC: algorithms/beltmac.md
+          - BELT-KRP: algorithms/beltkrp.md
+          - BLAKE, BLAKE2: algorithms/blake.md
+          - BLAKE3: algorithms/blake3.md
+          - CMAC: algorithms/cmac.md
+          - EVP_BytesToKey: algorithms/evpbytestokey.md
+          - GMAC: algorithms/gmac.md
+          - GOST 28147-89 MAC: algorithms/gost89mac.md
+          - HKDF: algorithms/hkdf.md
+          - HMAC: algorithms/hmac.md
+          - KMAC: algorithms/kmac.md
+          - Kupyna: algorithms/kupyna.md
+          - MD2, MD4, MD5: algorithms/md.md
+          - MD6: algorithms/md6.md
+          - PBKDF2: algorithms/pbkdf2.md
+          - Poly1305: algorithms/poly1305.md
+          - RIPEMD: algorithms/ripemd.md
+          - scrypt: algorithms/scrypt.md
+          - SHA-1: algorithms/sha1.md
+          - SHA-2: algorithms/sha2.md
+          - SHA-3: algorithms/sha3.md
+          - SHAKE: algorithms/shake.md
+          - SipHash: algorithms/siphash.md
+          - Skein: algorithms/skein.md
+          - SM3: algorithms/sm3.md
+          - Streebog: algorithms/streebog.md
+          - Tiger: algorithms/tiger.md
+          - Whirlpool: algorithms/whirlpool.md
+          - ZUC MAC: algorithms/zucmac.md
+      - Encoders:
+          - Base16: algorithms/base16.md
+          - Base32: algorithms/base32.md
+          - Base58: algorithms/base58.md
+          - Base64: algorithms/base64.md
+          - Ascii85: algorithms/ascii85.md
+          - Z85: algorithms/z85.md
+      - Converters:
+          - Text Encoding Converter: algorithms/textencoding.md
+      - Bitwise Operations:
+          - Bitwise Operations: algorithms/bitwise.md
+      - Compression:
+          - Deflate: algorithms/deflate.md
+          - BZIP2: algorithms/bzip2.md
+          - LZMA: algorithms/lzma.md
+          - LZ4: algorithms/lz4.md
+          - Zstandard: algorithms/zstd.md
+      - Encryption:
+          - AES: algorithms/aes.md
+          - ARIA: algorithms/aria.md
+          - Camellia: algorithms/camellia.md
+          - SEED: algorithms/seed.md
+          - SM4: algorithms/sm4.md
+          - Twofish: algorithms/twofish.md
+          - Serpent: algorithms/serpent.md
+          - LEA: algorithms/lea.md
+          - Blowfish: algorithms/blowfish.md
+          - CAST5: algorithms/cast5.md
+          - DES: algorithms/des.md
+          - 3DES: algorithms/tripledes.md
+          - DESX: algorithms/desx.md
+          - IDEA: algorithms/idea.md
+          - RC2: algorithms/rc2.md
+          - RC4: algorithms/rc4.md
+          - RC5: algorithms/rc5.md
+          - RC6: algorithms/rc6.md
+          - TEA and XTEA: algorithms/tea.md
+          - SKIPJACK: algorithms/skipjack.md
+          - HIGHT: algorithms/hight.md
+          - NOEKEON: algorithms/noekeon.md
+          - MARS: algorithms/mars.md
+          - SAFER: algorithms/safer.md
+          - SHACAL-2: algorithms/shacal2.md
+          - SIMON: algorithms/simon.md
+          - SPECK: algorithms/speck.md
+          - THREEFISH: algorithms/threefish.md
+          - ChaCha20: algorithms/chacha20.md
+          - Salsa20: algorithms/salsa20.md
+          - HC-128 and HC-256: algorithms/hc.md
+          - Rabbit: algorithms/rabbit.md
+          - SOSEMANUK: algorithms/sosemanuk.md
+          - ZUC: algorithms/zuc.md
+          - XOR: algorithms/xor.md
+          - AEGIS: algorithms/aegis.md
+          - Ascon-AEAD128: algorithms/asconaead.md
+          - Belt: algorithms/belt.md
+          - Fernet: algorithms/fernet.md
+          - Kalyna: algorithms/kalyna.md
+          - Kuznyechik: algorithms/kuznyechik.md
+          - Magma and GOST 28147-89: algorithms/magma.md
+      - Public-Key Cryptography:
+          - Key files (PEM, DER): algorithms/keys.md
+          - Signatures: algorithms/signature.md
+          - Public-key encryption: algorithms/pubkeyenc.md
+          - Key agreement: algorithms/keyagreement.md
+          - Key encapsulation (KEM): algorithms/kem.md
   - Features:
       - Encryption: features/encryption.md
   - Advanced Usage:
       - Pipelines: advanced/pipelines.md
-  - Development:
-      - SHA-512 on x86 (dev notes): sha512_x86_dev_notes.md
