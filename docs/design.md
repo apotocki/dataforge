@@ -4,7 +4,7 @@
 
 DataForge is designed with three key principles:
 
-1. **Minimal abstractions** — each quark is a self-contained operation.  
+1. **Minimal abstractions** — each quark describes one representation of data; a conversion is defined by two neighbouring quarks.  
 2. **Composition over inheritance** — pipelines are built by chaining quarks with `|`.  
 3. **Performance first** — operations are inlined by the compiler, giving near-zero overhead.
 

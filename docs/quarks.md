@@ -89,5 +89,8 @@ int8 | bitwise_qrk{ op, key, amount, scope } / int8         // the operation cho
 
 ## Why "Quark"?
 
-In physics, quarks are fundamental particles that combine to form matter.  
-In DataForge, quarks are minimal operations that combine into **data pipelines**.
+In physics, a quark is never found on its own: it exists only bound to other quarks.  
+A DataForge quark is the same: alone it converts nothing. It names a representation of data,
+and an operation appears between two neighbouring quarks: `int8 | base64` encodes,
+`base64 | int8` decodes. In a longer pipeline a quark in the middle takes part in two
+conversions, one with each neighbour.
