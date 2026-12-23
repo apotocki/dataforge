@@ -47,30 +47,15 @@ auto open = base64 | int8 / aes(128, key, cbc(iv, padding_type::pkcs)) | int8 | 
 ```
 (`q / int8` keeps the output of `q` as bytes; see [Advanced Pipelines](docs/advanced/pipelines.md).)
 
-> 📁 **See the [examples/](examples/) folder for complete working examples** including MD5 hashing, AES encryption, and more advanced use cases.
+> 📁 **See the [examples/](examples/) folder for complete working examples**: Base64, CRC, MD5 and AES.
 > 
 > 🧪 **For comprehensive algorithm coverage and advanced pipeline patterns, explore the [tests/](tests/) directory** — it contains hundreds of real-world examples demonstrating every supported algorithm, from basic CRC checksums to complex multi-stage encryption pipelines.
 
-## Why DataForge is Unique
+## One pipeline for all of it
 
-DataForge combines multiple types of data transformations in one consistent framework, unlike other libraries that cover only subsets of functionality.
-
-| Feature / Capability         | DataForge | Crypto++ | Boost | ICU | range-v3 |
-|-------------------------------|:---------:|:--------:|:----:|:---:|:--------:|
-| Integer ↔ Bytes + Endian     | ✅        | ❌       | ❌   | ❌  | ❌       |
-| base16/32/58/64/ascii85/z85  | ✅        | ✅       | ❌   | ❌  | ❌       |
-| Custom Base 1 < N < 256      | ✅        | ❌       | ❌   | ❌  | ❌       |
-| Checksums (crc, adler, bsd) | ✅        | ❌       | ❌   | ❌  | ❌       |
-| Hashes (MD, SHA, Blake, etc)| ✅        | ✅       | ❌   | ❌  | ❌       |
-| Encryption/Decryption        | ✅        | ✅       | ❌   | ❌  | ❌       |
-| Compression / Decompression  | ✅        | ❌       | ❌   | ❌  | ❌       |
-| Unicode Conversions (UTF)    | ✅        | ❌       | ❌   | ✅  | ❌       |
-| ICU Charset Conversions      | ✅        | ❌       | ❌   | ✅  | ❌       |
-| Grapheme Breaking            | ✅        | ❌       | ❌   | ✅  | ❌       |
-| Header-only                  | ✅        | ❌       | ✅   | ❌  | ✅       |
-| Push/Pull iterator pipelines | ✅        | ❌       | ✅ (filters) | ❌ | ✅       |
-
-**Key point:** DataForge allows chaining transformations like integer → endian → compression → encryption → base encoding in one declarative pipeline.
+Integers and byte order, text encodings, checksums, hashes, ciphers, compression and Unicode conversions are quarks
+of one library, so a single declarative pipeline can go from integers through their bytes, compression and encryption
+to Base64 text.
 
 ## Key Features
 
@@ -91,7 +76,7 @@ DataForge combines multiple types of data transformations in one consistent fram
 - MD2, MD4, MD5, MD6
 - RIPEMD, Tiger
 - SHA1, SHA2, SHA3 (also SHAKE128 / SHAKE256)
-- Belt, GOST, Streebog, Whirlpool, Blake, BLAKE2sp (also keyed), BLAKE3 (also keyed and key derivation)
+- Belt, GOST, Streebog, Whirlpool, BLAKE, BLAKE2s, BLAKE2b, BLAKE2sp (also keyed), BLAKE3 (also keyed and key derivation)
 - Kupyna (DSTU 7564), Skein-256 / 512 / 1024 (also Skein-MAC)
 - Ascon-Hash256, Ascon-XOF128, Ascon-CXOF128 (NIST SP 800-232)
 - SM3 (GB/T 32905-2016)
@@ -103,7 +88,8 @@ DataForge combines multiple types of data transformations in one consistent fram
   SHACAL-2, Threefish-256 / 512 / 1024
 - Modes: ECB, CBC (also with ciphertext stealing CS1/CS2/CS3), PCBC, CFB (also CFB-8, CFB-1), OFB, CTR; XTS (disk sectors); CTR-ACPKM (GOST key meshing, Kuznyechik and Magma); the GOST 28147-89 gamma modes (CNT, CFB) with the CryptoPro key meshing; authenticated GCM, CCM, OCB, EAX, SIV, AES-GCM-SIV and MGM; key wrap KW and KWP (RFC 3394, RFC 5649); the Belt modes (DWP, CHE,
   WBL, KWP, SDE, BDE, FMT); the DSTU 7624 modes of Kalyna (CTR, GCM, GMAC, CCM, XTS, KW, CMAC)
-- Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, ZUC-128 / ZUC-256 (also 3GPP 128-EEA3), RC4
+- Stream ciphers: ChaCha20, XChaCha20, Salsa20 (also /12 and /8), XSalsa20, ZUC-128 / ZUC-256 (also 3GPP 128-EEA3), RC4,
+  HC-128 / HC-256, Rabbit, SOSEMANUK
 - Authenticated encryption: ChaCha20-Poly1305, XChaCha20-Poly1305, XSalsa20-Poly1305 (the NaCl / libsodium secretbox),
   Ascon-AEAD128 (NIST SP 800-232), AEGIS-128L and AEGIS-256 (also AEGIS-128X / 256X, AEGISMAC), AES-GCM and the other modes above
 - MACs: HMAC (over any of the hashes), CMAC and GMAC (over the block ciphers), the GOST 28147-89 MAC, KMAC, SipHash, Poly1305, belt-mac,
@@ -134,6 +120,9 @@ DataForge combines multiple types of data transformations in one consistent fram
 
 See [docs/features/encryption.md](docs/features/encryption.md) for the API and the rules
 (key and IV lifetime, tags, one message per encrypter).
+
+> ⚠️ **Functionality, not hardening.** The cryptography is written for correctness. It is not hardened against timing
+> and other side-channel attacks; for production encryption use a specialized, hardened library.
 
 ### 6. Compression / Decompression
 - Deflate
@@ -167,7 +156,11 @@ See [docs/features/encryption.md](docs/features/encryption.md) for the API and t
 - Shifts and rotations of each byte or of the whole data as one bit string (`basic/bitwise.hpp`)
 
 
-## Using DataForge with otok
+## Using DataForge
+
+DataForge is header-only: clone the repository and add its `include/` directory to the include path of your project.
+
+### With otok
 
 DataForge is published in the [otok](https://github.com/otok-dev/otok) index as `apotocki/dataforge` (Windows, Linux,
 Apple platforms, Android): its headers, product `DataForge`.
@@ -233,7 +226,7 @@ accelerated algorithms. Set it via `-DDATAFORGE_ACCEL_PROFILE=<value>`:
 | `4` | `ARM_SHA` | AArch64 forced: SHA2 crypto extension for SHA-1/224/256; NEON for SHA-384/512. Requires `HWCAP_SHA2` (e.g. Cortex-A53+crypto, A55, A57…). |
 | `5` | `ARM_CRYPTO` | AArch64 forced: SHA2 crypto extension for SHA-1/224/256 **and** SHA-512 hardware extension for SHA-384/512. Requires both `HWCAP_SHA2` and `HWCAP_SHA512` (ARMv8.2-A+sha3, e.g. Cortex-A55 rev≥1, Apple M-series, Neoverse). |
 
-> **Note:** "Forced" profiles (`1`–`4`) call intrinsics directly without any
+> **Note:** "Forced" profiles (`1`–`5`) call intrinsics directly without any
 > runtime CPU check. Running a forced binary on a CPU that lacks the required ISA
 > will cause an illegal-instruction signal. A profile targeting the wrong
 > architecture (e.g. `X86_SHA_NI` on ARM) is silently downgraded to `SCALAR`.
@@ -246,7 +239,7 @@ accelerated algorithms. Set it via `-DDATAFORGE_ACCEL_PROFILE=<value>`:
   `_mm_sha1msg1` / `_mm_sha1msg2`). Fastest single-block path for SHA-1.
   Used by `X86_SHA_NI`, `X86_AVX512`, and `AUTO` (when CPUID detects SHA).
 - **ARM SHA1** — AArch64 crypto extensions (`vsha1cq` / `vsha1pq` / `vsha1mq` /
-  `vsha1su0q` / `vsha1su1q`). Used by `ARM_CRYPTO` and `AUTO` (when
+  `vsha1su0q` / `vsha1su1q`). Used by `ARM_SHA`, `ARM_CRYPTO` and `AUTO` (when
   `HWCAP_SHA1` is set in `getauxval(AT_HWCAP)`).
 
 #### SHA-2 (224 / 256)
@@ -257,7 +250,7 @@ accelerated algorithms. Set it via `-DDATAFORGE_ACCEL_PROFILE=<value>`:
   for SHA-224/256. Used by `X86_AVX512` only (SHA-NI is faster per block, so it
   is never selected in `AUTO` mode for this family).
 - **ARM SHA2** — AArch64 crypto extensions (`vsha256hq` / `vsha256su*`).
-  Used by `ARM_CRYPTO` and `AUTO` (when `HWCAP_SHA2` is present).
+  Used by `ARM_SHA`, `ARM_CRYPTO` and `AUTO` (when `HWCAP_SHA2` is present).
 
 #### SHA-2 (384 / 512 / 512-224 / 512-256)
 
@@ -272,7 +265,7 @@ accelerated algorithms. Set it via `-DDATAFORGE_ACCEL_PROFILE=<value>`:
   `HWCAP2_SHA512` is set in `getauxval(AT_HWCAP2)`).
 - **ARM NEON** — vectorised message schedule using baseline NEON 64-bit lane
   operations (shift-or pairs). Available on **all AArch64** CPUs (Cortex-A53
-  and later). Used by `ARM_NEON`, `ARM_CRYPTO` (as fallback when SHA-512
+  and later). Used by `ARM_NEON`, `ARM_SHA`, `ARM_CRYPTO` (as fallback when SHA-512
   extension is absent), and `AUTO` (when SHA-512 extension is absent).
 
 #### CRC-32
@@ -302,42 +295,31 @@ them; on MSVC they are always available.
 | SHA-384/512/… | AVX-512 → SSE4.1 → scalar | SHA-512 ext → NEON → scalar |
 | CRC-32 | PCLMULQDQ → slicing-by-8 | PMULL → CRC32 instructions → slicing-by-8 |
 
-### CMake / compiler examples
+### Setting the profile
 
-```bash
-# Default (auto-detect)
-cmake -S . -B build
+Define the macro for the code that includes DataForge, in CMake:
 
-# Force scalar everywhere
-cmake -S . -B build -DDATAFORGE_ACCEL_PROFILE=0
-
-# Force x86 SHA-NI + SSE4.1  (profile 1)
-cmake -S . -B build -DDATAFORGE_ACCEL_PROFILE=1
-
-# Force x86 AVX-512 for all SHA-2 including SHA-224/256  (profile 2)
-cmake -S . -B build -DDATAFORGE_ACCEL_PROFILE=2
-
-# Force AArch64 NEON for SHA-512, scalar for SHA-1/256  (profile 3)
-cmake -S . -B build -DDATAFORGE_ACCEL_PROFILE=3
-
-# Force AArch64 crypto extensions (SHA2 + SHA-512)  (profile 4)
-cmake -S . -B build -DDATAFORGE_ACCEL_PROFILE=4
+```cmake
+target_compile_definitions(myapp PRIVATE DATAFORGE_ACCEL_PROFILE=2)
 ```
 
-Without CMake (direct compiler define):
+or on the compiler's command line:
 
 ```bash
 g++ ... -DDATAFORGE_ACCEL_PROFILE=2
 ```
 
+DataForge's own CMake build needs no option: it makes a test binary for `AUTO`, for `SCALAR` and for each forced
+profile the machine's CPU supports (`dataforge_tests_auto`, `dataforge_tests_scalar`, ...).
+
 ## License
 
-Distributed under the [Boost Software License, Version 1.0](LICENSE).
+Distributed under the [Boost Software License, Version 1.0](LICENSE_1_0.txt).
 
 ---
 
 ## As an advertisement...
-The Dataforge library is used in Otok Hex, my hex editor for iPhone and iPad. Please check out my applications:
+The Dataforge library is used in Otok Hex, my hex editor for iPhone, iPad and Android. Please check out my applications:
 
 <table align="center" border="0" cellspacing="0" cellpadding="0">
   <tr>
@@ -353,9 +335,9 @@ The Dataforge library is used in Otok Hex, my hex editor for iPhone and iPad. Pl
   </tr>
 </table>
 
-Otok Hex (formerly PotoHEX) is a hex editor for iPhone and iPad: view and edit any file byte by byte next to its text in the encoding you choose, and run checksums, hashes, encoders, ciphers and compressors on any part of it. On Android it lets you inspect any file's bytes in hex and text, with Wi-Fi access to the files from your PC.
+Otok Hex (formerly PotoHEX) is a hex editor for iPhone, iPad and Android: view and edit any file byte by byte next to its text in the encoding you choose, and run checksums, hashes, encoders, ciphers and compressors on any part of it. On every platform it also gives Wi-Fi access to the files from your PC.
 
-If you find this project useful, you can support my open-source work by trying Otok Hex on the [App Store](https://apps.apple.com/us/app/otok-hex-hex-editor/id1620963302) or [Google Play](https://play.google.com/store/apps/details?id=com.potohex).
+If you find this project useful, you can support my open-source work by trying Otok Hex.
 
 ---
 
