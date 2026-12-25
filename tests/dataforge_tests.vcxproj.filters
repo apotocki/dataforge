@@ -216,6 +216,9 @@
     <ClCompile Include="..\tests\algorithm_examples\beltkrp.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>
+    <ClCompile Include="..\tests\algorithm_examples\gost94.cpp">
+      <Filter>test\algorithm_examples</Filter>
+    </ClCompile>
     <ClCompile Include="..\tests\algorithm_examples\blake.cpp">
       <Filter>test\algorithm_examples</Filter>
     </ClCompile>

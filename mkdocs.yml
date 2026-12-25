@@ -92,6 +92,7 @@ nav:
           - EVP_BytesToKey: algorithms/evpbytestokey.md
           - GMAC: algorithms/gmac.md
           - GOST 28147-89 MAC: algorithms/gost89mac.md
+          - GOST R 34.11-94: algorithms/gost94.md
           - HKDF: algorithms/hkdf.md
           - HMAC: algorithms/hmac.md
           - KMAC: algorithms/kmac.md

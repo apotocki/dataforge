@@ -31,12 +31,13 @@ A page per algorithm: what its quark takes and gives, and examples that are data
 - [bcrypt](bcrypt.md) - the password hash of OpenBSD, `$2b$...`: hash, verify, parse.
 - [BELT-MAC](beltmac.md) - the MAC of belt, Belarus's block cipher (STB 34.101.31-2020): an 8-byte tag.
 - [BELT-KRP](beltkrp.md) - a new key from a strong one with belt (belt-keyrep of STB 34.101.31-2020).
-- [BLAKE, BLAKE2](blake.md) - the SHA-3 finalist and its successor of RFC 7693 (BLAKE2s, BLAKE2b; keyed: a MAC).
+- [BLAKE, BLAKE2](blake.md) - the SHA-3 finalist and its successor of RFC 7693 (BLAKE2s, BLAKE2b, BLAKE2sp; keyed: a MAC).
 - [BLAKE3](blake3.md) - the parallel hash of any length, keyed hash and key derivation.
 - [CMAC](cmac.md) - the MAC of a block cipher (RFC 4493, NIST SP 800-38B): AES-CMAC of LTE, 5G, Bluetooth; the MAC of GOST R 34.13-2015.
 - [EVP_BytesToKey](evpbytestokey.md) - the key and IV of `openssl enc` without `-pbkdf2`: files that begin with `Salted__`.
 - [GMAC](gmac.md) - the GCM tag of data that is not encrypted (NIST SP 800-38D): AES-GMAC of IPsec, MACsec.
 - [GOST 28147-89 MAC](gost89mac.md) - the MAC of GOST 28147-89 (имитовставка), as gost-engine's gost-mac.
+- [GOST R 34.11-94](gost94.md) - the 32-byte hash of GOST R 34.11-94 (RFC 5831), with the test or the CryptoPro S-boxes.
 - [HKDF](hkdf.md) - keys from a strong secret, RFC 5869: extract and expand with HMAC.
 - [HMAC](hmac.md) - the MAC of RFC 2104 over any hash: HMAC-SHA256 of JWT, API signatures, TLS 1.2.
 - [KMAC](kmac.md) - the MAC of SHA-3 (NIST SP 800-185): KMAC128, KMAC256 and their XOFs, a customization string.

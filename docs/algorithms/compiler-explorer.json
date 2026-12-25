@@ -411,6 +411,10 @@
     "code": "9884f46707c6e477",
     "url": "https://godbolt.org/z/j6GYhzvYf"
   },
+  "blake/blake2sp": {
+    "code": "f2d1d17b8d668978",
+    "url": "https://godbolt.org/z/851dr741r"
+  },
   "blake/empty": {
     "code": "d2e60d79fb400cfa",
     "url": "https://godbolt.org/z/GM17rox8E"
@@ -734,6 +738,18 @@
   "gost89mac/tc26z": {
     "code": "f30a26b23dcb7455",
     "url": "https://godbolt.org/z/YW3hY96xc"
+  },
+  "gost94/cryptopro": {
+    "code": "858851accebf60fe",
+    "url": "https://godbolt.org/z/4YEcrrTfc"
+  },
+  "gost94/empty": {
+    "code": "acc96541ca8c0a79",
+    "url": "https://godbolt.org/z/YTa6vWfE5"
+  },
+  "gost94/message": {
+    "code": "b65c6655ac629996",
+    "url": "https://godbolt.org/z/dTM49qqKE"
   },
   "hc/decrypt": {
     "code": "86183cd38bd171d0",

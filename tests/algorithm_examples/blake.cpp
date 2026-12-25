@@ -25,6 +25,7 @@
 
 #include "dataforge/quark_push_iterator.hpp"
 #include "dataforge/hashes/blake.hpp"
+#include "dataforge/hashes/blake2sp.hpp"
 #include "dataforge/base_xx/base16.hpp"
 
 using namespace dataforge;
@@ -76,6 +77,16 @@ TEST(AlgorithmExamples, blake_keyed)
     // tag == "06bbc3de...8f8efa51": BLAKE2b-512 under the key, a MAC
     // --8<-- [end:keyed]
     EXPECT_EQ(tag, "06bbc3dedf13a31139498655251b7588ccd3bb5aaa071b2d44d8e0a04095579ed590fbfdcf941f4370ce5ce623624e7a76d33e7a8109dcda9b57d72f8f8efa51"sv);
+}
+
+TEST(AlgorithmExamples, blake_blake2sp)
+{
+    // --8<-- [start:blake2sp]
+    std::string hash;
+    (quark_push_iterator{ int8 | blake2sp() | base16l, std::back_inserter(hash) } << "abc"sv).finish();
+    // hash == "70f75b58...d440a7d5": BLAKE2sp, the hash of RAR 5 archives
+    // --8<-- [end:blake2sp]
+    EXPECT_EQ(hash, "70f75b58f1fecab821db43c88ad84edde5a52600616cd22517b7bb14d440a7d5"sv);
 }
 
 TEST(AlgorithmExamples, blake_blake)

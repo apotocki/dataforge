@@ -5,6 +5,9 @@ The hashes of `dataforge/hashes/blake.hpp`: BLAKE, the SHA-3 finalist (`blake224
 the one in use - `b2sum`, Argon2, WireGuard, libsodium -; the two give different hashes of the same data. A BLAKE2
 size is its output length parameter, not a cut of a longer hash. The faster [BLAKE3](blake3.md) has a header of its own.
 
+BLAKE2sp (`blake2sp()`, keyed: `blake2sp_keyed(key)`, a key of 1 to 32 bytes) is in `dataforge/hashes/blake2sp.hpp`:
+eight BLAKE2s leaves under a BLAKE2s root, a 32-byte hash of its own, the one RAR 5 archives use.
+
 A hash quark takes bytes (`int8`) and gives its bytes when the iterator is finished; `| base16l` turns them into hex
 digits in lower case, the line `b2sum` prints (`base16u`: upper case), and without it the bytes themselves come out
 (into a `std::vector<uint8_t>`, an array). A BLAKE2 type constructed with a key, `blake2b512_t(key, nullptr)`, is
@@ -77,6 +80,16 @@ The quark references the key: it must outlive the iterator. Python's `hashlib.bl
 gives the same tag.
 [The same in the Otok Hex app](https://apps.otok-dev.com/hex/algorithms/en/blake.html#example-keyed): the key typed
 into the Key row.
+
+## BLAKE2sp {#blake2sp}
+
+```cpp
+--8<-- "tests/algorithm_examples/blake.cpp:blake2sp"
+```
+
+[Try it in Compiler Explorer](ce:blake/blake2sp){ .md-button .try-it }
+
+The tree mode of BLAKE2s: not the BLAKE2s-256 of the same text.
 
 ## The original BLAKE {#blake}
 
