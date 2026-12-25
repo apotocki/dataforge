@@ -181,5 +181,7 @@ nav:
           - Key encapsulation (KEM): algorithms/kem.md
   - Features:
       - Encryption: features/encryption.md
+      - Archives (ARJ, RAR): features/archives.md
   - Advanced Usage:
       - Pipelines: advanced/pipelines.md
+      - Hardware Acceleration: advanced/acceleration.md
